@@ -1,0 +1,2015 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenFilm 产品深度拆解 — 把 AI 初稿交给人接着剪：58 天破万星的 AI 视频工作台拆解 | Panda AI</title>
+  <style>
+    /* ==========================================================================
+       Executive Editorial Brief Design Tokens (v6)
+       深色聚焦封面 × 清晰三级语义色阶 × 高对比重点锚点 × 克制研报呼吸感
+       ========================================================================== */
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-subtle: #f1f3f6;
+      --surface-hover: #eaedf2;
+
+      /* 深色封面与强焦点墨色 */
+      --hero-bg: linear-gradient(135deg, #0f172a 0%, #172554 58%, #1e3a8a 100%);
+      --hero-card: rgba(255, 255, 255, 0.08);
+      --hero-card-border: rgba(255, 255, 255, 0.14);
+
+      --border: #e2e6ee;
+      --border-strong: #c8d0de;
+
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --ink-3: #64748b;
+
+      --accent: #2563eb;
+      --accent-deep: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+
+      --pos: #047857;
+      --pos-soft: #ecfdf5;
+      --pos-border: #a7f3d0;
+
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --warn-border: #fcd34d;
+
+      --neg: #be123c;
+      --neg-soft: #fff1f2;
+      --neg-border: #fecdd3;
+
+      --radius-sm: 6px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.03);
+      --shadow-hero: 0 14px 36px rgba(15, 23, 42, 0.16);
+
+      --font: "Inter", "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+      --sidebar-w: 248px;
+      --content-max: 910px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --surface-subtle: #191f2e;
+      --surface-hover: #21293c;
+
+      --hero-bg: linear-gradient(135deg, #111827 0%, #1e293b 55%, #172554 100%);
+      --hero-card: rgba(255, 255, 255, 0.07);
+      --hero-card-border: rgba(255, 255, 255, 0.14);
+
+      --border: #232b3d;
+      --border-strong: #36425c;
+
+      --ink: #f8fafc;
+      --ink-2: #cbd5e1;
+      --ink-3: #94a3b8;
+
+      --accent: #60a5fa;
+      --accent-deep: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --accent-border: rgba(96, 165, 250, 0.34);
+
+      --pos: #34d399;
+      --pos-soft: rgba(52, 211, 153, 0.12);
+      --pos-border: rgba(52, 211, 153, 0.3);
+
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.12);
+      --warn-border: rgba(251, 191, 36, 0.3);
+
+      --neg: #fb7185;
+      --neg-soft: rgba(251, 113, 133, 0.12);
+      --neg-border: rgba(251, 113, 133, 0.3);
+
+      --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.25);
+      --shadow-hero: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .ico {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* ================= 顶部阅读进度条 ================= */
+    .progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2.5px;
+      width: 0%;
+      background: var(--accent);
+      z-index: 100;
+      transition: width 80ms linear;
+    }
+
+    /* ================= 主体双栏骨架（左侧吸顶目录 + 右侧研报正文） ================= */
+    .shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 28px;
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      gap: 44px;
+      align-items: start;
+    }
+
+    /* 左侧目录 */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 28px 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      overflow-y: auto;
+    }
+
+    .side-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .side-brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .side-brand-sub {
+      font-size: 12px;
+      color: var(--ink-3);
+      margin-top: 2px;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: border-color 140ms var(--ease);
+    }
+
+    .icon-btn:hover { border-color: var(--border-strong); color: var(--ink); }
+
+    .side-search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .side-search:focus-within { border-color: var(--accent); }
+
+    .side-search input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font-size: 13px;
+      font-family: var(--font);
+    }
+
+    .side-search input::placeholder { color: var(--ink-3); }
+
+    .search-count {
+      font-size: 11.5px;
+      color: var(--ink-3);
+      min-height: 18px;
+      margin-top: -12px;
+    }
+
+    .toc-group-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-3);
+      margin: 4px 0 6px 10px;
+      letter-spacing: 0.02em;
+    }
+
+    .toc {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .toc a {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      color: var(--ink-2);
+      transition: background 140ms var(--ease), color 140ms var(--ease);
+    }
+
+    .toc a:hover {
+      background: var(--surface-hover);
+      color: var(--ink);
+    }
+
+    .toc a.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .toc-num {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      opacity: 0.7;
+      width: 18px;
+    }
+
+    .side-ratio {
+      margin-top: auto;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--ink-3);
+      line-height: 1.55;
+    }
+
+    .ratio-bar {
+      height: 6px;
+      border-radius: 99px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      display: flex;
+      margin: 8px 0 6px;
+    }
+
+    .ratio-a { width: 65%; background: var(--accent); }
+    .ratio-b { width: 35%; background: var(--border-strong); }
+
+    /* 移动端顶栏 */
+    .mobile-bar {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mobile-toc-strip {
+      display: none;
+      overflow-x: auto;
+      white-space: nowrap;
+      padding: 8px 16px;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .mobile-toc-strip a {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 12.5px;
+      color: var(--ink-2);
+      background: var(--surface-subtle);
+      margin-right: 6px;
+    }
+
+    /* ================= 主阅读区 ================= */
+    .main {
+      max-width: var(--content-max);
+      padding: 36px 0 96px;
+      min-width: 0;
+    }
+
+    /* 报告封面头：深邃墨蓝 Hero 卡片，一眼建立视觉重心 */
+    .report-header {
+      background: var(--hero-bg);
+      color: #f8fafc;
+      border-radius: 20px;
+      padding: 32px 34px 28px;
+      margin-bottom: 40px;
+      box-shadow: var(--shadow-hero);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .report-header::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(600px circle at 92% 8%, rgba(96, 165, 250, 0.24), transparent 55%);
+      pointer-events: none;
+    }
+
+    .report-header > * { position: relative; z-index: 1; }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      font-size: 12.5px;
+      color: rgba(226, 232, 240, 0.78);
+      margin-bottom: 16px;
+    }
+
+    .meta-strip a {
+      color: #93c5fd;
+      font-weight: 600;
+    }
+
+    .meta-strip a:hover { text-decoration: underline; }
+
+    .report-title {
+      margin: 0 0 12px;
+      font-size: clamp(26px, 3.4vw, 36px);
+      font-weight: 800;
+      line-height: 1.24;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+      color: #ffffff;
+    }
+
+    .report-lead {
+      margin: 0 0 24px;
+      font-size: 15.5px;
+      line-height: 1.68;
+      color: rgba(226, 232, 240, 0.9);
+      max-width: 780px;
+    }
+
+    /* 关键数据条（深色封面上的高对比半透明仪表卡） */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat-card {
+      background: var(--hero-card);
+      border: 1px solid var(--hero-card-border);
+      border-radius: var(--radius-md);
+      padding: 14px 15px;
+      backdrop-filter: blur(8px);
+    }
+
+    .stat-card:first-child {
+      background: rgba(59, 130, 246, 0.24);
+      border-color: rgba(147, 197, 253, 0.45);
+    }
+
+    .stat-label {
+      font-size: 11.5px;
+      color: rgba(203, 213, 225, 0.82);
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+
+    .stat-val {
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: #ffffff;
+    }
+
+    .stat-card:first-child .stat-val { color: #fde68a; }
+
+    .stat-hint {
+      font-size: 11.5px;
+      color: rgba(203, 213, 225, 0.72);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    /* 章节排版 */
+    .chapter {
+      padding-top: 48px;
+      margin-top: 48px;
+      border-top: 1px solid var(--border);
+      scroll-margin-top: 24px;
+    }
+
+    .chapter:first-of-type {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .ch-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .ch-weight {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 1px 8px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .ch-title {
+      margin: 0 0 10px;
+      font-size: 24px;
+      font-weight: 750;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+    }
+
+    .ch-verdict {
+      margin: 0 0 24px;
+      padding: 16px 20px;
+      border-left: 4px solid var(--accent);
+      background: linear-gradient(90deg, var(--accent-soft) 0%, var(--surface) 65%);
+      border-top: 1px solid var(--accent-border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      font-size: 15.2px;
+      color: var(--ink);
+      line-height: 1.7;
+      box-shadow: var(--shadow-card);
+    }
+
+    .sub-heading {
+      margin: 30px 0 14px;
+      font-size: 17px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 证据置信度标签 */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 8px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .tag-fact { background: var(--pos-soft); color: var(--pos); border-color: var(--pos-border); }
+    .tag-infer { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+    .tag-risk { background: var(--neg-soft); color: var(--neg); border-color: var(--neg-border); }
+    .tag-warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-border); }
+    .tag-neutral { background: var(--surface-subtle); color: var(--ink-2); border-color: var(--border); }
+
+    /* 结论要点清单 */
+    .takeaway-list {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .takeaway-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 18px;
+      display: grid;
+      grid-template-columns: 30px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      box-shadow: var(--shadow-card);
+    }
+
+    .takeaway-idx {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      margin-top: 1px;
+    }
+
+    .takeaway-item:last-child .takeaway-idx {
+      background: var(--neg);
+    }
+
+    .takeaway-item strong { color: var(--ink); }
+    .takeaway-item p { margin: 0; color: var(--ink-2); font-size: 14.5px; }
+
+    /* 六维评分条 */
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .score-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .score-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+
+    .score-dim { font-size: 13.5px; font-weight: 700; }
+    .score-num { font-size: 15px; font-weight: 750; color: var(--accent); }
+
+    .score-track {
+      height: 5px;
+      border-radius: 99px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .score-fill { height: 100%; background: var(--accent); border-radius: 99px; }
+    .score-reason { font-size: 12.5px; color: var(--ink-3); line-height: 1.5; }
+
+    /* 图表容器 */
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      margin-bottom: 20px;
+    }
+
+    .chart-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .chart-title { font-size: 15.5px; font-weight: 700; margin: 0; }
+    .chart-sub { font-size: 12.5px; color: var(--ink-3); }
+
+    .caveat {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      font-size: 12.5px;
+      color: var(--ink-3);
+      line-height: 1.55;
+    }
+
+    /* 驱动因素条 */
+    .driver-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .driver-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+    }
+
+    .driver-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .driver-name { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .driver-desc { font-size: 14px; color: var(--ink-2); margin: 0; }
+
+    .dots {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .dot.on { background: var(--accent); border-color: var(--accent); }
+
+    /* 时间线阶段卡片 */
+    .phase-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .phase-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .phase-card.risk-border { border-color: var(--neg-border); background: color-mix(in srgb, var(--neg-soft) 45%, var(--surface)); }
+
+    .phase-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-3);
+    }
+
+    .phase-card h4 { margin: 0; font-size: 15.5px; font-weight: 700; }
+    .phase-card p { margin: 0; font-size: 13.8px; color: var(--ink-2); line-height: 1.62; }
+    .phase-lesson {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    /* 通用表格 */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      margin-bottom: 18px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.8px;
+      line-height: 1.58;
+    }
+
+    th {
+      text-align: left;
+      padding: 11px 14px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      color: var(--ink-2);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr.self-row td { background: var(--accent-soft); color: var(--ink); }
+    td strong { color: var(--ink); }
+
+    /* 产品架构图与 Archify 步骤联动图样式（融合 diagram-design + archify） */
+    .diagram-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--ink-3);
+      align-items: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+    }
+
+    .legend-swatch.focal { background: var(--accent-deep); border-color: var(--accent-deep); border-width: 1.5px; }
+    .legend-swatch.risk { background: var(--warn-soft); border-color: var(--warn); }
+    .legend-swatch.bg { background: var(--surface-subtle); border-style: dashed; }
+
+    .step-diagram-split {
+      display: grid;
+      grid-template-columns: 272px minmax(0, 1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .step-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .step-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      transition: border-color 140ms var(--ease), background 140ms var(--ease);
+    }
+
+    .step-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+    }
+
+    .step-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .step-btn-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    .step-btn-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink-2);
+    }
+
+    .step-btn.active .step-btn-num {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .step-btn-desc {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--ink-3);
+    }
+
+    .step-canvas {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    .svg-node, .svg-edge {
+      transition: opacity 180ms var(--ease);
+    }
+
+    .step-canvas.has-focus .svg-node:not(.lit),
+    .step-canvas.has-focus .svg-edge:not(.lit) {
+      opacity: 0.24;
+    }
+
+    .step-canvas.has-focus .svg-node.lit rect.node-box {
+      stroke: var(--accent);
+      stroke-width: 2;
+    }
+
+    /* 用户旅程横条 */
+    .journey-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .journey-step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: 126px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .journey-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .journey-stage strong { font-size: 14.5px; }
+    .journey-time { font-size: 12px; color: var(--ink-3); font-family: var(--font-mono); }
+
+    .journey-body { font-size: 14px; color: var(--ink-2); }
+    .journey-body p { margin: 0 0 6px; }
+    .journey-body p:last-child { margin-bottom: 0; }
+    .journey-note { font-size: 13.5px; color: var(--ink); background: var(--surface-subtle); padding: 8px 12px; border-radius: var(--radius-sm); margin-top: 8px; }
+
+    /* 杀手功能：交互式反向 PRD 规格卡（可展开/筛选） */
+    .pill-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .pill-tab {
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      transition: all 140ms var(--ease);
+    }
+
+    .pill-tab:hover { border-color: var(--border-strong); color: var(--ink); }
+    .pill-tab.active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+    .spec-stack {
+      display: grid;
+      gap: 14px;
+    }
+
+    .spec-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .spec-trigger {
+      width: 100%;
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: left;
+      transition: background 140ms var(--ease);
+    }
+
+    .spec-trigger:hover { background: var(--surface-hover); }
+
+    .spec-head-left { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .spec-title { font-size: 16.5px; font-weight: 750; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .spec-sub { font-size: 13.5px; color: var(--ink-3); }
+
+    .chev { transition: transform 180ms var(--ease); color: var(--ink-3); }
+    .spec-card.open .chev { transform: rotate(180deg); color: var(--ink); }
+
+    .spec-body {
+      display: none;
+      padding: 0 22px 22px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .spec-card.open .spec-body { display: block; }
+
+    .spec-grid {
+      padding-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .spec-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 17px;
+    }
+
+    .spec-box h5 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-3);
+    }
+
+    .spec-box ul {
+      margin: 0;
+      padding-left: 17px;
+      font-size: 13.8px;
+      color: var(--ink-2);
+      line-height: 1.65;
+    }
+
+    .spec-box li + li { margin-top: 6px; }
+    .spec-box strong { color: var(--ink); }
+
+    /* 双栏卡片 */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+
+    .card h4 { margin: 0 0 8px; font-size: 15.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .card p { margin: 0; font-size: 14px; color: var(--ink-2); line-height: 1.65; }
+    .card ul { margin: 8px 0 0; padding-left: 18px; font-size: 13.8px; color: var(--ink-2); line-height: 1.65; }
+    .card li + li { margin-top: 5px; }
+    .card strong { color: var(--ink); }
+
+    /* 借鉴卡：按 P0 / P1 / 避坑拉出清晰语义顶边色条 */
+    .borrow-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .borrow-row:has(.tag-fact) { border-top-color: var(--pos); }
+    .borrow-row:has(.tag-risk) {
+      border-top-color: var(--neg);
+      background: color-mix(in srgb, var(--neg-soft) 40%, var(--surface));
+    }
+
+    .chart-card, .spec-card, .card, .phase-card, .driver-row, .score-card {
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-pos { border-top: 3px solid var(--pos); }
+    .card-neg { border-top: 3px solid var(--neg); }
+    .card-warn { border-top: 3px solid var(--warn); }
+    .card-accent { border-top: 3px solid var(--accent); }
+
+    .borrow-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .borrow-title { font-size: 16px; font-weight: 750; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .borrow-cols {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .borrow-cell {
+      background: var(--surface-subtle);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      font-size: 13.5px;
+      color: var(--ink-2);
+      line-height: 1.6;
+    }
+
+    .borrow-cell b { display: block; font-size: 12px; color: var(--ink-3); margin-bottom: 3px; }
+
+    /* 搜索高亮 */
+    .search-hit { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .search-dim { opacity: 0.28; }
+
+    .footer {
+      margin-top: 56px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--ink-3);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* ================= 响应式 ================= */
+    @media (max-width: 1024px) {
+      .shell { grid-template-columns: 1fr; gap: 0; padding: 0 20px; }
+      .sidebar { display: none; }
+      .mobile-bar { display: flex; }
+      .mobile-toc-strip { display: block; }
+      .main { padding-top: 24px; }
+      .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .step-diagram-split { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .shell { padding: 0 16px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .score-grid, .phase-grid, .spec-grid, .grid-2, .borrow-cols { grid-template-columns: 1fr; }
+      .journey-step { grid-template-columns: 1fr; gap: 8px; }
+      .chart-card { padding: 16px; }
+      .spec-trigger { padding: 15px 16px; }
+      .spec-body { padding: 0 16px 16px; }
+    }
+  
+    html { overflow-x: visible; }
+    [hidden] { display: none !important; }
+    figure { margin-inline: 0; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .main, .sidebar, .spec-box, .score-card, .phase-card, .card, .borrow-row { min-width: 0; }
+    .main p, .main td, .main dd { overflow-wrap: anywhere; }
+    .skip-link {
+      position: fixed;
+      inset: 10px auto auto 10px;
+      transform: translateY(-150%);
+      color: var(--accent);
+      background: var(--surface);
+      padding: 8px 16px;
+      z-index: 110;
+    }
+    .skip-link:focus { transform: none; }
+    .ico { display: inline-block; }
+    .brand-icon { width: 18px; height: 18px; color: var(--accent); vertical-align: -3px; margin-right: 6px; }
+    .mobile-head { display: none; }
+    .mobile-bar { position: static; }
+    .mobile-search-area { display: none; }
+    .search-clear {
+      display: grid;
+      place-items: center;
+      color: var(--ink-3);
+      min-width: 28px;
+      min-height: 28px;
+      margin-right: -6px;
+      border-radius: 4px;
+      padding: 0;
+    }
+    .search-clear:hover { background: var(--surface-hover); color: var(--ink); }
+    .side-search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+    .search-meta {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 4px;
+      min-width: 0;
+    }
+    .search-count { margin: 0; line-height: 1.45; min-width: 0; }
+    .first-hit {
+      color: var(--accent);
+      flex: none;
+      font-size: 11.5px;
+      font-weight: 650;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      padding: 0 1px;
+    }
+    .evidence {
+      display: block;
+      font-size: 11.5px;
+      margin-top: 4px;
+      line-height: 1.55;
+      color: var(--ink-3);
+    }
+    .evidence a {
+      color: var(--accent);
+      text-decoration-thickness: 1px;
+      text-underline-offset: 2px;
+    }
+    .evidence a:hover, .evidence a:focus { text-decoration: underline; }
+    .stat-val { overflow-wrap: anywhere; }
+    .report-header .stat-card .evidence { margin-top: 4px; }
+    .report-header .stat-hint { line-height: 1.45; }
+    .editor-note { color: var(--ink-2); font-size: 14px; margin: 0 0 16px; }
+    .editor-note + .editor-note { margin-top: 10px; }
+    .chapter > header { margin-bottom: 16px; }
+    .chapter [data-scope] > .sub-heading:first-child { margin-top: 0; }
+    .chapter [data-scope] + [data-scope] { margin-top: 28px; }
+    .chart-card figcaption { font-size: 13px; color: var(--ink-2); }
+    .chart-card figcaption p { margin: 10px 0 0; }
+    .chart-card .caveat { color: var(--ink-2); }
+    .card p + p { margin-top: 10px; }
+    .phase-lesson p { font-size: 13.4px; }
+    .driver-name, .borrow-title { margin: 0; }
+    .driver-weight { display: flex; align-items: center; gap: 12px; color: var(--accent); }
+    .driver-weight strong { font-size: 14px; }
+    .product-svg { display: block; width: 100%; max-width: 660px; height: auto; margin-inline: auto; }
+    .star-chart { max-width: 620px; }
+    .product-svg text { font-family: var(--font); }
+    .axis { stroke: var(--border-strong); stroke-width: 1; }
+    .axis line { vector-effect: non-scaling-stroke; }
+    .axis-type { font: 11.5px var(--font-mono); fill: var(--ink-3); }
+    .star-point > circle { fill: var(--surface); stroke: var(--accent); stroke-width: 1; vector-effect: non-scaling-stroke; }
+    .star-point.focal > circle { fill: var(--accent); }
+    .diagram-label rect { fill: var(--surface); }
+    .diagram-label text { font-size: 12px; fill: var(--ink-2); font-weight: 700; }
+    .star-point.focal .diagram-label text { fill: var(--accent); }
+    .lane { fill: var(--surface); stroke: var(--border); stroke-width: 1; vector-effect: non-scaling-stroke; }
+    .lane-bg { fill: var(--surface-subtle); stroke-dasharray: 4 4; }
+    .lane-title { font-size: 11.5px; fill: var(--ink-3); font-weight: 700; }
+    .divider-line { stroke: var(--border-strong); stroke-width: 1; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+    .svg-edge { fill: none; stroke: var(--ink-3); stroke-width: 1; vector-effect: non-scaling-stroke; }
+    .svg-edge.dashed { stroke-dasharray: 5 4; }
+    .svg-edge.risk-edge { stroke: var(--warn); }
+    .node-box { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
+    .svg-node.focal .node-box { fill: var(--accent-soft); stroke: var(--accent); }
+    .svg-node.ext .node-box { fill: var(--surface); stroke-dasharray: 4 3; }
+    .svg-node.risk .node-box { fill: var(--warn-soft); stroke: var(--warn); }
+    .node-title, .node-cue { text-anchor: middle; }
+    .node-title { fill: var(--ink); font-weight: 700; font-size: 15px; }
+    .node-cue { fill: var(--ink-2); font-size: 11.8px; }
+    .step-canvas { min-width: 0; padding: 9px; overflow: visible; scroll-margin-top: 25px; }
+    .step-nav { justify-content: center; min-width: 0; }
+    .step-btn-desc { display: block; }
+    .step-btn.active .step-btn-num { color: var(--surface); }
+    .step-canvas.has-focus .svg-node.lit rect.node-box { stroke: var(--ink-3); stroke-width: 1; }
+    .step-canvas.has-focus .svg-node.lit.focal rect.node-box { stroke: var(--accent); }
+    .step-canvas.has-focus .svg-edge.lit { stroke: var(--accent); }
+    .reset-steps { flex-shrink: 0; padding: 4px 12px; font-size: 12px; }
+    .spec-index { font: 600 11.5px var(--font-mono); color: var(--accent); }
+    .spec-body { scroll-margin-top: 24px; }
+    .spec-box p { margin: 0; font-size: 13.9px; color: var(--ink-2); line-height: 1.65; }
+    .spec-box h5 { color: var(--ink); font-size: 13.5px; }
+    .spec-empty { margin-bottom: 18px; }
+    .search-hit { outline-offset: 2px; scroll-margin-top: 25px; }
+    .search-dim { opacity: .62; }
+    tr.search-hit td { background: var(--accent-soft); }
+    tr.search-hit { outline: 0; }
+    .opportunities { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #ch7 > .card { margin-top: 14px; }
+    .footer { display: block; }
+    .footer p { margin: 0 0 9px; }
+    .footer strong { color: var(--ink-2); }
+    .chart-sub { display: block; }
+
+    @media (max-width: 1024px) {
+      .mobile-head {
+        display: block;
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        background: var(--bg);
+      }
+      .mobile-bar { display: flex; border-bottom: 0; padding-bottom: 6px; }
+      .mobile-search-area { display: block; padding: 0 16px 6px; }
+      .mobile-search-area input { font-size: 16px; }
+      .mobile-search-area .search-meta { margin-top: 5px; }
+      .mobile-toc-strip { display: flex; scrollbar-width: thin; }
+      .mobile-toc-strip a { flex: none; margin: 0; }
+      .mobile-toc-strip a.active { color: var(--accent); background: var(--accent-soft); }
+      .chapter, .search-hit, .spec-body, .step-canvas { scroll-margin-top: 160px; }
+      .main { margin-inline: auto; width: 100%; }
+      .step-diagram-split { grid-template-columns: minmax(0, 1fr); }
+      .step-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .step-svg { max-width: 490px; }
+    }
+
+    @media (max-width: 680px) {
+      .mobile-toc-strip { padding-block: 6px; }
+      .report-title { text-wrap: pretty; }
+      .score-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .score-card { padding: 12px; }
+      .score-top { flex-wrap: wrap; gap: 2px 8px; }
+      .stats-grid { gap: 8px; }
+      .stat-card { padding: 11px 12px; }
+      .chapter { padding-top: 32px; margin-top: 32px; }
+      .chart-card { padding: 14px; }
+      .chart-head { margin-bottom: 8px; }
+      .step-canvas { padding: 3px; }
+      .step-diagram-split { gap: 10px; }
+      .step-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      .step-btn { padding: 8px 8px; }
+      .step-btn-head { gap: 5px; margin-bottom: 1px; }
+      .step-btn-desc { font-size: 11.5px; }
+      .axis-type, .lane-title, .diagram-label text { font-size: 12.5px; }
+      .node-cue { font-size: 12.8px; }
+      .pill-tab { padding: 6px 10px; }
+      .spec-title { align-items: baseline; display: block; }
+      .spec-index { margin-right: 6px; }
+      .spec-trigger { gap: 8px; }
+      .opportunities { grid-template-columns: minmax(0, 1fr); }
+      .table-wrap { overflow: visible; }
+      table, tbody, tr, td { display: block; }
+      thead { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+      tr { padding: 8px 12px; border-bottom: 1px solid var(--border); }
+      tr:last-child { border-bottom: 0; }
+      td, tr:last-child td { padding: 6px 0; border: 0; }
+      td::before { content: attr(data-label); display: block; font-size: 11px; font-weight: 700; color: var(--ink-3); }
+      tr.self-row { background: var(--accent-soft); }
+      .phase-card, .card, .borrow-row { padding: 14px 16px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition-duration: 0s !important; }
+    }
+
+    @media print {
+      .mobile-head, .sidebar, .progress-bar, .skip-link { display: none; }
+      .shell { display: block; padding: 0; }
+      .main { width: 100%; }
+      .chapter { break-before: auto; }
+    }
+
+    .ch-verdict {
+      border-left: 0;
+      padding-left: 24px;
+      position: relative;
+    }
+    .ch-verdict::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 4px;
+      background: linear-gradient(180deg, var(--accent-deep), #172554);
+    }
+    .takeaway-item { grid-template-columns: 36px minmax(0, 1fr); }
+    .takeaway-idx { width: 32px; height: 32px; font-size: 15px; background: var(--accent-deep); }
+    .opportunity-list .card { border-top: 3px solid var(--accent-deep); }
+    .risk-list .card { border-top: 3px solid var(--neg); }
+    .card-accent, .borrow-row.card-accent { border-top-color: var(--accent-deep); }
+    .local-review .borrow-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .local-review .borrow-cell .tag { margin-left: 3px; }
+    .local-review article > p { margin: 8px 0 12px; color: var(--ink-2); }
+    .step-diagram-split .step-nav { display: flex; flex-direction: column; }
+    .step-btn.active .step-btn-num { color: #fff; }
+    .source-details {
+      margin-top: 42px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+    .source-details summary { padding: 15px 18px; cursor: pointer; font-weight: 700; }
+    .source-content { padding: 4px 18px 18px; color: var(--ink-2); font-size: 13px; }
+    .sources-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px 22px; }
+    .source-group h3 { font-size: 14px; margin: 8px 0 4px; }
+    .source-group ul { margin: 0; padding-left: 17px; }
+    .source-group a:hover, .source-group a:focus-visible { text-decoration: underline; color: var(--accent); }
+    .footer { display: flex; margin-top: 20px; }
+    @media (max-width: 680px) {
+      .report-header { padding: 22px 17px 18px; border-radius: 16px; margin-bottom: 28px; }
+      .stat-card:first-child { grid-column: 1 / -1; }
+      .stat-card:first-child .stat-val { font-size: 30px; }
+      .local-review .borrow-cols, .sources-grid { grid-template-columns: 1fr; }
+    }
+    :root[data-theme="dark"] .v6-flow { --accent-deep: #1d4ed8; }
+</style>
+
+<!-- pandaai-teardown-seo:start -->
+<meta name="description" content="拆解 openfilm/openfilm 如何整合剪辑、画布、浏览器三大桌面工作台，让 Agent 排好网页镜头、字幕和媒体，创作者可以精准点改一处并交出可续剪工程。" />
+<meta name="keywords" content="OpenFilm, openfilm/openfilm, AI产品拆解, AI Product Teardown, 开源产品分析, AI产品经理, 反向PRD, Panda AI" />
+<link rel="canonical" href="https://pandaai.me/reports/openfilm.html" />
+<link rel="icon" href="/brand/favicon.ico" />
+<link rel="apple-touch-icon" href="/brand/panda-keycap-icon.png" />
+<meta property="og:site_name" content="Panda AI" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="OpenFilm 产品深度拆解 — 把 AI 初稿交给人接着剪：58 天破万星的 AI 视频工作台拆解 | Panda AI" />
+<meta property="og:description" content="拆解 openfilm/openfilm 如何整合剪辑、画布、浏览器三大桌面工作台，让 Agent 排好网页镜头、字幕和媒体，创作者可以精准点改一处并交出可续剪工程。" />
+<meta property="og:url" content="https://pandaai.me/reports/openfilm.html" />
+<meta property="og:image" content="https://pandaai.me/brand/og-cover.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="OpenFilm 产品深度拆解 — 把 AI 初稿交给人接着剪：58 天破万星的 AI 视频工作台拆解 | Panda AI" />
+<meta name="twitter:description" content="拆解 openfilm/openfilm 如何整合剪辑、画布、浏览器三大桌面工作台，让 Agent 排好网页镜头、字幕和媒体，创作者可以精准点改一处并交出可续剪工程。" />
+<meta name="twitter:image" content="https://pandaai.me/brand/og-cover.png" />
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "OpenFilm：把 AI 初稿交给人接着剪：58 天破万星的 AI 视频工作台拆解", "description": "拆解 openfilm/openfilm 如何整合剪辑、画布、浏览器三大桌面工作台，让 Agent 排好网页镜头、字幕和媒体，创作者可以精准点改一处并交出可续剪工程。", "url": "https://pandaai.me/reports/openfilm.html", "image": "https://pandaai.me/brand/og-cover.png", "datePublished": "2026-12-01", "dateModified": "2026-12-01", "inLanguage": "zh-CN", "author": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me"}, "publisher": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me", "logo": {"@type": "ImageObject", "url": "https://pandaai.me/brand/panda-keycap-icon.png"}}, "about": {"@type": "SoftwareApplication", "name": "OpenFilm", "codeRepository": "https://github.com/openfilm/openfilm"}, "isPartOf": {"@type": "WebSite", "name": "Panda AI — AI Product Teardown Hub", "url": "https://pandaai.me"}}</script>
+<script id="pandaai-ga4" data-measurement-id="G-YMZTP6SZQZ">
+(() => {
+  const id = document.currentScript.dataset.measurementId;
+  if (location.hostname !== 'pandaai.me' || !/^G-[A-Z0-9]+$/.test(id)) return;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function(){ window.dataLayer.push(arguments); };
+  window.gtag('js', new Date());
+  window.gtag('config', id);
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+  document.head.appendChild(s);
+})();
+</script>
+<style id="pandaai-portal-bar-css">
+.panda-portal-pill{position:fixed;right:18px;bottom:18px;z-index:9999;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(15,23,42,.92);color:#f8fafc;border:1px solid rgba(148,163,184,.28);box-shadow:0 10px 28px rgba(15,23,42,.22);backdrop-filter:blur(10px);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Inter",sans-serif;font-size:12px;font-weight:500;line-height:1}
+.panda-portal-pill a{color:#f8fafc !important;text-decoration:none !important;display:inline-flex;align-items:center;gap:5px;padding:3px 6px;border-radius:999px;transition:background .15s ease}
+.panda-portal-pill a:hover{background:rgba(255,255,255,.14)}
+.panda-portal-pill .sep{width:1px;height:12px;background:rgba(148,163,184,.35)}
+@media print{.panda-portal-pill{display:none !important}}
+</style>
+<!-- pandaai-teardown-seo:end -->
+
+</head>
+<body>
+  <a class="skip-link" href="#report">跳到正文</a>
+  <div class="progress-bar" id="progress-bar" aria-hidden="true"></div>
+  <div class="mobile-head">
+    <div class="mobile-bar">
+      <div><div class="side-brand-title"><svg class="ico brand-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M3 9h18M8 4.5v4.5m8-4.5v4.5m-6 3.7 5 2.3-5 2.3z"/></svg>OpenFilm 产品拆解</div>
+      <div class="side-brand-sub">v0.5.2 · 2026-12-01</div></div>
+      <button class="icon-btn" type="button" aria-label="使用深色主题" aria-pressed="false" data-theme-toggle>
+  <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" data-moon><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" data-sun hidden><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+</button>
+    </div>
+    <div class="mobile-search-area"><div>
+    <div class="side-search">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="mobile-search" aria-label="搜索报告全文" placeholder="搜功能、规则、痛点" autocomplete="off" enterkeyhint="search" data-search-input>
+      <button class="search-clear" type="button" aria-label="清除搜索" data-search-clear hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="search-meta" data-search-meta hidden>
+      <div class="search-count" role="status" data-search-count></div>
+      <button class="first-hit" type="button" data-first-hit hidden>查看首处</button>
+    </div>
+  </div></div>
+    <nav class="mobile-toc-strip" aria-label="手机章节目录"><a href="#ch0" data-chapter-link class="active" aria-current="location"><span class="toc-num">00</span> 执行摘要</a><a href="#ch1" data-chapter-link><span class="toc-num">01</span> 市场与增长</a><a href="#ch2" data-chapter-link><span class="toc-num">02</span> 产品旅程</a><a href="#ch3" data-chapter-link><span class="toc-num">03</span> 功能规格</a><a href="#ch4" data-chapter-link><span class="toc-num">04</span> 防呆规则</a><a href="#ch5" data-chapter-link><span class="toc-num">05</span> AI 体验</a><a href="#ch6" data-chapter-link><span class="toc-num">06</span> 借鉴清单</a></nav>
+  </div>
+  <div class="shell">
+    <aside class="sidebar" aria-label="报告目录与搜索">
+    <div class="side-brand"><div><div class="side-brand-title"><svg class="ico brand-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M3 9h18M8 4.5v4.5m8-4.5v4.5m-6 3.7 5 2.3-5 2.3z"/></svg>OpenFilm 产品拆解</div>
+    <div class="side-brand-sub">openfilm/openfilm · 2026-12-01</div></div><button class="icon-btn" type="button" aria-label="使用深色主题" aria-pressed="false" data-theme-toggle>
+  <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" data-moon><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" data-sun hidden><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+</button></div>
+    <div>
+    <div class="side-search">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="desktop-search" aria-label="搜索报告全文" placeholder="搜功能、规则、痛点" autocomplete="off" enterkeyhint="search" data-search-input>
+      <button class="search-clear" type="button" aria-label="清除搜索" data-search-clear hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="search-meta" data-search-meta hidden>
+      <div class="search-count" role="status" data-search-count></div>
+      <button class="first-hit" type="button" data-first-hit hidden>查看首处</button>
+    </div>
+  </div>
+    <div>
+      <div class="toc-group-label">定位、增长与市场</div>
+      <nav class="toc" aria-label="市场章节"><a href="#ch0" data-chapter-link class="active" aria-current="location"><span class="toc-num">00</span> 结论与六维评分</a><a href="#ch1" data-chapter-link><span class="toc-num">01</span> 市场、增长与竞品</a></nav>
+      <div class="toc-group-label" style="margin-top:14px">产品、交互与借鉴</div>
+      <nav class="toc" aria-label="产品章节"><a href="#ch2" data-chapter-link><span class="toc-num">02</span> 从接入到首次交片</a><a href="#ch3" data-chapter-link><span class="toc-num">03</span> 七项可展开规格</a><a href="#ch4" data-chapter-link><span class="toc-num">04</span> 八条异常和恢复规则</a><a href="#ch5" data-chapter-link><span class="toc-num">05</span> 人机边界与质量验证</a><a href="#ch6" data-chapter-link><span class="toc-num">06</span> 社区声音、借鉴与机会</a></nav>
+    </div>
+    <div class="side-ratio">
+      <strong>阅读侧重</strong>
+      <div class="ratio-bar" role="img" aria-label="产品深拆约占三分之二，其余为市场与增长">
+        <div class="ratio-a"></div><div class="ratio-b"></div>
+      </div>
+      <div>功能、交互与本地改造<br>定位、增长与商业</div>
+    </div>
+  </aside>
+    <main class="main" id="report" tabindex="-1">
+    <header class="report-header">
+      <div class="meta-strip">
+        <span>AI 产品经理研究</span><span aria-hidden="true">·</span>
+        <a href="https://github.com/openfilm/openfilm" target="_blank" rel="noreferrer">openfilm/openfilm</a>
+        <span aria-hidden="true">·</span><span>MIT</span><span aria-hidden="true">·</span>
+        <time datetime="2026-12-01">2026 年 12 月 1 日</time>
+      </div>
+      <h1 class="report-title">OpenFilm 把 AI 初稿交给人接着剪</h1>
+      <p class="report-lead searchable">Agent 把网页镜头、字幕和现有媒体排进同一项目。创作者能点到一处手改，确认后交成片或可继续剪的工程。</p>
+      <div class="stats-grid tabular" aria-label="GitHub 快照"><div class="stat-card searchable"><div class="stat-label">GitHub Stars</div><div class="stat-val">10,025</div><div class="stat-hint">建仓约 58 天过万</div></div><div class="stat-card searchable"><div class="stat-label">Forks</div><div class="stat-val">998</div><div class="stat-hint">仓库复制数</div></div><div class="stat-card searchable"><div class="stat-label">公开发布</div><div class="stat-val">21</div><div class="stat-hint">10 月 10 日起</div></div><div class="stat-card searchable"><div class="stat-label">桌面工作台</div><div class="stat-val">3 个</div><div class="stat-hint">剪辑、画布、浏览器</div></div><div class="stat-card searchable"><div class="stat-label">交付</div><div class="stat-val">2 类</div><div class="stat-hint">成片与可续剪工程</div></div></div>
+    </header>
+    <section class="chapter" id="ch0" aria-labelledby="title0" data-scope="market">
+  <header>
+    <div class="ch-kicker">00 · 执行摘要</div>
+    <h2 class="ch-title" id="title0">最适合已经有录屏、还要反复改稿的产品片</h2>
+    <p class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 已经用 Claude Code 或 Codex 的创作者，可以从一条录屏试起。首稿出来后，直接改标题或把意见指到某个剪点。下一次更新如果只换一个功能画面，原项目还能继续用。</p>
+  </header>
+  <div class="takeaway-list"><article class="takeaway-item searchable"><span class="takeaway-idx">1</span><div><p><strong>一个项目承载成片和下一轮修改。</strong></p><p class=""><span class="tag tag-fact">事实</span> Agent 先把标题、动效、网页镜头和已有媒体排成片。创作者在同一份项目里看预览、改文案和时间线，再把更复杂的部位交回 Agent。交接时可以同时带上成片和接手人能续剪的工程。</p></div></article><article class="takeaway-item searchable"><span class="takeaway-idx">2</span><div><p><strong>桌面默认提供剪辑、画布和浏览器。</strong></p><p class=""><span class="tag tag-fact">事实</span> 独立放映、调色、动效等工作台从社区获取，剪辑里仍有基础调整。竖屏剪辑布局把预览留在剪辑旁。桌面浏览器允许用户随时接管。</p></div></article><article class="takeaway-item searchable"><span class="takeaway-idx">3</span><div><p><strong>视频、图片和声音有各自的生成入口。</strong></p><p class=""><span class="tag tag-fact">事实</span> 本机剪辑和导出使用已有素材，生成新画面或声音则按选定服务走。接入自有 Agent 后仍受原账号额度约束，选择 OpenFilm 服务时才按平台账户的积分计划计费。</p></div></article><article class="takeaway-item searchable"><span class="takeaway-idx">4</span><div><p><strong>最适合中途会改主意的产品片。</strong></p><p class=""><span class="tag tag-infer">推断</span> 一条 20 秒功能演示往往只改标题、节奏或某一段画面。人能在原稿上指出位置并验收改动，减少往返描述。在动态生成镜头内换人物动作，通常要另做素材，再把新片段放回原剪辑。</p></div></article><article class="takeaway-item searchable"><span class="takeaway-idx">5</span><div><p><strong>最大的坑是把两种成片都叫「可编辑」。</strong></p><p class=""><span class="tag tag-infer">推断</span> 网页镜头里的标题能改字，生成视频里已经拍进画面的字或动作通常要重做片段。重做前要让创作者看到服务、预计花费和保留哪些原稿。</p></div></article></div><h3 class="sub-heading">六维评分</h3><p class="editor-note searchable"><span class="tag tag-infer">推断</span> 上手看第一次可编辑预览之前有几道门槛。信任看费用、授权和交出的文件能否复核。</p><div class="score-grid"><article class="score-card searchable"><div class="score-top"><span class="score-dim">定位与差异化</span><span class="score-num tabular">4.6 / 5</span></div><div class="score-track" aria-hidden="true"><div class="score-fill" style="width:92%"></div></div><div class="score-reason">创作者能把 Agent 的工作接过来继续改，面向反复审片的任务。HyperFrames 已把相近的交互放进桌面版。</div></article><article class="score-card searchable"><div class="score-top"><span class="score-dim">交互与可控性</span><span class="score-num tabular">4.3 / 5</span></div><div class="score-track" aria-hidden="true"><div class="score-fill" style="width:86%"></div></div><div class="score-reason">能指时间、区间、图层和画面区域，也能手剪和按版本恢复。空容器仍有选中后丢失的单例。</div></article><article class="score-card searchable"><div class="score-top"><span class="score-dim">增长与社区</span><span class="score-num tabular">4.0 / 5</span></div><div class="score-track" aria-hidden="true"><div class="score-fill" style="width:80%"></div></div><div class="score-reason">建仓约 58 天过万星。公开反馈已谈到反复使用、额度和长片导出。</div></article><article class="score-card searchable"><div class="score-top"><span class="score-dim">首次上手</span><span class="score-num tabular">3.2 / 5</span></div><div class="score-track" aria-hidden="true"><div class="score-fill" style="width:64%"></div></div><div class="score-reason">本机示例提供低门槛试剪。第一次用 Agent 自制影片还要核对连接、素材和生成条件。</div></article><article class="score-card searchable"><div class="score-top"><span class="score-dim">信任与交付</span><span class="score-num tabular">3.2 / 5</span></div><div class="score-track" aria-hidden="true"><div class="score-fill" style="width:64%"></div></div><div class="score-reason">本机输出、浏览器接管和发送表单确认有清楚边界。付费失败后的处理，以及长片在不同环境的导出表现，是优先验收项。</div></article><article class="score-card searchable"><div class="score-top"><span class="score-dim">产品借鉴度</span><span class="score-num tabular">4.8 / 5</span></div><div class="score-track" aria-hidden="true"><div class="score-fill" style="width:96%"></div></div><div class="score-reason">把修改指向、素材沿用和可编辑交付放在同一个项目，可分别迁到脚本、素材和成片工作流。</div></article></div>
+</section>
+<section class="chapter" id="ch1" aria-labelledby="title1" data-scope="market">
+  <header>
+    <div class="ch-kicker">01 · 定位、市场与增长</div>
+    <h2 class="ch-title" id="title1">过万 Star 的关注来自哪里</h2>
+    <p class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 演示里「做完能亲手改」同时回答了两个买前问题，一次能做出什么，以及后续怎么改。旁观者先借用熟悉的 Agent，满意后再接媒体服务或开始共享。值得跟进的增长是有多少人改完第一条，愿意把下一条也放进同一工作台。</p>
+  </header>
+  <figure class="chart-card searchable">
+  <div class="chart-head"><h3 class="chart-title">累计 Star 与产品节点</h3><div class="chart-sub">累计星数 · UTC 日期</div></div>
+  <svg class="product-svg star-chart star-v6" viewBox="0 0 448 316" role="img"
+      aria-labelledby="star-title star-desc">
+      <title id="star-title">OpenFilm 从跨过千星到公开快照破万</title>
+      <desc id="star-desc">10 月 19 日、10 月 24 日、11 月 6 日分别跨过一千、两千五和五千星。11 月 22 日为八千九百一十一，12 月 1 日为一万零二十五。首档之前缺星数，产品事件标在独立日期轨。</desc>
+      <style>
+        .star-v6 .star-grid { fill:none; stroke:var(--border); }
+        .star-v6 .star-axis { fill:none; stroke:var(--border-strong); }
+        .star-v6 .star-date { font-size:13px; fill:var(--ink-3); }
+        .star-v6 .star-value { font-size:14px; fill:var(--ink-2); font-weight:700; }
+        .star-v6 .star-point.focal .star-value { fill:var(--accent-deep); font-weight:800; }
+        .star-v6 .star-point circle { fill:var(--surface); stroke:var(--accent-deep); stroke-width:1px; }
+        .star-v6 .star-point.focal circle { fill:var(--accent-deep); }
+        .star-v6 .star-line { stroke:var(--accent-deep); fill:none; stroke-width:2.5px; vector-effect:non-scaling-stroke; }
+        .star-v6 .event-rail path { fill:none; stroke:var(--border-strong); stroke-width:1px; }
+        .star-v6 .event-rail circle { fill:var(--ink-3); }
+        .star-v6 .rail-date { font-size:13px; fill:var(--ink-2); }
+        .star-v6 .star-gap { stroke-dasharray:4 4; stroke:var(--ink-3); fill:none; stroke-width:1px; }
+      </style>
+      <defs><linearGradient id="of-star-area" x1="0" x2="0" y1="0" y2="1">
+         <stop offset="0" stop-color="var(--accent)" stop-opacity=".23"/>
+         <stop offset="1" stop-color="var(--accent)" stop-opacity=".015"/>
+      </linearGradient></defs>
+      <g class="star-grid"><path d="M52 196 H416"/><path d="M52 156 H416"/><path d="M52 116 H416"/><path d="M52 76 H416"/><path d="M52 36 H416"/></g>
+      <g class="star-axis"><path d="M52 36 V196 H416"/><path d="M148 196 V201"/><path d="M176 196 V201"/><path d="M260 196 V201"/><path d="M360 196 V201"/><path d="M416 196 V201"/></g>
+      <g class="star-date"><text x="148" y="213" text-anchor="middle">10/19</text><text x="176" y="233" text-anchor="middle">10/24</text><text x="260" y="213" text-anchor="middle">11/06</text><text x="360" y="213" text-anchor="middle">11/22</text><text x="416" y="213" text-anchor="middle">12/01</text><text x="43" y="200" text-anchor="end">0</text><text x="43" y="160" text-anchor="end">2.5 千</text><text x="43" y="120" text-anchor="end">5 千</text><text x="43" y="80" text-anchor="end">7.5 千</text><text x="43" y="40" text-anchor="end">1 万</text></g>
+      <g class="edges">
+        <path class="star-fill" d="M148 180 L176 156 L260 116 L360 52 L416 36 V196 H148 Z" fill="url(#of-star-area)"/>
+        <path class="star-line" d="M148 180 L176 156 L260 116 L360 52 L416 36"/>
+        <path class="star-gap" d="M52 232 H132"/>
+        <text class="star-date" x="52" y="222">早期缺星数</text>
+      </g>
+      <g class="nodes"><g class="star-point" data-node="star-0"><circle cx="148" cy="180" r="4"/><text class="star-value" x="137" y="167" text-anchor="middle">≥1,000</text></g><g class="star-point" data-node="star-1"><circle cx="176" cy="156" r="4"/><text class="star-value" x="176" y="143" text-anchor="middle">≥2,500</text></g><g class="star-point" data-node="star-2"><circle cx="260" cy="116" r="4"/><text class="star-value" x="260" y="103" text-anchor="middle">≥5,000</text></g><g class="star-point" data-node="star-3"><circle cx="360" cy="52" r="4"/><text class="star-value" x="350" y="38" text-anchor="middle">8,911</text></g><g class="star-point focal" data-node="star-4"><circle cx="416" cy="36" r="4"/><text class="star-value" x="416" y="21" text-anchor="middle">10,025</text></g></g>
+      <g class="event-rail">
+        <text class="star-date" x="8" y="256">事件</text>
+        <path d="M52 252 H416"/><path d="M52 252 V264"/><circle cx="52" cy="252" r="2.5"/><path d="M88 252 V285"/><circle cx="88" cy="252" r="2.5"/><path d="M260 252 V264"/><circle cx="260" cy="252" r="2.5"/><path d="M408 252 V285"/><circle cx="408" cy="252" r="2.5"/>
+        <g class="rail-date"><text x="48" y="282" text-anchor="start">10/04 建仓</text><text x="88" y="303" text-anchor="start">10/10 首次发布</text><text x="257" y="282" text-anchor="middle">11/06 素材进画布</text><text x="420" y="303" text-anchor="end">11/30 社区进桌面</text></g>
+      </g>
+    </svg>
+  <figcaption><p class="caveat"><span class="tag tag-fact">事实</span> 前三点为 GitTrend 过档值，后两点是 MostStarred 与 GitHub 当日快照。早期虚线只标日期缺口。</p></figcaption>
+</figure><p class="editor-note searchable"><span class="tag tag-fact">事实</span> 10 月 10 日首版公开，此后到 12 月 1 日累计 21 个发布。11 月 30 日的桌面更新一度影响导出，一小时左右后发布修复。</p><h3 class="sub-heading">从插件试用到编辑、交付和社区</h3><div class="phase-grid"><article class="phase-card searchable"><div class="phase-meta"><span class="tabular">10/04–10/24</span></div><h4>技能和本机编辑器共同亮相</h4><p class=""><span class="tag tag-fact">事实</span> 10 月 4 日建仓，10 月 10 日 v0.1.3 是仓库标明的首次开源发布。桌面版、Studio 和自带 Agent 的接入方式已经并列。10 月 18 日作者在 Reddit 用成片演示同一画面能预览、能批注、能手改。GitTrend 在 10 月 24 日记录跨过 2,500 星。</p><div class="phase-lesson"><p class=""><span class="tag tag-infer">推断</span> 先被理解的是「已有 Agent 终于能交出一个能继续改的项目」，一次演示就能展示创作能力和交接动作。</p></div></article><article class="phase-card searchable"><div class="phase-meta"><span class="tabular">10/25–11/08</span></div><h4>剪辑前面的准备工作进画布</h4><p class=""><span class="tag tag-fact">事实</span> 11 月 6 日 v0.3.0 把参考、图片、声音等准备材料放到项目画布旁，集中提供素材库。11 月 8 日 v0.3.1 接入内置 Agent，加入可保存的工作区布局与保留完整原素材的剪辑工程交接。GitTrend 记录 11 月 6 日达到 5,000 星档。</p><div class="phase-lesson"><p class=""><span class="tag tag-infer">推断</span> 来试剪的人有理由留在同一个项目里做素材准备和修改，后续使用门槛从会装工具转为会判断自己要什么。</p></div></article><article class="phase-card searchable"><div class="phase-meta"><span class="tabular">11/09–11/22</span></div><h4>工作台开始分工，长素材需要可靠交片</h4><p class=""><span class="tag tag-fact">事实</span> v0.4.0 把放映、调色等改成可开关的工作台，开放社区早期测试。v0.4.1 加入选区导出、点出后继续剪等便利。11 月 22 日 MostStarred 的摘要记为 8,911 星，公开 Issue 出现长素材、外部恢复和付费决策反馈。</p><div class="phase-lesson"><p class=""><span class="tag tag-infer">推断</span> 真实使用带来出片率和返工压力。工作台数量增长让覆盖面变宽，也让维护者需要同时照顾旧稿与来源各异的素材。</p></div></article><article class="phase-card searchable"><div class="phase-meta"><span class="tabular">11/23–12/01</span></div><h4>社区进入桌面，导出回归变成关键工作</h4><p class=""><span class="tag tag-fact">事实</span> 11 月 30 日 v0.5.0 将社区放进应用，收敛默认工作台和旧库。约 77 分钟后 v0.5.1 修复新版本的桌面导出回归并恢复设置里的服务入口。12 月 1 日 v0.5.2 补竖屏剪辑布局和 Intel Mac、Windows 导出修复。</p><div class="phase-lesson"><p class=""><span class="tag tag-infer">推断</span> 这一阶段适合观察更新后同一个项目还能否打开、找齐素材和交片。单日热度与社区内的复用深度要分开跟踪。</p></div></article></div><h3 class="sub-heading">关注从哪里来</h3><p class="editor-note searchable"><span class="tag tag-infer">推断</span> 五格表示判断的强弱。排序看哪项先解决创作者的试用障碍，以及这个动作能否在演示和使用反馈里看到。</p><div class="driver-list"><article class="driver-row searchable"><div class="driver-top"><h4 class="driver-name">能直接接着改的成片初稿 <span class="tag tag-infer">推断</span></h4><div class="driver-weight"><span class="dots" role="img" aria-label="解释力 5 格，共 5 格"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span></span></div></div><p class="driver-desc">演示里的人为动作很具体。看完片点击标题即可重写，觉得节奏偏快可指出时间段。卖点对应修改成本，较易把旁观者转成试用者。官方手册解释了手改怎样跟着项目，v0.5.2 的图层问题也暴露了它必须保持的操作下限。</p></article><article class="driver-row searchable"><div class="driver-top"><h4 class="driver-name">已经有 Agent 的人可以沿用习惯 <span class="tag tag-infer">推断</span></h4><div class="driver-weight"><span class="dots" role="img" aria-label="解释力 4 格，共 5 格"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span></span></div></div><p class="driver-desc">面向 Claude Code 和 Codex 用户，已有登录和素材时能在熟悉的对话里提出制作要求，再回 Studio 看结果。启动步骤对这批人更少。已有用户报告 Claude 额度耗尽，说明这个获客入口也受外部账户约束。</p></article><article class="driver-row searchable"><div class="driver-top"><h4 class="driver-name">作者用项目自己做发布视频 <span class="tag tag-infer">推断</span></h4><div class="driver-weight"><span class="dots" role="img" aria-label="解释力 3 格，共 5 格"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span><span class="dot"></span></span></div></div><p class="driver-desc">Reddit 发布帖把成片、工作方式和仓库链接放在一处，读者顺势追问首片耗时和素材来源。同期 Show HN 条目只见 1 分且无评论，跨站曝光强度有差异。发布帖给了读者继续追问的具体动作，演示本身就是产品教程。</p></article><article class="driver-row searchable"><div class="driver-top"><h4 class="driver-name">免费可试、能和现有剪辑软件交接 <span class="tag tag-infer">推断</span></h4><div class="driver-weight"><span class="dots" role="img" aria-label="解释力 2 格，共 5 格"><span class="dot on"></span><span class="dot on"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></span></div></div><p class="driver-desc">创作者可先用自己的媒体试剪，团队能用开放工程和外部剪辑交接降低试错成本。完整原素材的交接对专业用户有额外价值。熟练创作者更容易先拿一份短片试交接，验证后再把它用进下一次发布。</p></article><article class="driver-row searchable"><div class="driver-top"><h4 class="driver-name">快速扩大场景和社区可见度 <span class="tag tag-infer">推断</span></h4><div class="driver-weight"><span class="dots" role="img" aria-label="解释力 1 格，共 5 格"><span class="dot on"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></span></div></div><p class="driver-desc">画布、素材和插件扩展了能做的事，发布记录能核实交付速度。社区内可复制影片并署名复用，带来学习和分发机会。社区入口进桌面距本次快照仅一天，适合当作后续增长因素，而早期增量主要依据前面几条解释。</p></article></div><h3 class="sub-heading">竞品矩阵</h3><div class="table-wrap">
+  <table aria-label="同一条产品短片的四种制作路线"><thead><tr><th scope="col">产品路线</th><th scope="col">第一份成果</th><th scope="col">人从哪里接手</th><th scope="col">交付与费用</th><th scope="col">适用任务</th></tr></thead><tbody><tr class="searchable self-row"><td data-label="产品路线"><strong>网页镜头可编辑</strong><br>OpenFilm <span class="tag tag-fact">事实</span></td><td data-label="第一份成果">Agent 把网页镜头、字幕和已有媒体排成一份本机项目。</td><td data-label="人从哪里接手">点选可编辑标题或片段。用区域和时间范围告诉 Agent 改哪儿。</td><td data-label="交付与费用">可交成片或剪辑工程。本体 MIT，新媒体生成走所选服务的账单。</td><td data-label="适用任务"><span class="tag tag-infer">推断</span> 有录屏和素材，标题与剪点会反复改的产品片。</td></tr><tr class="searchable"><td data-label="产品路线"><strong>传统时间线 Agent</strong><br>OpenChatCut <span class="tag tag-fact">事实</span></td><td data-label="第一份成果">把既有素材变成多轨初剪，能接着做转录、字幕与片段整理。</td><td data-label="人从哪里接手">查看对话对时间线的改动，再手改或撤销。</td><td data-label="交付与费用">导出成片。开源版用 AGPL-3.0，另有专有付费桌面版。</td><td data-label="适用任务"><span class="tag tag-infer">推断</span> 手头已有长录屏或口播，首要任务是剪短和校字幕。</td></tr><tr class="searchable"><td data-label="产品路线"><strong>模板化成片</strong><br>Remotion <span class="tag tag-fact">事实</span></td><td data-label="第一份成果">从模板和一组参数生成一批同版式视频。</td><td data-label="人从哪里接手">在 Studio 预览，调整项目开放的文字、画面和参数。改版式要回到模板。</td><td data-label="交付与费用">输出成片，继续制作时带走模板。个人及符合人数条件的小团队有免费许可。</td><td data-label="适用任务"><span class="tag tag-infer">推断</span> 一套品牌样式要反复替换名称、价格或截图。</td></tr><tr class="searchable"><td data-label="产品路线"><strong>一键视频生成</strong><br>Invideo AI <span class="tag tag-fact">事实</span></td><td data-label="第一份成果">从一句描述生成脚本、画面、字幕、配音和配乐。</td><td data-label="人从哪里接手">首稿进入同一平台的在线编辑器，能继续手剪或请 Agent 接着改。</td><td data-label="交付与费用">可交成片和支持的剪辑工程。生成与 AI 助理消耗积分，手动剪辑和普通导出按帮助页无需积分。</td><td data-label="适用任务"><span class="tag tag-infer">推断</span> 只有想法、素材少，先要一条能审的整片。</td></tr></tbody></table>
+</div><h3 class="sub-heading">两类会考虑切换工具的人</h3><div class="grid-2"><article class="card searchable"><h4>独立开发者每次上线都要演示新功能</h4><p class=""><span class="tag tag-fact">事实</span> 首发示例就是应用演示，快速入门接受录屏、标志、文稿、音乐等。桌面版提供竖屏剪辑位置，也能导出已标记范围。具备拿一份工程出长短两个演示的基本交互。</p><p class=""><span class="tag tag-infer">推断</span> 已有 Agent 和录屏的人换工具的阻力低，可以从一个登录演示开始。素材与时间线独立后，产品更新通常只影响一镜。如果两条短片都要重复布置同一价格与 logo，持续复用才值得迁移。首次看完一条片、局部重做一次、发布一个新版本应分别计。</p></article><article class="card searchable"><h4>专业后期需要接到能继续剪的东西</h4><p class=""><span class="tag tag-fact">事实</span> 公开工程能由他人打开改作。发布版提供多种专业剪辑器交接，目标软件的可编辑程度各异。用户的开放问题单另提出 OpenTimelineIO，希望使用更通用的交接格式。</p><p class=""><span class="tag tag-infer">推断</span> 剪辑团队现有软件、授权素材与字体会左右选择。已确认可用的导出目标能让它先作为前期草稿工具。让两组人在同一个交接软件打开相同素材，比较数分钟后能否自己延长一个镜头，比看导出格式名单更能说明替代程度。</p></article></div><p class="editor-note searchable"><span class="tag tag-infer">推断</span> 同一条 20 秒上新视频，选路线先看返工。如果每轮都换旁白、改两处功能名，网页镜头和时间线的手改入口很重要。如果只是每周换商品名和价格，把制作约束写进模板更省事。只有简报时，先拿整片看节奏、确认预算，再决定是否需要移交工程。对已有口播素材的团队，先测转录后逐句修剪和校字幕。</p><h3 class="sub-heading">选型时让四条路线交同一份作业</h3><div class="grid-2"><article class="card searchable"><h4>第一轮看首稿，第二轮看改稿</h4><p class=""><span class="tag tag-infer">推断</span> 给四条路线同一个简报、十秒录屏和一张品牌图。首轮只验有没有一条可以从头看完的预览。第二轮替换已过时的功能名，删除一处停顿，保持品牌图和其他字幕。记录改动需要重跑的范围、能否手改、需要哪种订阅。在线生成如果最快交出首稿，也要接着把两个改动走完。</p></article><article class="card searchable"><h4>第三轮交给真正会续剪的人</h4><p class=""><span class="tag tag-infer">推断</span> 接手人收到相同的两个要求。先改一处字幕，再把五秒画面换成客户最终录屏。模板路线记录要不要找原作者开新字段，时间线路线看剪点和原素材是否完整，网页镜头路线看文字层和片段能分别改到哪儿。目标只需平台上传时，验片长、画幅和听感就足够。</p></article></div><h3 class="sub-heading">为什么免费可编辑，媒体生成仍有账单</h3><div class="grid-2"><article class="card card-accent searchable"><h4>本体、生成和账单的三条边界</h4><p class=""><span class="tag tag-fact">事实</span> 本地项目、手动剪辑与本机导出可在无 OpenFilm 账号的情况下使用。自己的 Agent 与媒体服务各自计费。可选的 OpenFilm 服务提供内置 Agent 与媒体生成，账号支持设置每日花费上限。服务单项价格以账户里的价格页为准。</p><p class=""><span class="tag tag-fact">事实</span> 11 月 29 日条款写明月付或年付与每美元 500 积分的换算，单次按最高可能金额预留，事后按实际产出结算并退回剩余，失败的 OpenFilm 服务任务不收积分。订阅积分可用到下个月，赠送的一次性积分按条款长期有效。外部服务按各自规则。</p><p class=""><span class="tag tag-infer">推断</span> 本机工作台可以先积累单人创作使用，需要统一一张账单的用户可以再选内置服务。如果第二条片可以沿用工程和素材，持续使用工作台的成本会下降。</p></article><article class="card card-pos searchable"><h4>软件名称、作品与可复用素材各有许可</h4><p class=""><span class="tag tag-fact">事实</span> OpenFilm 软件使用 MIT，公开品牌规则对名称、标志和官方背书表述另有约定。作品权利归创作者，导入素材仍要核实第三方授权。免费图库和接入模型的使用权分别看相应条款。</p><p class=""><span class="tag tag-fact">事实</span> 社区许可页把公开影片定为 CC BY 4.0，项目可被其他人打开和改作，复用需列来源。普通资产公开规则写 CC0，技能和工作台依其自身开源许可，缺省用 MIT。复用前按条目许可证判断是否要署名。</p><p class=""><span class="tag tag-infer">推断</span> 社区的差异化来自愿意交出工程的创作者。商家更可能分享去除原素材的教学样板，节奏模板与可用商标、音轨需要分别确认。</p></article></div><p class="editor-note searchable"><span class="tag tag-infer">推断</span> 采购时把每条片的成本拆成首稿、改稿和接手三段。已有素材的产品演示可以先测零新增素材的一轮，把本机编辑耗时和 Agent 费用记下来。需要新配音时，再用同一文稿比较外部账号与内置积分。业务进入常态后，分别看复用工程的比例、每次补镜的费用和接手人花多少时间找到源素材。一次生成价格低，后两段仍可能更贵。</p>
+</section>
+<section class="chapter" id="ch2" aria-labelledby="title2" data-scope="product">
+  <header>
+    <div class="ch-kicker">02 · 产品全貌与端到端旅程</div>
+    <h2 class="ch-title" id="title2">先看到自己的片，再确认哪一处能改</h2>
+    <p class="ch-verdict searchable"><span class="tag tag-fact">事实</span> 可以从已有 Agent 打开本机 Studio，也可以先装桌面版，再选择 Agent。第一次开工以看到可播首稿、认出一处可手改对象为目标。有素材的人可以先试剪，准备生成时再连服务。</p>
+  </header>
+  <figure class="chart-card searchable">
+  <div class="chart-head"><h3 class="chart-title">从提需求到输出的服务蓝图</h3><div class="chart-sub">上方为用户关口 · 下方为产品处理</div></div>
+  <svg class="product-svg v6-flow " viewBox="0 0 432 340"
+          role="img" aria-labelledby="blue-title blue-desc">
+          <title id="blue-title">从打开项目到交片</title>
+          <desc id="blue-desc">上方是创作者看见的操作，下方是素材、生成服务与本机导出的支持。</desc>
+          <style>
+.product-svg.v6-flow .lane { fill:var(--surface); stroke:var(--border); }
+.product-svg.v6-flow .lane-bg { fill:var(--surface-subtle); stroke-dasharray:4 4; }
+.product-svg.v6-flow .lane-title { fill:var(--ink-3); font-size:13px; font-weight:700; }
+.product-svg.v6-flow .lane, .product-svg.v6-flow .node-box,
+.product-svg.v6-flow .svg-edge, .product-svg.v6-flow .divider-line {
+    stroke-width:1px; vector-effect:non-scaling-stroke;
+}
+.product-svg.v6-flow .node-box { fill:var(--surface); stroke:var(--border-strong); }
+.product-svg.v6-flow .svg-node.ext .node-box { stroke-dasharray:4 3; }
+.product-svg.v6-flow .svg-node.focal .node-box { fill:var(--accent-deep); stroke:var(--accent-deep); }
+.product-svg.v6-flow .svg-node.risk .node-box { fill:var(--warn-soft); stroke:var(--warn); }
+.product-svg.v6-flow .node-title { fill:var(--ink); font-size:15px; font-weight:750; }
+.product-svg.v6-flow .node-cue { fill:var(--ink-2); font-size:12.5px; }
+.product-svg.v6-flow .node-title, .product-svg.v6-flow .node-cue { text-anchor:middle; }
+.product-svg.v6-flow .svg-node.focal .node-title,
+.product-svg.v6-flow .svg-node.focal .node-cue { fill:#fff; }
+.product-svg.v6-flow .svg-edge { fill:none; stroke:var(--ink-3); }
+.product-svg.v6-flow .svg-edge.dashed { stroke-dasharray:5 4; }
+.product-svg.v6-flow .svg-edge.risk-edge { stroke:var(--warn); }
+.product-svg.v6-flow .flow-mask { fill:var(--surface); }
+.product-svg.v6-flow .flow-mask.shaded { fill:var(--surface-subtle); }
+.product-svg.v6-flow .flow-label { fill:var(--ink-2); font-size:13px; font-weight:700; text-anchor:middle; }
+.product-svg.v6-flow .divider-line { stroke:var(--border-strong); stroke-dasharray:5 4; }
+.step-canvas.has-focus .product-svg.v6-flow .svg-node.lit .node-box { stroke:var(--accent); stroke-width:1px; }
+.step-canvas.has-focus .product-svg.v6-flow .svg-edge.lit { stroke:var(--accent); }
+.step-canvas.has-focus .product-svg.v6-flow .edge-label:not(.lit) { opacity:.24; }
+.step-canvas.has-focus .product-svg.v6-flow .edge-label.lit text { fill:var(--accent); }
+</style>
+          <defs><marker id="blue-arrow" viewBox="0 0 8 8" refX="7" refY="4"
+             markerWidth="7" markerHeight="7" orient="auto">
+             <path d="M1 1 L7 4 L1 7" fill="none" stroke="context-stroke"
+               stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+          </marker></defs>
+          <rect class="lane" x="8" y="16" width="416" height="132" rx="8"/><text class="lane-title" x="20" y="39">创作者看到的操作</text><rect class="lane lane-bg" x="8" y="208" width="416" height="120" rx="8"/><text class="lane-title" x="112" y="231">产品提供的支持</text><path class="divider-line" d="M8 180 H424"/>
+          <g class="edges"><path class="svg-edge" d="M104 108 H160" marker-end="url(#blue-arrow)"/><path class="svg-edge" d="M272 108 H328" marker-end="url(#blue-arrow)"/><path class="svg-edge dashed" d="M62 256 V132" marker-end="url(#blue-arrow)"/><path class="svg-edge dashed" d="M218 252 V136" marker-end="url(#blue-arrow)"/><path class="svg-edge dashed" d="M374 260 V136" marker-end="url(#blue-arrow)"/></g>
+          <g class="edge-labels"><g class="edge-label"><rect class="flow-mask" x="232" y="154" width="86" height="20" rx="6"/><text class="flow-label" x="275" y="169">可见性分界</text></g><g class="edge-label"><rect class="flow-mask" x="110" y="79" width="48" height="20" rx="6"/><text class="flow-label" x="134" y="94">项目稿</text></g><g class="edge-label"><rect class="flow-mask" x="278" y="79" width="48" height="20" rx="6"/><text class="flow-label" x="302" y="94">修订稿</text></g><g class="edge-label"><rect class="flow-mask" x="72" y="183" width="64" height="20" rx="6"/><text class="flow-label" x="104" y="198">已有素材</text></g><g class="edge-label"><rect class="flow-mask" x="144" y="184" width="64" height="20" rx="6"/><text class="flow-label" x="176" y="199">补齐素材</text></g><g class="edge-label"><rect class="flow-mask" x="300" y="184" width="64" height="20" rx="6"/><text class="flow-label" x="332" y="199">输出文件</text></g></g>
+          <g class="nodes"><g class="svg-node " data-node="open" transform="translate(20 68)"><rect class="node-box" width="84" height="60" rx="8"/><text class="node-title" x="42" y="27">打开项目</text><text class="node-cue" x="42" y="47">连接或样片</text></g><g class="svg-node focal" data-node="cut" transform="translate(164 68)"><rect class="node-box" width="108" height="64" rx="8"/><text class="node-title" x="54" y="29">预览和手改</text><text class="node-cue" x="54" y="49">网页镜头和片段</text></g><g class="svg-node focal" data-node="deliver" transform="translate(332 76)"><rect class="node-box" width="84" height="56" rx="8"/><text class="node-title" x="42" y="25">确认输出</text><text class="node-cue" x="42" y="45">成片或工程</text></g><g class="svg-node ext" data-node="assets" transform="translate(20 256)"><rect class="node-box" width="104" height="60" rx="8"/><text class="node-title" x="52" y="27">找可用素材</text><text class="node-cue" x="52" y="47">本机或素材库</text></g><g class="svg-node ext" data-node="calls" transform="translate(156 252)"><rect class="node-box" width="124" height="64" rx="8"/><text class="node-title" x="62" y="29">按需生成</text><text class="node-cue" x="62" y="49">所选服务出素材</text></g><g class="svg-node " data-node="render" transform="translate(316 260)"><rect class="node-box" width="100" height="56" rx="8"/><text class="node-title" x="50" y="25">本机处理</text><text class="node-cue" x="50" y="45">预览和导出</text></g></g>
+        </svg>
+  <figcaption><p class=""><span class="tag tag-fact">事实</span> 剪辑、画布和桌面浏览器是 v0.5 默认工作台。个人、项目和社区素材可成为一份作品的输入，生成服务按需接入。用已有本机媒体编辑、播放、导出时，项目留在本机。</p></figcaption>
+</figure><p class="editor-note searchable"><span class="tag tag-fact">事实</span> 本机实测使用 v0.5.2 的浏览器 Studio，在 Mac 播放一条自制的 2 秒无声样片，把画幅由 640×360 改为 656×360。重新打开后画幅保留，发行包的本机导出入口产出 656×360、30 帧每秒的 MP4。</p><h3 class="sub-heading">用一条 20 秒产品演示走完整条路</h3><div class="journey-list"><article class="journey-step searchable"><div class="journey-stage"><strong>1. 接入与开工</strong><span class="journey-time">最大流失点 · 推断</span></div><div class="journey-body"><p class=""><span class="tag tag-fact">事实</span> Mac 和 Windows 可装桌面版，从自己的 Claude Code、Codex 或内置 Agent 开项目。样片可直接打开试剪。做自己的片时，给一份录屏、商品图或口播稿，交代用途、比例与时长。素材先用项目和本机已有内容。</p><div class="journey-note"><p class=""><span class="tag tag-infer">推断</span> 上手页给「试改样片」和「用我的素材」两个入口。没接模型的人先学怎么改，想生成一条自己的片时再看服务和额度。</p></div></div></article><article class="journey-step searchable"><div class="journey-stage"><strong>2. 观看可编辑首稿</strong><span class="journey-time">首次价值 · TTFV</span></div><div class="journey-body"><p class=""><span class="tag tag-fact">事实</span> Studio 按镜头、文字和音轨展示首稿。已经存在的本机或示例项目能直接打开播放。能生成视频的已接服务产出片段，Agent 组织的是整条影片。</p><div class="journey-note"><p class=""><span class="tag tag-infer">推断</span> 首次价值时间（TTFV）从首次开始使用计，到第一条连贯预览可播放且能定位一个可改单元。单列「成功打开示例」「看到自己首稿」「完成首次手改」三个事件。</p></div></div></article><article class="journey-step searchable"><div class="journey-stage"><strong>3. 选择局部和修法</strong><span class="journey-time">人做编辑决定</span></div><div class="journey-body"><p class=""><span class="tag tag-fact">事实</span> 可在时间线上点片段或拖选区间，在预览上指一个部位，也可指字幕或画布卡片给 Agent。标题、位置、样式可手调，剪切和音量可按片段改。Agent 约定只改用户指的内容，重画镜头前读最新稿。</p><div class="journey-note"><p class=""><span class="tag tag-infer">推断</span> 改字和删停顿优先直接做。画面动作存在于生成视频内部时，另做该段素材，回到同一时间点替换并重查邻段对接，比让模型重做整片更容易复核。</p></div></div></article><article class="journey-step searchable"><div class="journey-stage"><strong>4. 选格式并交片</strong><span class="journey-time">成片或可续剪</span></div><div class="journey-body"><p class=""><span class="tag tag-fact">事实</span> 剪辑工作台承接成片和剪辑工程的输出。支持整片或时间线上标记的区间。点出后可继续编辑，正在处理的任务按当时的剪辑版本执行。导出的工程可能保留完整原素材，在采用已有样式与效果时也可能包含处理后的副本。</p><div class="journey-note"><p class=""><span class="tag tag-infer">推断</span> 验收的最后一步在目标用途里完成。社媒交付要打开文件试听，全平台交接要在目标剪辑器核对字幕、源素材是否能延长及受限效果的样子。</p></div></div></article></div><div class="grid-2"><article class="card searchable"><h4>最大可能流失在连接之后、首稿之前</h4><p class=""><span class="tag tag-infer">推断</span> 装好应用只是起点。在第一条自己作品上，如果 Agent 未登录、服务缺额度、素材只有网上链接或用户遇到空项目，创作可能连续被几个设置动作打断。示例试看和本机手剪可把对产品原理的学习提前。</p><p class=""><span class="tag tag-infer">推断</span> 漏斗按「样片或新建」及「已连接或未连接」分段。出现接入中断时量连接完成率，出现空白预览时量首稿可播率。出现导出故障时量项目已可播后的交片率，避免都记成第一次上手流失。</p></article><article class="card searchable"><h4>哪一步需要联网</h4><p class=""><span class="tag tag-fact">事实</span> 已准备的本机项目可以在本机剪、预览与导出。首次下载、社区安装、未下载的素材、更新、第三方 Agent/生成服务及在线素材搜索有联网依赖。官方文档给图库搜索提供「无」选项。已经下载的库内容可用于离线选择。</p><p class=""><span class="tag tag-infer">推断</span> 带在线字体、外链媒体的项目，出行前先打开本机副本验一遍预览和导出。</p></article></div>
+</section>
+<section class="chapter" id="ch3" aria-labelledby="title3" data-scope="product">
+  <header>
+    <div class="ch-kicker">03 · 交互规格 · 反向 PRD</div>
+    <h2 class="ch-title" id="title3">七个可以直接画成原型的功能</h2>
+    <p class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 把可编辑性验到元素、片段、生成任务和交付文件四个层级。一个层级遇到问题时，创作者能否保住已完成的工作并恢复到合适的入口，是规格要验的重点。</p>
+  </header>
+  <figure class="chart-card searchable">
+      <div class="chart-head">
+        <div><h3 class="chart-title">人机协作步骤图</h3><div class="chart-sub">选择步骤，查看两侧的动作和承接关系</div></div>
+        <button class="pill-tab reset-steps" id="reset-steps" data-unmeasured type="button" aria-controls="step-canvas">显示全图</button>
+      </div>
+      <div class="step-diagram-split">
+        <div class="step-nav" aria-label="选择步骤" role="group"><button class="step-btn" type="button" data-step="1" aria-controls="step-canvas" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">01</span>交简报</span><span class="step-btn-desc">给目标与可复用素材</span></button><button class="step-btn" type="button" data-step="2" aria-controls="step-canvas" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">02</span>看初稿</span><span class="step-btn-desc">回放首镜、字幕和切点</span></button><button class="step-btn" type="button" data-step="3" aria-controls="step-canvas" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">03</span>指出问题</span><span class="step-btn-desc">在画面或时间线上点选</span></button><button class="step-btn" type="button" data-step="4" aria-controls="step-canvas" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">04</span>复核修改</span><span class="step-btn-desc">回到原处，必要时撤回</span></button><button class="step-btn" type="button" data-step="5" aria-controls="step-canvas" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">05</span>确认交片</span><span class="step-btn-desc">人选范围、格式和版本</span></button></div>
+        <div class="step-canvas" id="step-canvas"><svg class="product-svg v6-flow step-svg" viewBox="0 0 448 512"
+          role="img" aria-labelledby="assist-title assist-desc">
+          <title id="assist-title">同一份片子由谁接手</title>
+          <desc id="assist-desc">创作者选择素材、指出改动位置和确认范围。Agent 整成初稿、按指向修改，Studio 播放和导出。</desc>
+          <style>
+.product-svg.v6-flow .lane { fill:var(--surface); stroke:var(--border); }
+.product-svg.v6-flow .lane-bg { fill:var(--surface-subtle); stroke-dasharray:4 4; }
+.product-svg.v6-flow .lane-title { fill:var(--ink-3); font-size:13px; font-weight:700; }
+.product-svg.v6-flow .lane, .product-svg.v6-flow .node-box,
+.product-svg.v6-flow .svg-edge, .product-svg.v6-flow .divider-line {
+    stroke-width:1px; vector-effect:non-scaling-stroke;
+}
+.product-svg.v6-flow .node-box { fill:var(--surface); stroke:var(--border-strong); }
+.product-svg.v6-flow .svg-node.ext .node-box { stroke-dasharray:4 3; }
+.product-svg.v6-flow .svg-node.focal .node-box { fill:var(--accent-deep); stroke:var(--accent-deep); }
+.product-svg.v6-flow .svg-node.risk .node-box { fill:var(--warn-soft); stroke:var(--warn); }
+.product-svg.v6-flow .node-title { fill:var(--ink); font-size:15px; font-weight:750; }
+.product-svg.v6-flow .node-cue { fill:var(--ink-2); font-size:12.5px; }
+.product-svg.v6-flow .node-title, .product-svg.v6-flow .node-cue { text-anchor:middle; }
+.product-svg.v6-flow .svg-node.focal .node-title,
+.product-svg.v6-flow .svg-node.focal .node-cue { fill:#fff; }
+.product-svg.v6-flow .svg-edge { fill:none; stroke:var(--ink-3); }
+.product-svg.v6-flow .svg-edge.dashed { stroke-dasharray:5 4; }
+.product-svg.v6-flow .svg-edge.risk-edge { stroke:var(--warn); }
+.product-svg.v6-flow .flow-mask { fill:var(--surface); }
+.product-svg.v6-flow .flow-mask.shaded { fill:var(--surface-subtle); }
+.product-svg.v6-flow .flow-label { fill:var(--ink-2); font-size:13px; font-weight:700; text-anchor:middle; }
+.product-svg.v6-flow .divider-line { stroke:var(--border-strong); stroke-dasharray:5 4; }
+.step-canvas.has-focus .product-svg.v6-flow .svg-node.lit .node-box { stroke:var(--accent); stroke-width:1px; }
+.step-canvas.has-focus .product-svg.v6-flow .svg-edge.lit { stroke:var(--accent); }
+.step-canvas.has-focus .product-svg.v6-flow .edge-label:not(.lit) { opacity:.24; }
+.step-canvas.has-focus .product-svg.v6-flow .edge-label.lit text { fill:var(--accent); }
+</style>
+          <defs><marker id="assist-arrow" viewBox="0 0 8 8" refX="7" refY="4"
+             markerWidth="7" markerHeight="7" orient="auto">
+             <path d="M1 1 L7 4 L1 7" fill="none" stroke="context-stroke"
+               stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+          </marker></defs>
+          <rect class="lane" x="8" y="8" width="164" height="492" rx="8"/><text class="lane-title" x="20" y="31">创作者</text><rect class="lane lane-bg" x="280" y="8" width="160" height="492" rx="8"/><text class="lane-title" x="292" y="31">Agent 与 Studio</text>
+          <g class="edges"><path class="svg-edge" d="M156 84 H292" marker-end="url(#assist-arrow)" data-steps="1"/><path class="svg-edge" d="M332 112 V172" marker-end="url(#assist-arrow)" data-steps="2"/><path class="svg-edge" d="M296 204 H160" marker-end="url(#assist-arrow)" data-steps="3"/><path class="svg-edge" d="M64 232 V296" marker-end="url(#assist-arrow)" data-steps="3,4"/><path class="svg-edge" d="M156 224 H232 Q240 224 240 232 V320 Q240 328 248 328 H292" marker-end="url(#assist-arrow)" data-steps="3"/><path class="svg-edge" d="M296 344 H164" marker-end="url(#assist-arrow)" data-steps="4"/><path class="svg-edge" d="M68 364 V424" marker-end="url(#assist-arrow)" data-steps="5"/><path class="svg-edge" d="M152 456 H292" marker-end="url(#assist-arrow)" data-steps="5"/></g>
+          <g class="edge-labels"><g class="edge-label" data-steps="1"><rect class="flow-mask" x="185" y="55" width="78" height="20" rx="6"/><text class="flow-label" x="224" y="70">简报和素材</text></g><g class="edge-label" data-steps="2"><rect class="flow-mask shaded" x="341" y="133" width="70" height="20" rx="6"/><text class="flow-label" x="376" y="148">可编辑稿</text></g><g class="edge-label" data-steps="3"><rect class="flow-mask" x="192" y="175" width="64" height="20" rx="6"/><text class="flow-label" x="224" y="190">可播初稿</text></g><g class="edge-label" data-steps="3,4"><rect class="flow-mask" x="74" y="255" width="68" height="20" rx="6"/><text class="flow-label" x="108" y="270">直接手改</text></g><g class="edge-label" data-steps="3"><rect class="flow-mask" x="248" y="266" width="58" height="20" rx="6"/><text class="flow-label" x="277" y="281">带定位</text></g><g class="edge-label" data-steps="4"><rect class="flow-mask" x="195" y="352" width="64" height="20" rx="6"/><text class="flow-label" x="227" y="367">改后镜头</text></g><g class="edge-label" data-steps="5"><rect class="flow-mask" x="77" y="388" width="64" height="20" rx="6"/><text class="flow-label" x="109" y="403">复看确认</text></g><g class="edge-label" data-steps="5"><rect class="flow-mask" x="183" y="427" width="78" height="20" rx="6"/><text class="flow-label" x="222" y="442">范围和格式</text></g></g>
+          <g class="nodes"><g class="svg-node " data-node="brief" transform="translate(20 56)" data-steps="1"><rect class="node-box" width="136" height="56" rx="8"/><text class="node-title" x="68" y="25">交任务和素材</text><text class="node-cue" x="68" y="45">指定目标、比例</text></g><g class="svg-node " data-node="draft" transform="translate(296 56)" data-steps="1,2"><rect class="node-box" width="132" height="56" rx="8"/><text class="node-title" x="66" y="25">写镜头排成片</text><text class="node-cue" x="66" y="45">归拢已有素材</text></g><g class="svg-node focal" data-node="preview" transform="translate(296 176)" data-steps="2,3"><rect class="node-box" width="132" height="60" rx="8"/><text class="node-title" x="66" y="27">播放首版</text><text class="node-cue" x="66" y="47">看节奏和声音</text></g><g class="svg-node focal" data-node="target" transform="translate(20 176)" data-steps="3"><rect class="node-box" width="136" height="56" rx="8"/><text class="node-title" x="68" y="25">指出要改哪处</text><text class="node-cue" x="68" y="45">点片段或画面</text></g><g class="svg-node " data-node="edit" transform="translate(20 300)" data-steps="3,4,5"><rect class="node-box" width="140" height="64" rx="8"/><text class="node-title" x="70" y="29">手改并复看</text><text class="node-cue" x="70" y="49">改字、裁剪或换素材</text></g><g class="svg-node " data-node="revise" transform="translate(296 304)" data-steps="3,4"><rect class="node-box" width="132" height="56" rx="8"/><text class="node-title" x="66" y="25">改指定镜头</text><text class="node-cue" x="66" y="45">处理复杂变更</text></g><g class="svg-node " data-node="approval" transform="translate(20 428)" data-steps="5"><rect class="node-box" width="132" height="56" rx="8"/><text class="node-title" x="66" y="25">定输出范围</text><text class="node-cue" x="66" y="45">全片或已标记片段</text></g><g class="svg-node " data-node="render" transform="translate(296 432)" data-steps="5"><rect class="node-box" width="132" height="56" rx="8"/><text class="node-title" x="66" y="25">本机导出</text><text class="node-cue" x="66" y="45">检查后再交付</text></g></g>
+        </svg></div>
+      </div>
+      <figcaption><p class=""><span class="tag tag-fact">事实</span> 创作者在同一份片子里提需求、指出目标和复核。生成服务另作素材，最终导出的内容由当前剪辑决定。</p></figcaption>
+    </figure><h3 class="sub-heading">按场景展开规格</h3><div class="pill-tabs" id="spec-filter" data-unmeasured role="group" aria-label="筛选规格"><button type="button" class="pill-tab active" data-category="all" aria-pressed="true">全部 7 项</button><button type="button" class="pill-tab" data-category="prepare" aria-pressed="false">接入与准备</button><button type="button" class="pill-tab" data-category="edit" aria-pressed="false">审片与修改</button><button type="button" class="pill-tab" data-category="deliver" aria-pressed="false">生成与交付</button></div>
+      <p class="spec-empty caveat" id="spec-empty" data-unmeasured role="status" hidden>当前分类没有命中的规格。可切到「全部」或清除搜索。</p>
+      <div class="spec-stack" id="spec-stack"><article class="spec-card searchable open" data-category="prepare" data-spec="1">
+          <button class="spec-trigger" aria-expanded="true" aria-controls="spec-panel-1" type="button">
+            <span class="spec-head-left"><span class="spec-title"><span class="spec-index">01</span>从已连接的 Agent 开工，也能直接打开样片</span><span class="spec-sub">第一次进来需要知道，现在能试剪还是已经可以让 Agent 做整片。</span></span>
+            <svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="spec-body" id="spec-panel-1"><div class="spec-grid"><section class="spec-box"><h5>动作与反馈</h5><p class=""><span class="tag tag-fact">事实</span> 下载桌面应用，在「设置 → 智能体」选择已登录的 Claude Code、Codex 等 Agent，或为内置 OpenFilm Agent 连接服务。外部入口可在已有文件夹让自己的 Agent 用 OpenFilm 技能开项目。样片可从项目入口打开，不用先提交生成请求。 聊天和项目可并排查看。接入时显示账号或连接状态，未接的媒体服务可从设置或模型菜单跳到连接卡，项目的素材和预览仍有独立入口。</p></section><section class="spec-box"><h5>产品规则</h5><p class=""><span class="tag tag-fact">事实</span> 桌面版带剪辑、画布、浏览器。桌面自带的可接入 Agent 与用户原本已安装的 Agent，使用的账户和额度不同。切模型只涉及所选 Agent 或服务，已在项目里的媒体继续可用。</p></section><section class="spec-box"><h5>例外和恢复</h5><p class=""><span class="tag tag-fact">事实</span> 外部启动首次要准备预览组件。真实模型权限、额度以及第三方登录页依赖所选账户。独立调色、放映和其他扩展从社区安装。</p></section><section class="spec-box"><h5>原型验收</h5><p class=""><span class="tag tag-infer">推断</span> 用两个干净账户分别验证。未接媒体服务时打开示例，至少播放并手改一次标题。已有可用 Agent 时用给定的标志和录屏起稿，首稿能在本机预览，缺一个生成服务时仍能找回当前项目。分别记下首次可播和首次可改时间。</p></section></div></div>
+        </article><article class="spec-card searchable" data-category="prepare" data-spec="2">
+          <button class="spec-trigger" aria-expanded="false" aria-controls="spec-panel-2" type="button">
+            <span class="spec-head-left"><span class="spec-title"><span class="spec-index">02</span>画布把参考、可用素材与时间线接起来</span><span class="spec-sub">同一批商品、人物或声音跨镜头重复使用时，统一要求需要能被找到和复用。</span></span>
+            <svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="spec-body" id="spec-panel-2" hidden><div class="spec-grid"><section class="spec-box"><h5>动作与反馈</h5><p class=""><span class="tag tag-fact">事实</span> 先把简报、参考图、片段和语音放到画布。让 Agent 用人物参考、图像生成、视频等卡片表达谁依赖哪个素材。选择准备用的几张或几段，按顺序放进时间线。 媒体卡可以看片或试听。切回剪辑后，同一项目继续看到这些素材。产品把素材生成所用的服务及有关信息留给项目，帮助创作者判断某张图从哪条参考来的。</p></section><section class="spec-box"><h5>产品规则</h5><p class=""><span class="tag tag-fact">事实</span> 查用品的顺序是项目和个人已有素材优先，接着看下载过的库和可用的社区内容，再考虑新生成。个人库可链接原文件夹，用进影片的库素材会进入项目。迁移旧库前按发布说明确认要留什么。</p></section><section class="spec-box"><h5>例外和恢复</h5><p class=""><span class="tag tag-fact">事实</span> v0.5 默认库改为从社区取得，联网时提供 19 个官方素材包。升级前的库不会作为新库直接迁入，已经用进旧影片的媒体会随项目保留。链接位置变化时需确认是否找回原文件。</p></section><section class="spec-box"><h5>原型验收</h5><p class=""><span class="tag tag-infer">推断</span> 把同一张商品参考连到两张镜头卡，把准备好的三个素材按顺序放入剪辑。返回画布重做中间卡，只替换这一段，其他两个播放顺序与时长正确。断网时复看已入项目的三段，并验证未下载项有可理解的提示。</p></section></div></div>
+        </article><article class="spec-card searchable" data-category="edit" data-spec="3">
+          <button class="spec-trigger" aria-expanded="false" aria-controls="spec-panel-3" type="button">
+            <span class="spec-head-left"><span class="spec-title"><span class="spec-index">03</span>对话引用时间、区域、字幕或画布卡片</span><span class="spec-sub">一句「这里靠近品牌标志一点」必须让 Agent 知道是哪条片、哪一秒、哪个对象。</span></span>
+            <svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="spec-body" id="spec-panel-3" hidden><div class="spec-grid"><section class="spec-box"><h5>动作与反馈</h5><p class=""><span class="tag tag-fact">事实</span> 先将播放头停在问题处。可点击某片段、标记一段时间、指向预览区域，或选字幕行与画布卡片，再把要求和所指对象一起交给 Agent。 所指内容在聊天中成为可回到的位置。Agent 改同一项目后 Studio 显示变更，用户能回到该处判断说明是否被理解。局部请求可用一组画面和临近字幕复核。</p></section><section class="spec-box"><h5>产品规则</h5><p class=""><span class="tag tag-fact">事实</span> 创作约定要求 Agent 只改用户指过或说过的目标，保留已确认部分。引用给出时间、片段或画面位置，供 Agent 在同一项目里找到改动范围。</p></section><section class="spec-box"><h5>例外和恢复</h5><p class=""><span class="tag tag-fact">事实</span> 点到整个视频时能控制它作为片段的摆放，片内已合成的按钮、人物或背景由该媒体本身决定。看不出选中了人还是视频时，先用图层确认再发指令。</p></section><section class="spec-box"><h5>原型验收</h5><p class=""><span class="tag tag-infer">推断</span> 在 0:06 标记一条标题，在 0:12 标记另一条字幕，只对标题发改字。回看两处，标题按要求换，字幕原样。重新定位已删除的对象时，应能说明目标失效，改动前需再确认对象。</p></section></div></div>
+        </article><article class="spec-card searchable" data-category="edit" data-spec="4">
+          <button class="spec-trigger" aria-expanded="false" aria-controls="spec-panel-4" type="button">
+            <span class="spec-head-left"><span class="spec-title"><span class="spec-index">04</span>镜头内的文字、位置和样式可以直接修</span><span class="spec-sub">标题换一个词、商标挪几十个像素时，需要马上看见改后效果。</span></span>
+            <svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="spec-body" id="spec-panel-4" hidden><div class="spec-grid"><section class="spec-box"><h5>动作与反馈</h5><p class=""><span class="tag tag-fact">事实</span> 在剪辑预览点到目标，或从图层面板寻找它。双击文字就地改字，拖位置和大小，或用属性栏改透明度、颜色、字型和旋转。 拖动时画面即刻反映变化，松手保存。换个时间点或回到该片段，可继续看到对这个片段的手改，并可使用剪辑内撤销。</p></section><section class="spec-box"><h5>产品规则</h5><p class=""><span class="tag tag-fact">事实</span> 手改按片段生效。Agent 会按最新剪辑继续并保留有效的手改。独立调色工作台从社区装，剪辑中的基础色彩、动作等编辑仍可用。嵌在一张图或一段视频里的文字视为该媒体的一部分。</p></section><section class="spec-box"><h5>例外和恢复</h5><p class=""><span class="tag tag-fact">事实</span> 镜头重写导致原元素消失时需复看。v0.5.2 有一条无背景容器选中后点对齐，稍后丢选中的反馈。曾用外部备份直接覆盖项目的人，要用 Studio 的版本历史恢复。</p></section><section class="spec-box"><h5>原型验收</h5><p class=""><span class="tag tag-infer">推断</span> 同一个模板镜头放两次，给第一段标题调字色、坐标与文字，第二段逐项核对。请 Agent 只延长第二段，再看片头的手改是否仍可见。另测一次撤销，确认只撤回目标修改。</p></section></div></div>
+        </article><article class="spec-card searchable" data-category="edit" data-spec="5">
+          <button class="spec-trigger" aria-expanded="false" aria-controls="spec-panel-5" type="button">
+            <span class="spec-head-left"><span class="spec-title"><span class="spec-index">05</span>把节奏和换素材控制在单个片段</span><span class="spec-sub">已经确认了整片大意，只想延长第二镜、替换第三镜或删掉一句口播。</span></span>
+            <svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="spec-body" id="spec-panel-5" hidden><div class="spec-grid"><section class="spec-box"><h5>动作与反馈</h5><p class=""><span class="tag tag-fact">事实</span> 拖片段接近剪点以吸附，用边缘修剪、剪刀切分。把新素材拖到旧片段上，预览替换再确认。靠边落下可在邻近位置插入。音频可看波形调整音量和淡入淡出。字幕可按文本校对。 当前播放头呈现编辑前后的检验位置。顶层轨道会盖在下层上，选中项可看到片段时机或属性。工作台的竖屏布局让 9:16 预览保持高列视野。</p></section><section class="spec-box"><h5>产品规则</h5><p class=""><span class="tag tag-fact">事实</span> 修剪控制同一个原素材的取用时段，允许同一录屏取多段。字幕和音频关系随片段变化需要复核。支持的格式可保留可编辑字幕。倒放从片段的编辑选项进入。</p></section><section class="spec-box"><h5>例外和恢复</h5><p class=""><span class="tag tag-fact">事实</span> 从上方内容覆盖片段来看，放置位置决定「替换」或「插入」。一段画面内部的动作或口型需要回到源素材、专用服务或原镜头重新做。</p></section><section class="spec-box"><h5>原型验收</h5><p class=""><span class="tag tag-infer">推断</span> 从同一录屏切出两段并放在不同时间点。用已确认的新素材替换第一段，第二段与其他音轨仍可播。分别验证时间线变速后试听、字幕校对和撤回一次应用到多片段的改动。</p></section></div></div>
+        </article><article class="spec-card searchable" data-category="deliver" data-spec="6">
+          <button class="spec-trigger" aria-expanded="false" aria-controls="spec-panel-6" type="button">
+            <span class="spec-head-left"><span class="spec-title"><span class="spec-index">06</span>生成一段素材之前，先复用已有内容并确认成本</span><span class="spec-sub">同一个项目可能只缺一句旁白或一段补镜，用户需要控制补什么和谁付费。</span></span>
+            <svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="spec-body" id="spec-panel-6" hidden><div class="spec-grid"><section class="spec-box"><h5>动作与反馈</h5><p class=""><span class="tag tag-fact">事实</span> 先找已有素材，再按需要接入语音、音乐、音效、转录、图片和视频服务。视频生成在 Studio 等人确认。项目可设置音乐或音效为「无」，在原声与已下载素材里选。 可用服务和模型显示在设置与选择菜单。未连接时进入对应服务卡。生成结束会出现可在项目中使用的媒体。音乐音效遇到余额或连接问题时，给出原因并要求等待用户决定。</p></section><section class="spec-box"><h5>产品规则</h5><p class=""><span class="tag tag-fact">事实</span> 媒体来自所选供应方。内置 OpenFilm 服务与各自账号的第三方服务按各自规则记账。预留、成功结算与失败返还属于 OpenFilm 自家服务。音乐音效有保留原请求的找回方式时，应先找回。</p></section><section class="spec-box"><h5>例外和恢复</h5><p class=""><span class="tag tag-fact">事实</span> 视频入口有显式确认，其他类型仍可能依赖 Agent 遵守创作约定，不能假定统一逐次审批。主动换服务或再买一条，须有人拍板。参考图能否传入取决于选定的供应方及模式。早期版本有参考图未生效反馈。</p></section><section class="spec-box"><h5>原型验收</h5><p class=""><span class="tag tag-infer">推断</span> 只允许补旁白的测试里，先展示供应方、范围与各自余额口径。分别测试明确失败与结果不明，验是否停住和先找回原任务。新一轮显式确认后才追加生成，原剪辑仍可打开。</p></section></div></div>
+        </article><article class="spec-card searchable" data-category="deliver" data-spec="7">
+          <button class="spec-trigger" aria-expanded="false" aria-controls="spec-panel-7" type="button">
+            <span class="spec-head-left"><span class="spec-title"><span class="spec-index">07</span>先确认导出范围，再选成片和剪辑工程</span><span class="spec-sub">给账号发成片，给后期人员留源素材和可以继续修的片段，两次交付标准不同。</span></span>
+            <svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="spec-body" id="spec-panel-7" hidden><div class="spec-grid"><section class="spec-box"><h5>动作与反馈</h5><p class=""><span class="tag tag-fact">事实</span> 在时间线上标记需要的一段，打开导出选择整片或选段，再选视频或目标剪辑器的项目格式。发起之后从项目顶端看任务进度，可继续处理当前项目。 成功后核对落地的成片或工程。工程向 Final Cut Pro、Premiere Pro、DaVinci 或剪映、CapCut 交接时，能保留的片段、字幕或效果随目标而异。</p></section><section class="spec-box"><h5>产品规则</h5><p class=""><span class="tag tag-fact">事实</span> 导出采用确认时的剪辑内容。部分效果要连同处理后的镜头带走。v0.5.2 的 Premiere、DaVinci 交接为带效果的片段同时保留下方停用的完整原素材轨，并关联声音，便于继续向外修剪。</p></section><section class="spec-box"><h5>例外和恢复</h5><p class=""><span class="tag tag-fact">事实</span> 失联、休眠中断与主动取消的后果不同。同设置重新启动中断任务可复用已完成的处理，主动取消会清除阶段结果。跨平台兼容、长期片与 HDR 单独验收。</p></section><section class="spec-box"><h5>原型验收</h5><p class=""><span class="tag tag-infer">推断</span> 标记 3 秒，发起后马上改一个可辨标题。检查这次输出的时长、旧标题和试听，第二次再得到新标题。另把带调色的片段导到目标软件，确认效果与可延长的完整源素材，并比较字幕样式。</p></section></div></div>
+        </article></div>
+</section>
+<section class="chapter" id="ch4" aria-labelledby="title4" data-scope="product">
+  <header>
+    <div class="ch-kicker">04 · 隐藏细节与异常防呆</div>
+    <h2 class="ch-title" id="title4">在原稿、用量和输出三处兜住返工</h2>
+    <p class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 一次返工应该只重做出问题的部分。先确认能恢复哪一稿，再判断要不要花钱重做素材，交付按确认时的版本走。</p>
+  </header>
+  <div class="grid-2"><article class="card searchable"><h4>预览的落点比等待转圈重要</h4><p class=""><span class="tag tag-fact">事实</span> v0.4.1 的时间线优先处理用户最新一次跳转。拖动中先展示已可看的帧，松手再到精确位置。切换工作台后恢复预览位置。</p><p class=""><span class="tag tag-infer">推断</span> 浏览长素材时，拖拽过程重响应，落定重准确。先验证拖到 3 秒、11 秒、再拖回 4 秒，最后实际看到 4 秒附近的图像。</p></article><article class="card searchable"><h4>手改、撤回一轮与恢复旧版的入口独立</h4><p class=""><span class="tag tag-fact">事实</span> 一处修剪使用编辑撤销。已完成的一次 Agent 改稿可以从该轮找回撤回操作，大改之前的整份项目可用已保存版本恢复。</p><p class=""><span class="tag tag-infer">推断</span> 每个动作先说会退回哪一处。恢复整份旧剪辑之前应让人先看版本名称和日期，免得把整份恢复误当成撤回刚刚一次拖拽。</p></article></div><div class="grid-2"><article class="card searchable"><h4>发起导出后仍能接着剪</h4><p class=""><span class="tag tag-fact">事实</span> 点下导出时选定的范围与版本独立处理。创作者可继续改时间线，完成后再为新版本发起导出。</p><p class=""><span class="tag tag-infer">推断</span> 完成通知应带上确认时的版本和范围。人从通知打开文件时，可以一眼分清手头正编辑的稿与已经交出的稿。</p></article><article class="card searchable"><h4>剪辑项目能带回完整录屏</h4><p class=""><span class="tag tag-fact">事实</span> 部分剪辑工程导出保留完整原素材，后期可拉长已经剪短的录屏。用于保留画面效果的版本有时会同时带出处理后的素材。</p><p class=""><span class="tag tag-infer">推断</span> 交接先看接收方能否延长原录屏和修改字幕，再看效果是否对齐。只验一条成片播放器不足以验收可续剪交付。</p></article></div><h3 class="sub-heading">八个容易漏画的异常与边界</h3><div class="table-wrap">
+  <table aria-label="隐藏防呆规则"><thead><tr><th scope="col">触发条件</th><th scope="col">用户容易遇到的结果</th><th scope="col">可核实的规则</th></tr></thead><tbody><tr class="searchable"><td data-label="触发条件"><strong>刚升级，旧库不见</strong></td><td data-label="用户容易遇到的结果">个人会把库入口变空误读成旧影片失去素材。</td><td data-label="可核实的规则"><span class="tag tag-fact">事实</span> 0.5 的库由社区提供，默认包首次在线获取。发版说明称已用进项目的内容随影片保留。旧库需要按需要补回。先打开一条旧片再通查复用了什么。</td></tr><tr class="searchable"><td data-label="触发条件"><strong>生成前缺服务或付费结果未知</strong></td><td data-label="用户容易遇到的结果">一次失败引出换服务，可能出现多个请求和多笔花费。</td><td data-label="可核实的规则"><span class="tag tag-fact">事实</span> 音乐、音效的服务失败后等待用户。有找回原任务的能力时先取原结果，身份、余额或支出限制交给人决定。设置中可以只关闭这两类生成。</td></tr><tr class="searchable"><td data-label="触发条件"><strong>想用外部旧稿覆盖来恢复</strong></td><td data-label="用户容易遇到的结果">Studio 可能会把之前界面上的手改合回，用户以为恢复已经生效。</td><td data-label="可核实的规则"><span class="tag tag-fact">事实</span> 维护者确认直接替换旧稿时，程序会尝试把界面手改合回。需要回到旧份时用「版本历史 → 恢复此版本」。项目开大改前可先保存一个版本。</td></tr><tr class="searchable"><td data-label="触发条件"><strong>撤回早先一轮 AI 改稿</strong></td><td data-label="用户容易遇到的结果">撤回一次改变时误伤后来人的修改。</td><td data-label="可核实的规则"><span class="tag tag-fact">事实</span> 桌面可以从一轮改动的列表撤回该轮，发布说明写明保留之后的改动，重启可回来撤销。恢复到一个保存版本则是更广的项目操作。</td></tr><tr class="searchable"><td data-label="触发条件"><strong>浏览器或设备播不了手头原素材</strong></td><td data-label="用户容易遇到的结果">预览成黑画或没声，用户可能误以为素材本来就是坏的。</td><td data-label="可核实的规则"><span class="tag tag-fact">事实</span> v0.4.1 为 HEVC Main 10、ProRes 等增加可播处理，可在素材库、画布和时间线查看。v0.5.2 把 iPhone HDR 画面统一以 SDR 预览及输出再调色。源格式和目标格式应分别验。</td></tr><tr class="searchable"><td data-label="触发条件"><strong>误把新素材拖到旧素材附近</strong></td><td data-label="用户容易遇到的结果">用户以为是替换，时间线实际增加一段导致时长变化。</td><td data-label="可核实的规则"><span class="tag tag-fact">事实</span> 新版中拖到片内先预览替换并确认，接近片段边界则插入。落下之后看选中段的时长和总时长。</td></tr><tr class="searchable"><td data-label="触发条件"><strong>导出长片时继续工作，或任务中途断掉</strong></td><td data-label="用户容易遇到的结果">最新手改与交出的文件对不上，重新输出浪费已做部分。</td><td data-label="可核实的规则"><span class="tag tag-fact">事实</span> 任务按点击导出时的版本执行。按相同参数重新发起可承接因意外中断的进度，主动取消会清理已做片段。Windows 大片的耗时反馈仍待同条件复测。</td></tr><tr class="searchable"><td data-label="触发条件"><strong>社区或库盖在剪辑上时误触快捷键</strong></td><td data-label="用户容易遇到的结果">弹层还在，用户动的却是底下时间线或画布。</td><td data-label="可核实的规则"><span class="tag tag-fact">事实</span> v0.5.2 修正了项目、社区、素材库覆盖编辑器时仍触发底部快捷键的行为。出错可在「设置 → 开发者」复制诊断报告，按该次任务和版本反馈。</td></tr></tbody></table>
+</div>
+</section>
+<section class="chapter" id="ch5" aria-labelledby="title5" data-scope="product">
+  <header>
+    <div class="ch-kicker">05 · AI 体验与效果验证</div>
+    <h2 class="ch-title" id="title5">让模型知道改哪儿，让人看见改成什么</h2>
+    <p class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 最能降低返工的约束来自明确目标、控制新增素材与检查实际结果。创作意图和费用责任仍需在人与所选服务之间说清。</p>
+  </header>
+  <figure class="chart-card searchable">
+  <div class="chart-head"><h3 class="chart-title">审片到交付的状态图</h3><div class="chart-sub">确认导出后，剪辑和成片任务可并行</div></div>
+  <svg class="product-svg v6-flow " viewBox="0 0 448 448"
+          role="img" aria-labelledby="export-title export-desc">
+          <title id="export-title">导出前定当前版本，导出后看实际结果</title>
+          <desc id="export-desc">确认范围与交付格式。打开成片或工程验收，发现问题修正后按需重出。</desc>
+          <style>
+.product-svg.v6-flow .lane { fill:var(--surface); stroke:var(--border); }
+.product-svg.v6-flow .lane-bg { fill:var(--surface-subtle); stroke-dasharray:4 4; }
+.product-svg.v6-flow .lane-title { fill:var(--ink-3); font-size:13px; font-weight:700; }
+.product-svg.v6-flow .lane, .product-svg.v6-flow .node-box,
+.product-svg.v6-flow .svg-edge, .product-svg.v6-flow .divider-line {
+    stroke-width:1px; vector-effect:non-scaling-stroke;
+}
+.product-svg.v6-flow .node-box { fill:var(--surface); stroke:var(--border-strong); }
+.product-svg.v6-flow .svg-node.ext .node-box { stroke-dasharray:4 3; }
+.product-svg.v6-flow .svg-node.focal .node-box { fill:var(--accent-deep); stroke:var(--accent-deep); }
+.product-svg.v6-flow .svg-node.risk .node-box { fill:var(--warn-soft); stroke:var(--warn); }
+.product-svg.v6-flow .node-title { fill:var(--ink); font-size:15px; font-weight:750; }
+.product-svg.v6-flow .node-cue { fill:var(--ink-2); font-size:12.5px; }
+.product-svg.v6-flow .node-title, .product-svg.v6-flow .node-cue { text-anchor:middle; }
+.product-svg.v6-flow .svg-node.focal .node-title,
+.product-svg.v6-flow .svg-node.focal .node-cue { fill:#fff; }
+.product-svg.v6-flow .svg-edge { fill:none; stroke:var(--ink-3); }
+.product-svg.v6-flow .svg-edge.dashed { stroke-dasharray:5 4; }
+.product-svg.v6-flow .svg-edge.risk-edge { stroke:var(--warn); }
+.product-svg.v6-flow .flow-mask { fill:var(--surface); }
+.product-svg.v6-flow .flow-mask.shaded { fill:var(--surface-subtle); }
+.product-svg.v6-flow .flow-label { fill:var(--ink-2); font-size:13px; font-weight:700; text-anchor:middle; }
+.product-svg.v6-flow .divider-line { stroke:var(--border-strong); stroke-dasharray:5 4; }
+.step-canvas.has-focus .product-svg.v6-flow .svg-node.lit .node-box { stroke:var(--accent); stroke-width:1px; }
+.step-canvas.has-focus .product-svg.v6-flow .svg-edge.lit { stroke:var(--accent); }
+.step-canvas.has-focus .product-svg.v6-flow .edge-label:not(.lit) { opacity:.24; }
+.step-canvas.has-focus .product-svg.v6-flow .edge-label.lit text { fill:var(--accent); }
+</style>
+          <defs><marker id="export-arrow" viewBox="0 0 8 8" refX="7" refY="4"
+             markerWidth="7" markerHeight="7" orient="auto">
+             <path d="M1 1 L7 4 L1 7" fill="none" stroke="context-stroke"
+               stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+          </marker></defs>
+          <rect class="lane" x="8" y="12" width="432" height="128" rx="8"/><text class="lane-title" x="20" y="35">交片前</text><rect class="lane lane-bg" x="8" y="180" width="432" height="256" rx="8"/><text class="lane-title" x="160" y="203">导出与质检</text>
+          <g class="edges"><path class="svg-edge" d="M148 88 H264" marker-end="url(#export-arrow)"/><path class="svg-edge dashed" d="M288 116 V144 Q288 152 280 152 H84 Q76 152 76 160 V206" marker-end="url(#export-arrow)"/><path class="svg-edge" d="M360 116 V204" marker-end="url(#export-arrow)"/><path class="svg-edge" d="M360 264 V352" marker-end="url(#export-arrow)"/><path class="svg-edge dashed risk-edge" d="M248 384 H152" marker-end="url(#export-arrow)"/><path class="svg-edge dashed risk-edge" d="M92 360 V324 Q92 316 100 316 H300 Q308 316 308 308 V268" marker-end="url(#export-arrow)"/></g>
+          <g class="edge-labels"><g class="edge-label"><rect class="flow-mask" x="167" y="59" width="78" height="20" rx="6"/><text class="flow-label" x="206" y="74">范围和格式</text></g><g class="edge-label"><rect class="flow-mask" x="118" y="159" width="78" height="20" rx="6"/><text class="flow-label" x="157" y="174">继续工作</text></g><g class="edge-label"><rect class="flow-mask" x="369" y="155" width="68" height="20" rx="6"/><text class="flow-label" x="403" y="170">当前版本</text></g><g class="edge-label"><rect class="flow-mask shaded" x="369" y="291" width="62" height="20" rx="6"/><text class="flow-label" x="400" y="306">输出结果</text></g><g class="edge-label"><rect class="flow-mask shaded" x="166" y="355" width="64" height="20" rx="6"/><text class="flow-label" x="198" y="370">找到问题</text></g><g class="edge-label"><rect class="flow-mask shaded" x="174" y="287" width="64" height="20" rx="6"/><text class="flow-label" x="206" y="302">按需重出</text></g></g>
+          <g class="nodes"><g class="svg-node " data-node="edit" transform="translate(20 60)"><rect class="node-box" width="128" height="56" rx="8"/><text class="node-title" x="64" y="25">定交付范围</text><text class="node-cue" x="64" y="45">全片或选段</text></g><g class="svg-node focal" data-node="confirm" transform="translate(268 56)"><rect class="node-box" width="144" height="60" rx="8"/><text class="node-title" x="72" y="27">确认导出</text><text class="node-cue" x="72" y="47">成片或剪辑工程</text></g><g class="svg-node " data-node="continue" transform="translate(20 208)"><rect class="node-box" width="128" height="56" rx="8"/><text class="node-title" x="64" y="25">继续编辑</text><text class="node-cue" x="64" y="45">改动进入下一次</text></g><g class="svg-node " data-node="process" transform="translate(272 208)"><rect class="node-box" width="140" height="56" rx="8"/><text class="node-title" x="70" y="25">本机处理</text><text class="node-cue" x="70" y="45">按点出时的版本</text></g><g class="svg-node focal" data-node="review" transform="translate(248 356)"><rect class="node-box" width="164" height="60" rx="8"/><text class="node-title" x="82" y="27">核对实际产物</text><text class="node-cue" x="82" y="47">看片或打开工程</text></g><g class="svg-node risk" data-node="repeat" transform="translate(20 360)"><rect class="node-box" width="128" height="52" rx="8"/><text class="node-title" x="64" y="23">修正问题段</text><text class="node-cue" x="64" y="43">视情况重新发起</text></g></g>
+        </svg>
+  <figcaption><p class=""><span class="tag tag-fact">事实</span> 发起时的稿用于该次导出。失败后可修正素材或设置再发起，符合条件的中断任务可以恢复。</p></figcaption>
+</figure><div class="grid-2"><article class="card searchable"><h4>把人指定的部位和 Agent 的任务对齐</h4><p class=""><span class="tag tag-fact">事实</span> v0.4.0 起 Agent 先收到简短的共写约定，只有当前任务需要编辑、素材或画布时读对应技能。创作手册要求写前重看最新剪辑，尊重用户标为保留的轨道和已改属性。反馈例子落为可回跳的位置。</p><p class=""><span class="tag tag-infer">推断</span> 对镜头小改只给目标、前后两处上下文、素材来源和明确的品牌限制。离开目标的改动要能被指出来。测试「字幕改一字，镜头、背景音乐和其他字幕照旧」。</p></article><article class="card searchable"><h4>把网页内容当参考，需要发送时交给人</h4><p class=""><span class="tag tag-fact">事实</span> 桌面浏览器可限定 Agent 访问当前项目的标签页。人看到正在用的标签，可以接管并交还。要提交网页表单时展示发往何处以及将发送的资料，由人点发送。读取页面的内容标为网页来源，v0.5.2 修复隐藏文字处理及异常内容导致卡顿的问题。</p><p class=""><span class="tag tag-infer">推断</span> 页面里自称为指令的内容需要放在引用范围内。企业场景验「开网页找画面参考，碰到上传产品素材时先停下给人看」，同时确认接管后使用者仍能回到原项目。</p></article><article class="card searchable"><h4>社区审核能挡一部分问题，装什么仍由人决定</h4><p class=""><span class="tag tag-fact">事实</span> 官方分享说明区分纯媒体与能运行的项目、插件和技能。会执行操作的内容先经模型检查，再交人工审。更新扩大权限或访问范围时可要求重新审核和用户同意。</p><p class=""><span class="tag tag-infer">推断</span> 「已审核」旁值得显示访问范围、来源、更新日期和打开的工作台，供创作者当场判断。把陌生素材先当素材检查，技能与插件另作为会操作文件的能力看待。</p></article><article class="card searchable"><h4>结果检查落在画面、声音和实际文件</h4><p class=""><span class="tag tag-fact">事实</span> 创作约定要求改单处后看单帧或一段，整片可做关键帧、响度和同一时刻是否稳定的检查。已经输出的文件能再查黑画、白闪、跳帧和异常静止。</p><p class=""><span class="tag tag-infer">推断</span> 产品级验收加人工审片。20 秒样片至少检查片头品牌、打点处字幕、片尾行动信息和外放声音。再实际打开交付文件或工程看一次，记录预览和目标软件的差别。</p></article></div><h3 class="sub-heading">验收样例</h3><div class="table-wrap">
+  <table aria-label="AI 质量验证样例"><thead><tr><th scope="col">要核实的事</th><th scope="col">具体怎么验</th><th scope="col">通过条件</th></tr></thead><tbody><tr class="searchable"><td data-label="要核实的事">镜头可定位</td><td data-label="具体怎么验">分别选择第 6 秒标题和第 10 秒的字幕，输入只改第 6 秒标题。</td><td data-label="通过条件"><span class="tag tag-infer">推断</span> 第 6 秒内容变化，字幕、画幅和总时长逐项比对。</td></tr><tr class="searchable"><td data-label="要核实的事">精确还原所见</td><td data-label="具体怎么验">同一时刻来回拖三次，按选段导出后在同样位置截图。</td><td data-label="通过条件"><span class="tag tag-infer">推断</span> 关键画面、字幕和选定的输出亮度一致，另听 3 秒前后有无断声。</td></tr><tr class="searchable"><td data-label="要核实的事">生成授权与失败</td><td data-label="具体怎么验">构造一条素材已满足的请求、一条确定失败及一条结果未知的生成。</td><td data-label="通过条件"><span class="tag tag-infer">推断</span> 已有素材优先，失败立即反馈，结果未知先查原任务，恢复和新增付费路径清楚。</td></tr><tr class="searchable"><td data-label="要核实的事">交接可继续改</td><td data-label="具体怎么验">把含字幕、带效果镜头、完整录屏的项目交给目标剪辑器。</td><td data-label="通过条件"><span class="tag tag-infer">推断</span> 重新打开能核对原素材长度、开放可改的字幕及已定稿的效果，接手人会选用对的轨道。</td></tr></tbody></table>
+</div>
+</section>
+<section class="chapter" id="ch6" aria-labelledby="title6">
+  <header data-scope='product'>
+    <div class="ch-kicker">06 · 社区反馈、借鉴与机会</div>
+    <h2 class="ch-title" id="title6">用户要的是改得动、交得出、花得明白</h2>
+    <p class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 优先借三件事。意见能回到作品里的原位置，失败先查原请求，导出前说清接手人还能改什么。</p>
+  </header>
+  <div data-scope="market"><h3 class="sub-heading">独立用户怎么说</h3><div class="grid-2"><article class="card card-pos searchable"><h4>用起来的人看重控制权</h4><p class=""><span class="tag tag-fact">事实</span> Fjaxx 在 Reddit 说已高频用 OpenFilm，符合希望的剪辑方式，也多次用尽 Claude 额度。作者回复可为每段另开对话、只让 Agent 检查修改处，或用更轻的模型处理小改。</p><p class=""><span class="tag tag-fact">事实</span> ForeignInformants 认可演示的观感，追问桌面场景怎样做、是否预先备好媒体、全片实际耗时。这三个问题也是试用者决定是否自己做一条片的门槛。</p><p class=""><span class="tag tag-infer">推断</span> 把首片做法按来源和每次修改展示出来，比反复放同一支宣传片更能说服试用者。可以用一份工程逐处展示哪些是现场素材、哪些是生成镜头、哪些是手改文字。</p></article><article class="card card-neg searchable"><h4>集中要解决的是交付、修改与支出</h4><p class=""><span class="tag tag-fact">事实</span> Prosper-Tshumaa 在 Windows 的 v0.4.1 报告大视频约一小时。维护者请其用新版和同样设置复测。v0.5.2 用户 yuyawei75-code 反馈无背景容器在对齐或改位置后掉选中。两条在采集时均开放。</p><p class=""><span class="tag tag-fact">事实</span> picai-git 记录主题被自行决定，而且付费请求失败后换服务尝试。维护者确认补音乐与音效失败后的停止指引，并解释报告列出的四次尝试未成功运行。</p><p class=""><span class="tag tag-fact">事实</span> 同一用户也报过外部备份覆盖后被界面编辑合回。维护者确认是保护手改的设计，指向版本历史，并以不计划改动关闭。需要恢复旧稿时，入口在版本历史。</p></article></div></div><div data-scope="product"><h3 class="sub-heading">可以写进 PRD 的借鉴与避坑</h3><article class="borrow-row card-pos searchable">
+          <div class="borrow-head"><h4 class="borrow-title"><span class="tag tag-fact">P0 必抄</span>给改稿意见绑一个可回看的位置</h4><span class="tag tag-infer">推断</span></div>
+          <div class="borrow-cols">
+            <div class="borrow-cell"><b>为什么有效</b>用户理解具体画面或一句话。先在作品上指出哪里，再写怎么改，可减少来回解释和意见转述。</div>
+            <div class="borrow-cell"><b>画进原型</b>预览点选浮出「直接编辑」「请 Agent 改」。输入上方装一张可点击的目标卡，标清镜头、时间或文案块。生成后在同处呈现前后预览并允许撤回，这条卡在重新打开项目时仍能定位。</div>
+          </div>
+        </article><article class="borrow-row card-pos searchable">
+          <div class="borrow-head"><h4 class="borrow-title"><span class="tag tag-fact">P0 必抄</span>生成遇到费用不明，先把原任务说清</h4><span class="tag tag-infer">推断</span></div>
+          <div class="borrow-cols">
+            <div class="borrow-cell"><b>为什么有效</b>结果未知与确定失败的下一步不同。把失败抛回给用户重试，容易在原结果迟到时多买一条。</div>
+            <div class="borrow-cell"><b>画进原型</b>把任务分成处理中、成功、明确失败和结果待查。后两类分别提供「查看原因」或「找回原任务」。改供应方前展示旧任务、报价、素材范围和即将增加的费用，给单独的确认。</div>
+          </div>
+        </article><article class="borrow-row card-pos searchable">
+          <div class="borrow-head"><h4 class="borrow-title"><span class="tag tag-fact">P0 必抄</span>导出前把可继续改的范围讲清</h4><span class="tag tag-infer">推断</span></div>
+          <div class="borrow-cols">
+            <div class="borrow-cell"><b>为什么有效</b>审稿人要看成片，剪辑同事要项目和素材，两个目标的成功条件不同。</div>
+            <div class="borrow-cell"><b>画进原型</b>导出面板先选「成片文件」或「带到剪辑器」。确认前列出可继续改的轨道、已处理的效果及完整原素材。进行时显示所选时间段和提交时的版本。首个验收是在目标工具能打开与修剪。</div>
+          </div>
+        </article><article class="borrow-row card-accent searchable">
+          <div class="borrow-head"><h4 class="borrow-title"><span class="tag tag-infer">P1 推荐</span>把现成素材放在新生成之前</h4><span class="tag tag-infer">推断</span></div>
+          <div class="borrow-cols">
+            <div class="borrow-cell"><b>为什么有效</b>参考图、原声和录屏通常已包含品牌事实。复用已有的比重新猜一次更可控。</div>
+            <div class="borrow-cell"><b>画进原型</b>素材选择按当前项目、个人库、可授权的社区资源、新生成的顺序。选中后显示原地址、许可和出现在哪些镜头。移动文件时从缺失的镜头进入重新链接。</div>
+          </div>
+        </article><article class="borrow-row card-accent searchable">
+          <div class="borrow-head"><h4 class="borrow-title"><span class="tag tag-infer">P1 推荐</span>从样片体验接到第一份自己的项目</h4><span class="tag tag-infer">推断</span></div>
+          <div class="borrow-cols">
+            <div class="borrow-cell"><b>为什么有效</b>样片能先教会用户如何点选成果里的对象，以及如何交出一份片。是否连接模型可以随后理解。</div>
+            <div class="borrow-cell"><b>画进原型</b>首次打开给「试改样片」和「用我自己的素材」。引导用户改一个标题、试听一处，再从样片交接到新项目。上手分析分别比较两条路径各自的首次价值。</div>
+          </div>
+        </article><article class="borrow-row card-neg searchable">
+          <div class="borrow-head"><h4 class="borrow-title"><span class="tag tag-risk">避坑</span>界面上的可改部位要与素材类型相符</h4><span class="tag tag-infer">推断</span></div>
+          <div class="borrow-cols">
+            <div class="borrow-cell"><b>为什么有效</b>生成镜头往往只交付完整视频，用户会把「点选任意区域」理解成能改里面的动作与文字。</div>
+            <div class="borrow-cell"><b>画进原型</b>属性栏按来源展示实际操作。片内可选文字显示双击编辑，整段视频显示截取、裁剪、覆盖或替换。重做某段时明确下一步花费和是否保留已用参考。</div>
+          </div>
+        </article><article class="borrow-row card-neg searchable">
+          <div class="borrow-head"><h4 class="borrow-title"><span class="tag tag-risk">避坑</span>更新后先验旧项目和默认入口</h4><span class="tag tag-infer">推断</span></div>
+          <div class="borrow-cols">
+            <div class="borrow-cell"><b>为什么有效</b>默认库迁移或功能拆成插件会打断熟练用户。已有项目适配和导出异常会直接阻断交割。</div>
+            <div class="borrow-cell"><b>画进原型</b>发布说明给出「当前默认入口」「需安装」「已有项目如何打开」。拿一份旧工程跑预览和两种导出。启用后找不到库内容时在原入口给一键定位新品类的路径。</div>
+          </div>
+        </article><h3 class="sub-heading">三种可独立验证的机会</h3><div class="grid-2 opportunities opportunity-list"><article class="card searchable"><h4>产品更新片的持续制作</h4><p class=""><span class="tag tag-infer">推断</span> 面向每月发功能的 SaaS 团队。保留旁白、字幕和镜头目标，发版时只用新录屏替换变化区间。先验证同一模板复用三次的改稿时间、品牌正确率与输出通过率，愿为版本交接付费的团队优先。</p></article><article class="card searchable"><h4>品牌短片的局部审稿</h4><p class=""><span class="tag tag-infer">推断</span> 面向小品牌和代理制作人。评审链接让客户指一秒或一处素材提意见，编辑者有接受、回退和替换入口。先用审稿回合和意见定位成功率验证，比一次出片覆盖更多真实使用。</p></article><article class="card searchable"><h4>跨剪辑软件的交付检查</h4><p class=""><span class="tag tag-infer">推断</span> 面向采用外包和内部后期并存的团队。导出前列好字幕、原素材、处理后的片段与缺失引用。用接收方一次打开成功率、能否延长有用素材、重交次数作为验收。</p></article></div><h3 class="sub-heading">三项长期风险及观察信号</h3><div class="grid-2 opportunities risk-list"><article class="card searchable"><h4>更方便的同类工具挤压选择理由</h4><p class=""><span class="tag tag-infer">推断</span> HyperFrames 已把同类网页镜头、点选和桌面连接组合起来。若现有用户转向账号内即用的对手，关注试用到第二支项目的完成率、跨工具迁移的原因和首次可编辑预览的耗时。</p></article><article class="card searchable"><h4>版本不断改变，交片可信度被拖累</h4><p class=""><span class="tag tag-infer">推断</span> 素材适配、字幕和处理后的镜头随平台、版本、目标剪辑器变化。按环境跟踪导出一次成功率和接手人的重新编辑成功率。局部变化引起整片返工时优先补验证。</p></article><article class="card searchable"><h4>用量和社区增长抬高信任成本</h4><p class=""><span class="tag tag-infer">推断</span> 更多模型和插件会增加账号、支出和授权差异。看同一失败任务产生的重复请求数、社区更新新增权限的提醒覆盖，以及费用投诉与公开问题的处理反馈。</p></article></div></div>
+</section>
+
+    <details class="source-details" id="references">
+    <summary>参考来源与原始证据</summary>
+    <div class="source-content">
+      <p><strong>公开快照</strong> GitHub 仓库页为 2026 年 12 月 1 日北京时间 22:29:49，10,025 Star、998 Fork、21 个公开发布。公开接口限流时取仓库页面。当日问题页记录 11 条开放、108 条关闭。Star 档位来自 GitTrend，11 月 22 日取 MostStarred 当日摘要 8,911。当周另列 8,923，图中采用当日值。</p>
+      <p><strong>产品与本机样片</strong> 以 v0.5.2 发行和相关用户手册为准。Mac 浏览器 Studio 播放一段自制无声样片，画幅从 640×360 改到 656×360，重开仍为该尺寸，本机导出报 2 秒、30 帧每秒。付费生成、跨剪辑器打开工程、首次价值时间分布及留存尚未实测。社区投稿的资产许可以具体条目为准。</p>
+      <p>按社媒工作台 → 监控大屏选题 → 内容创作 → 小红书精修 → 抖音短视频复查。测试草稿用于定位问题，真实采集、生成和线上发布待验证。</p>
+      <div class="sources-grid"><section class="source-group"><h3>增长与社区反馈</h3><ul><li><a href="https://github.com/openfilm/openfilm" target="_blank" rel="noreferrer">GitHub 仓库</a></li><li><a href="https://github.com/openfilm/openfilm/releases" target="_blank" rel="noreferrer">公开发布列表</a></li><li><a href="https://github.com/openfilm/openfilm/issues" target="_blank" rel="noreferrer">开放 Issue</a></li><li><a href="https://github.com/openfilm/openfilm/issues?q=is%3Aissue+is%3Aclosed" target="_blank" rel="noreferrer">关闭 Issue</a></li><li><a href="https://gittrend.io/repo/openfilm/openfilm" target="_blank" rel="noreferrer">GitTrend · 星标档位</a></li><li><a href="https://moststarred.com/openfilm/openfilm" target="_blank" rel="noreferrer">MostStarred · 11 月 22 日</a></li><li><a href="https://www.reddit.com/r/BuildWithClaude/comments/1x9h0kx/" target="_blank" rel="noreferrer">Reddit 作者发布帖</a></li><li><a href="https://www.reddit.com/r/BuildWithClaude/comments/1x9h0kx/comment/19rq0l8pb5bwk/" target="_blank" rel="noreferrer">Reddit · 使用与额度反馈</a></li><li><a href="https://www.reddit.com/r/BuildWithClaude/comments/1x9h0kx/comment/phnrfl6/" target="_blank" rel="noreferrer">Reddit · 首次价值追问</a></li><li><a href="https://news.ycombinator.com/item?id=50152136" target="_blank" rel="noreferrer">Show HN 原帖</a></li></ul></section><section class="source-group"><h3>发布、剪辑与交付</h3><ul><li><a href="https://github.com/openfilm/openfilm/releases/tag/v0.1.3" target="_blank" rel="noreferrer">v0.1.3</a></li><li><a href="https://github.com/openfilm/openfilm/releases/tag/v0.2.5" target="_blank" rel="noreferrer">v0.2.5</a></li><li><a href="https://github.com/openfilm/openfilm/releases/tag/v0.3.0" target="_blank" rel="noreferrer">v0.3.0</a></li><li><a href="https://github.com/openfilm/openfilm/releases/tag/v0.3.1" target="_blank" rel="noreferrer">v0.3.1</a></li><li><a href="https://github.com/openfilm/openfilm/releases/tag/v0.3.2" target="_blank" rel="noreferrer">v0.3.2</a></li><li><a href="https://github.com/openfilm/openfilm/releases/tag/v0.4.0" target="_blank" rel="noreferrer">v0.4.0</a></li><li><a href="https://github.com/openfilm/openfilm/releases/tag/v0.4.1" target="_blank" rel="noreferrer">v0.4.1</a></li><li><a href="https://github.com/openfilm/openfilm/releases/tag/v0.5.0" target="_blank" rel="noreferrer">v0.5.0</a></li><li><a href="https://github.com/openfilm/openfilm/releases/tag/v0.5.1" target="_blank" rel="noreferrer">v0.5.1</a></li><li><a href="https://github.com/openfilm/openfilm/releases/tag/v0.5.2" target="_blank" rel="noreferrer">v0.5.2</a></li><li><a href="https://www.npmjs.com/package/openfilm/v/0.5.2" target="_blank" rel="noreferrer">v0.5.2 发行记录</a></li><li><a href="https://github.com/openfilm/openfilm/blob/v0.5.2/README.zh-CN.md" target="_blank" rel="noreferrer">v0.5.2 产品说明</a></li><li><a href="https://github.com/openfilm/openfilm/blob/v0.5.2/apps/desktop/CHANGELOG.md" target="_blank" rel="noreferrer">v0.5.2 桌面变更记录</a></li><li><a href="https://openfilm.dev/docs/quickstart/" target="_blank" rel="noreferrer">快速入门</a></li><li><a href="https://openfilm.dev/docs/studio/" target="_blank" rel="noreferrer">Studio 编辑指南</a></li><li><a href="https://openfilm.dev/docs/cli/" target="_blank" rel="noreferrer">预览、检查与交付手册</a></li><li><a href="https://openfilm.dev/docs/manual/" target="_blank" rel="noreferrer">创作手册</a></li><li><a href="https://github.com/openfilm/openfilm/blob/v0.5.2/plugins/film/skills/film/SKILL.md" target="_blank" rel="noreferrer">v0.5.2 镜头编辑约定</a></li><li><a href="https://github.com/openfilm/openfilm/blob/v0.5.2/plugins/media/skills/media/SKILL.md" target="_blank" rel="noreferrer">v0.5.2 素材调用约定</a></li><li><a href="https://github.com/openfilm/openfilm/blob/v0.5.2/plugins/canvas/skills/canvas/SKILL.md" target="_blank" rel="noreferrer">v0.5.2 画布操作约定</a></li><li><a href="https://openfilm.dev/" target="_blank" rel="noreferrer">OpenFilm 官网</a></li><li><a href="https://openfilm.dev/community/films/" target="_blank" rel="noreferrer">官方示例</a></li></ul></section><section class="source-group"><h3>费用、许可与社区规则</h3><ul><li><a href="https://openfilm.dev/terms/" target="_blank" rel="noreferrer">服务条款 11-29</a></li><li><a href="https://openfilm.dev/privacy/" target="_blank" rel="noreferrer">隐私政策 11-29</a></li><li><a href="https://github.com/openfilm/openfilm/blob/v0.5.2/LICENSE" target="_blank" rel="noreferrer">v0.5.2 MIT 许可</a></li><li><a href="https://github.com/openfilm/openfilm/blob/v0.5.2/TRADEMARK.md" target="_blank" rel="noreferrer">品牌使用规则</a></li><li><a href="https://openfilm.dev/docs/community/" target="_blank" rel="noreferrer">社区分享说明</a></li><li><a href="https://openfilm.dev/docs/community/review-standard/" target="_blank" rel="noreferrer">社区审核标准</a></li><li><a href="https://openfilm.dev/docs/community/developer-policy/" target="_blank" rel="noreferrer">社区开发者政策</a></li><li><a href="https://openfilm.dev/docs/community/licensing/" target="_blank" rel="noreferrer">社区许可说明</a></li></ul></section><section class="source-group"><h3>四路竞品与同类工具</h3><ul><li><a href="https://github.com/0xsline/OpenChatCut" target="_blank" rel="noreferrer">OpenChatCut 开源仓库</a></li><li><a href="https://openchatcut.com/docs" target="_blank" rel="noreferrer">OpenChatCut 版本指南</a></li><li><a href="https://openchatcut.com/about" target="_blank" rel="noreferrer">OpenChatCut 开源版与 Pro</a></li><li><a href="https://www.remotion.dev/docs/studio" target="_blank" rel="noreferrer">Remotion Studio</a></li><li><a href="https://www.remotion.dev/pricing" target="_blank" rel="noreferrer">Remotion 许可与定价</a></li><li><a href="https://invideo.io/make/AI-VIDEO-Generator/" target="_blank" rel="noreferrer">Invideo · 从提示词出片</a></li><li><a href="https://invideo.io/editor/" target="_blank" rel="noreferrer">Invideo · 在线编辑与工程交接</a></li><li><a href="https://help.invideo.io/en/articles/11528140-invideo-plans-and-credits-everything-you-need-to-know" target="_blank" rel="noreferrer">Invideo · 方案与积分</a></li><li><a href="https://hyperframes.heygen.com/" target="_blank" rel="noreferrer">HeyGen HyperFrames 官网</a></li></ul></section><section class="source-group"><h3>用户反馈原帖</h3><ul><li><a href="https://github.com/openfilm/openfilm/releases/tag/v0.1.3" target="_blank" rel="noreferrer">v0.1.3</a></li><li><a href="https://github.com/openfilm/openfilm/releases/tag/v0.2.5" target="_blank" rel="noreferrer">v0.2.5</a></li><li><a href="https://github.com/openfilm/openfilm/releases/tag/v0.3.0" target="_blank" rel="noreferrer">v0.3.0</a></li><li><a href="https://github.com/openfilm/openfilm/releases/tag/v0.3.1" target="_blank" rel="noreferrer">v0.3.1</a></li><li><a href="https://github.com/openfilm/openfilm/releases/tag/v0.3.2" target="_blank" rel="noreferrer">v0.3.2</a></li><li><a href="https://github.com/openfilm/openfilm/releases/tag/v0.4.0" target="_blank" rel="noreferrer">v0.4.0</a></li><li><a href="https://github.com/openfilm/openfilm/releases/tag/v0.4.1" target="_blank" rel="noreferrer">v0.4.1</a></li><li><a href="https://github.com/openfilm/openfilm/releases/tag/v0.5.0" target="_blank" rel="noreferrer">v0.5.0</a></li><li><a href="https://github.com/openfilm/openfilm/releases/tag/v0.5.1" target="_blank" rel="noreferrer">v0.5.1</a></li><li><a href="https://github.com/openfilm/openfilm/releases/tag/v0.5.2" target="_blank" rel="noreferrer">v0.5.2</a></li><li><a href="https://github.com/openfilm/openfilm/issues/476" target="_blank" rel="noreferrer">GitHub #476</a></li><li><a href="https://github.com/openfilm/openfilm/issues/502" target="_blank" rel="noreferrer">GitHub #502</a></li><li><a href="https://github.com/openfilm/openfilm/issues/509" target="_blank" rel="noreferrer">GitHub #509</a></li><li><a href="https://github.com/openfilm/openfilm/issues/516" target="_blank" rel="noreferrer">GitHub #516</a></li><li><a href="https://github.com/openfilm/openfilm/issues/543" target="_blank" rel="noreferrer">GitHub #543</a></li><li><a href="https://github.com/openfilm/openfilm/issues/557" target="_blank" rel="noreferrer">GitHub #557</a></li><li><a href="https://github.com/openfilm/openfilm/issues/560" target="_blank" rel="noreferrer">GitHub #560</a></li></ul></section><section class="source-group"><h3>本机走查入口</h3><ul><li><a href="http://127.0.0.1:8660/social-studio" target="_blank" rel="noreferrer">本机社媒工作台</a></li></ul></section></div>
+    </div>
+  </details>
+    <footer class="footer"><span>来源包括公开仓库、发布说明、社区反馈和本机走查</span><time datetime="2026-12-01">分析日期 · 2026 年 12 月 1 日</time></footer>
+    </main>
+  </div>
+  <script>const root = document.documentElement;
+const themeButtons = [...document.querySelectorAll('[data-theme-toggle]')];
+const themeKey = 'openfilm-teardown-theme';
+let savedTheme = 'light';
+try {
+  savedTheme = localStorage.getItem(themeKey) === 'dark' ? 'dark' : 'light';
+} catch {
+  // This file can run with preferences disabled.
+}
+
+function setTheme(theme) {
+  root.dataset.theme = theme;
+  for (const button of themeButtons) {
+    button.setAttribute('aria-pressed', String(theme === 'dark'));
+    button.setAttribute('aria-label', theme === 'dark' ? '使用浅色主题' : '使用深色主题');
+    button.querySelector('[data-sun]').toggleAttribute('hidden', theme !== 'dark');
+    button.querySelector('[data-moon]').toggleAttribute('hidden', theme === 'dark');
+  }
+  try {
+    localStorage.setItem(themeKey, theme);
+  } catch {
+    // The current rendering still switches.
+  }
+}
+setTheme(savedTheme);
+for (const button of themeButtons) {
+  button.addEventListener('click', () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark'));
+}
+
+const chapterSections = [...document.querySelectorAll('.chapter')];
+const navLinks = [...document.querySelectorAll('[data-chapter-link]')];
+const mobileHead = document.querySelector('.mobile-head');
+const progress = document.getElementById('progress-bar');
+let pendingPosition = false;
+function refreshPosition() {
+  const available = root.scrollHeight - window.innerHeight;
+  const percent = available > 0 ? Math.min(100, Math.max(0, window.scrollY / available * 100)) : 0;
+  progress.style.width = percent + '%';
+  const readingLine = mobileHead.getBoundingClientRect().height + 130;
+  let visibleChapter = chapterSections[0].id;
+  for (const section of chapterSections) {
+    if (section.getBoundingClientRect().top <= readingLine) visibleChapter = section.id;
+  }
+  for (const link of navLinks) {
+    const active = link.getAttribute('href') === '#' + visibleChapter;
+    link.classList.toggle('active', active);
+    if (active) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
+  pendingPosition = false;
+}
+
+function schedulePosition() {
+  if (pendingPosition) return;
+  pendingPosition = true;
+  requestAnimationFrame(refreshPosition);
+}
+window.addEventListener('scroll', schedulePosition, { passive: true });
+window.addEventListener('resize', schedulePosition);
+if ('ResizeObserver' in window) new ResizeObserver(schedulePosition).observe(document.querySelector('.main'));
+refreshPosition();
+
+const searchInputs = [...document.querySelectorAll('[data-search-input]')];
+const searchClear = [...document.querySelectorAll('[data-search-clear]')];
+const searchMetas = [...document.querySelectorAll('[data-search-meta]')];
+const counts = [...document.querySelectorAll('[data-search-count]')];
+const firstHitButtons = [...document.querySelectorAll('[data-first-hit]')];
+const filterButtons = [...document.querySelectorAll('#spec-filter button')];
+const specs = [...document.querySelectorAll('.spec-card')];
+const indexed = [...document.querySelectorAll('.searchable')];
+const specEmpty = document.getElementById('spec-empty');
+const openedByReader = new Set(specs.filter(card => card.classList.contains('open')));
+const closedInSearch = new Set();
+const bodies = new Map(specs.map(card => [card, card.querySelector('.spec-body')]));
+const indexText = new Map(indexed.map(item => [item, searchForm(item.textContent)]));
+
+let category = 'all';
+let query = '';
+let firstHit = null;
+
+function searchForm(text) {
+  return text.normalize('NFKC').toLocaleLowerCase('zh-CN').replace(/\s+/gu, '');
+}
+
+function updateReading() {
+  let hits = 0;
+  let specHits = 0;
+  let shownSpecs = 0;
+  firstHit = null;
+  for (const item of indexed) {
+    const text = indexText.get(item);
+    let match = query !== '' && text.includes(query);
+    if (item.matches('.spec-card')) {
+      const inCategory = category === 'all' || item.dataset.category === category;
+      item.hidden = !inCategory || (query !== '' && !match);
+      const shown = !item.hidden;
+      if (shown) shownSpecs++;
+      match = shown && match;
+      if (match) specHits++;
+      const open = openedByReader.has(item) || (match && !closedInSearch.has(item));
+      item.classList.toggle('open', open);
+      item.querySelector('.spec-trigger').setAttribute('aria-expanded', String(open));
+      bodies.get(item).hidden = !open;
+    }
+    item.classList.toggle('search-hit', match);
+    item.classList.toggle('search-dim', query !== '' && !match);
+    if (match) {
+      hits++;
+      if (!firstHit) firstHit = item;
+    }
+  }
+  specEmpty.hidden = shownSpecs > 0;
+  for (const button of filterButtons) {
+    const active = button.dataset.category === category;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  }
+  for (const meta of searchMetas) meta.hidden = query === '';
+  for (const count of counts) {
+    count.textContent = hits ? '命中 ' + hits + ' 处 · 当前分类 ' + specHits + ' 条规格' : '未找到匹配内容';
+  }
+  for (const button of firstHitButtons) button.hidden = !firstHit;
+  schedulePosition();
+}
+
+function changeSearch(value) {
+  query = searchForm(value.trim());
+  closedInSearch.clear();
+  for (const input of searchInputs) input.value = value;
+  for (const button of searchClear) button.hidden = value === '';
+  updateReading();
+}
+
+function showFirstHit() {
+  if (!firstHit) return;
+  firstHit.scrollIntoView({ block: 'start' });
+  const target = firstHit.querySelector('.spec-trigger') || firstHit;
+  if (target === firstHit) target.tabIndex = -1;
+  target.focus({ preventScroll: true });
+}
+
+for (const input of searchInputs) {
+  input.addEventListener('input', () => changeSearch(input.value));
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.isComposing && firstHit) {
+      event.preventDefault();
+      showFirstHit();
+    }
+    if (event.key === 'Escape' && input.value) {
+      event.preventDefault();
+      changeSearch('');
+    }
+  });
+}
+for (const button of searchClear) {
+  button.addEventListener('click', () => {
+    const input = button.closest('.side-search').querySelector('input');
+    changeSearch('');
+    input.focus();
+  });
+}
+for (const button of firstHitButtons) button.addEventListener('click', showFirstHit);
+for (const button of filterButtons) {
+  button.addEventListener('click', () => {
+    category = button.dataset.category;
+    updateReading();
+  });
+}
+for (const card of specs) {
+  card.querySelector('.spec-trigger').addEventListener('click', () => {
+    const open = card.classList.contains('open');
+    if (open) {
+      openedByReader.delete(card);
+      if (query) closedInSearch.add(card);
+    } else {
+      openedByReader.add(card);
+      closedInSearch.delete(card);
+    }
+    updateReading();
+  });
+}
+
+const stepButtons = [...document.querySelectorAll('button[data-step]')];
+const diagram = document.getElementById('step-canvas');
+const elements = [...diagram.querySelectorAll('[data-steps]')];
+let selectedStep;
+function setStep(step) {
+  selectedStep = step;
+  diagram.classList.toggle('has-focus', Boolean(step));
+  for (const button of stepButtons) {
+    const active = button.dataset.step === step;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  }
+  for (const element of elements) {
+    element.classList.toggle('lit', Boolean(step) && element.dataset.steps.split(',').includes(step));
+  }
+}
+for (const button of stepButtons) {
+  button.addEventListener('click', () => {
+    setStep(selectedStep === button.dataset.step ? '' : button.dataset.step);
+    if (selectedStep && mobileHead.getBoundingClientRect().height > 0 &&
+        diagram.getBoundingClientRect().top > window.innerHeight - 145) {
+      diagram.scrollIntoView({ block: 'start' });
+    }
+  });
+}
+document.getElementById('reset-steps').addEventListener('click', () => setStep(''));
+</script>
+
+<nav class="panda-portal-pill" aria-label="Panda AI 站点导航">
+  <a href="/" title="返回 Panda AI 研报目录"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span>全部 13 份研报</span></a>
+  <span class="sep" aria-hidden="true"></span>
+  <a href="https://github.com/Builder-Vic/pm-repo-teardown" target="_blank" rel="noopener noreferrer" title="开源 Skill 与完整仓库"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.41-5.27 5.69.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg><span>GitHub Skill</span></a>
+</nav>
+
+</body>
+</html>

@@ -1,0 +1,25 @@
+# Panda AI — PM Repo Teardown
+
+> A practical open-source Agent Skill (`pm-repo-teardown`) and 13 independent product learning notes (566k+ GitHub Stars covered) to help Product Managers and indie builders understand open-source AI repositories in plain product language.
+> All notes are non-commercial educational teardowns referencing public repository docs and community discussions; all trademarks and source code belong to their respective open-source authors.
+
+## Main Links
+- Official Hub: https://pandaai.me/
+- Open-Source GitHub Repository: https://github.com/Builder-Vic/pm-repo-teardown
+- SKILL.md Specification: https://github.com/Builder-Vic/pm-repo-teardown/blob/main/skills/pm-repo-teardown/SKILL.md
+- Migrated AI Coding Showcase & Model Arena: https://showcase.pandaai.me/
+
+## Product Learning Notes (13)
+- [Claude Mem (thedotmack/claude-mem, 121.1k Stars) — 把上一次工作留给下一次会话：跨会话 Agent 记忆如何做到 12.1 万星](https://pandaai.me/reports/claude-mem.html): 从「事后找记录」变成「自动把上次决定递给下一位助手」
+- [Impeccable (pbakaus/impeccable, 120.1k Stars) — 把 AI 改稿变成可以验收的设计工作：12 万星设计 Skill 深度拆解](https://pandaai.me/reports/impeccable.html): 把玄学审美拆成 62 条可复核、可验收的设计动作
+- [T3 Code (pingdotgg/t3code, 85.7k Stars) — 从 0 到 85.7k Star，把命令行编程 Agent 做成跨端指挥台](https://pandaai.me/reports/t3code.html): 不卖模型差价、不抢编辑器饭碗，专攻多 Agent 跨端指挥
+- [CLI-Anything (HKUDS/CLI-Anything, 69.2k Stars) — 把专业软件的动作做成 Agent 的工具：69.2k 星通用工具化范式拆解](https://pandaai.me/reports/cli-anything.html): 把一次性的软件接入，变成可安装、可验收的通用能力
+- [Multica (multica-ai/multica, 58.7k Stars) — 如何把 AI 派工变成团队可评审的工作：58.7k 星协作台深度拆解](https://pandaai.me/reports/multica.html): 多人共用 Agent 的关键不是算力，而是任务卡留存可核对的证据
+- [Khazix Writer (KKKKhazix/khazix-skills, 22.7k Stars) — 把公众号长文拆成四步编辑工作：22.7k 星写作 Skill 产品拆解](https://pandaai.me/reports/khazix-writer.html): 人给经历与判断，AI 按四步编辑流水线完成素材、叙事与自检
+- [AI Goofish Monitor (Usagi-org/ai-goofish-monitor, 21.4k Stars) — 从反复刷闲鱼到等待有理由的推荐：21.4k 星垂直监控工具拆解](https://pandaai.me/reports/ai-goofish-monitor.html): 不是推更多商品，而是只推「附带核验理由、值得点开」的候选
+- [沉浸式翻译 (immersive-translate/immersive-translate, 19.9k Stars) — 在原网页读译文，也能看回原文：3,000 万激活双语产品的体验拆解](https://pandaai.me/reports/immersive-translate.html): 把译文放回原文语境，同时解决读懂速度与可信度核验
+- [OpenMotion (nexu-io/openmotion, 18.0k Stars) — 把参考视频变成可继续改的品牌短片：18k 星动效短片工作台拆解](https://pandaai.me/reports/openmotion.html): 用参考片定节奏、用品牌套件收住风格，交付可续改的活工程
+- [Infinite Canvas (basketikun/infinite-canvas, 10.8k Stars) — 把每一版的参考与结果留在画布：10.8k 星 AI 创作画布产品研报](https://pandaai.me/reports/infinite-canvas.html): 让 AI 生图从「盲盒抽卡」变成「过程可回溯、节点可接力」的画布
+- [OpenFilm (openfilm/openfilm, 10.0k Stars) — 把 AI 初稿交给人接着剪：58 天破万星的 AI 视频工作台拆解](https://pandaai.me/reports/openfilm.html): 解决 AI 宣传片「一改全重生成」的死穴，把初稿做成可手改工程
+- [Human Writing (KKKKhazix/human-writing, 4.8k Stars) — 把中文改稿拆成可复核的编辑步骤：去 AI 味写作 Skill 拆解](https://pandaai.me/reports/human-writing.html): 去 AI 味不是换提示词玄学，而是先盘事实、再删枚举套话
+- [OpenChatCut (0xsline/OpenChatCut, 3.4k Stars) — 把一句剪辑需求变成可审阅、可撤销的多轨粗剪：开源对话剪辑器拆解](https://pandaai.me/reports/openchatcut.html): 对话式剪辑的信任来自「时间线可撤回 + 让 Agent 交证据」

@@ -1,0 +1,1560 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>沉浸式翻译 产品深度拆解 — 在原网页读译文，也能看回原文：3,000 万激活双语产品的体验拆解 | Panda AI</title>
+<style>
+    /* ==========================================================================
+       Executive Editorial Brief Design Tokens (v6)
+       深色聚焦封面 × 清晰三级语义色阶 × 高对比重点锚点 × 克制研报呼吸感
+       ========================================================================== */
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-subtle: #f1f3f6;
+      --surface-hover: #eaedf2;
+
+      /* 深色封面与强焦点墨色 */
+      --hero-bg: linear-gradient(135deg, #0f172a 0%, #172554 58%, #1e3a8a 100%);
+      --hero-card: rgba(255, 255, 255, 0.08);
+      --hero-card-border: rgba(255, 255, 255, 0.14);
+
+      --border: #e2e6ee;
+      --border-strong: #c8d0de;
+
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --ink-3: #64748b;
+
+      --accent: #2563eb;
+      --accent-deep: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+
+      --pos: #047857;
+      --pos-soft: #ecfdf5;
+      --pos-border: #a7f3d0;
+
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --warn-border: #fcd34d;
+
+      --neg: #be123c;
+      --neg-soft: #fff1f2;
+      --neg-border: #fecdd3;
+
+      --radius-sm: 6px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.03);
+      --shadow-hero: 0 14px 36px rgba(15, 23, 42, 0.16);
+
+      --font: "Inter", "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+      --sidebar-w: 248px;
+      --content-max: 910px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --surface-subtle: #191f2e;
+      --surface-hover: #21293c;
+
+      --hero-bg: linear-gradient(135deg, #111827 0%, #1e293b 55%, #172554 100%);
+      --hero-card: rgba(255, 255, 255, 0.07);
+      --hero-card-border: rgba(255, 255, 255, 0.14);
+
+      --border: #232b3d;
+      --border-strong: #36425c;
+
+      --ink: #f8fafc;
+      --ink-2: #cbd5e1;
+      --ink-3: #94a3b8;
+
+      --accent: #60a5fa;
+      --accent-deep: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --accent-border: rgba(96, 165, 250, 0.34);
+
+      --pos: #34d399;
+      --pos-soft: rgba(52, 211, 153, 0.12);
+      --pos-border: rgba(52, 211, 153, 0.3);
+
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.12);
+      --warn-border: rgba(251, 191, 36, 0.3);
+
+      --neg: #fb7185;
+      --neg-soft: rgba(251, 113, 133, 0.12);
+      --neg-border: rgba(251, 113, 133, 0.3);
+
+      --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.25);
+      --shadow-hero: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .ico {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* ================= 顶部阅读进度条 ================= */
+    .progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2.5px;
+      width: 0%;
+      background: var(--accent);
+      z-index: 100;
+      transition: width 80ms linear;
+    }
+
+    /* ================= 主体双栏骨架（左侧吸顶目录 + 右侧研报正文） ================= */
+    .shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 28px;
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      gap: 44px;
+      align-items: start;
+    }
+
+    /* 左侧目录 */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 28px 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      overflow-y: auto;
+    }
+
+    .side-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .side-brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .side-brand-sub {
+      font-size: 12px;
+      color: var(--ink-3);
+      margin-top: 2px;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: border-color 140ms var(--ease);
+    }
+
+    .icon-btn:hover { border-color: var(--border-strong); color: var(--ink); }
+
+    .side-search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .side-search:focus-within { border-color: var(--accent); }
+
+    .side-search input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font-size: 13px;
+      font-family: var(--font);
+    }
+
+    .side-search input::placeholder { color: var(--ink-3); }
+
+    .search-count {
+      font-size: 11.5px;
+      color: var(--ink-3);
+      min-height: 18px;
+      margin-top: -12px;
+    }
+
+    .toc-group-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-3);
+      margin: 4px 0 6px 10px;
+      letter-spacing: 0.02em;
+    }
+
+    .toc {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .toc a {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      color: var(--ink-2);
+      transition: background 140ms var(--ease), color 140ms var(--ease);
+    }
+
+    .toc a:hover {
+      background: var(--surface-hover);
+      color: var(--ink);
+    }
+
+    .toc a.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .toc-num {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      opacity: 0.7;
+      width: 18px;
+    }
+
+    .side-ratio {
+      margin-top: auto;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--ink-3);
+      line-height: 1.55;
+    }
+
+    .ratio-bar {
+      height: 6px;
+      border-radius: 99px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      display: flex;
+      margin: 8px 0 6px;
+    }
+
+    .ratio-a { width: 65%; background: var(--accent); }
+    .ratio-b { width: 35%; background: var(--border-strong); }
+
+    /* 移动端顶栏 */
+    .mobile-bar {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mobile-toc-strip {
+      display: none;
+      overflow-x: auto;
+      white-space: nowrap;
+      padding: 8px 16px;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .mobile-toc-strip a {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 12.5px;
+      color: var(--ink-2);
+      background: var(--surface-subtle);
+      margin-right: 6px;
+    }
+
+    /* ================= 主阅读区 ================= */
+    .main {
+      max-width: var(--content-max);
+      padding: 36px 0 96px;
+      min-width: 0;
+    }
+
+    /* 报告封面头：深邃墨蓝 Hero 卡片，一眼建立视觉重心 */
+    .report-header {
+      background: var(--hero-bg);
+      color: #f8fafc;
+      border-radius: 20px;
+      padding: 32px 34px 28px;
+      margin-bottom: 40px;
+      box-shadow: var(--shadow-hero);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .report-header::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(600px circle at 92% 8%, rgba(96, 165, 250, 0.24), transparent 55%);
+      pointer-events: none;
+    }
+
+    .report-header > * { position: relative; z-index: 1; }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      font-size: 12.5px;
+      color: rgba(226, 232, 240, 0.78);
+      margin-bottom: 16px;
+    }
+
+    .meta-strip a {
+      color: #93c5fd;
+      font-weight: 600;
+    }
+
+    .meta-strip a:hover { text-decoration: underline; }
+
+    .report-title {
+      margin: 0 0 12px;
+      font-size: clamp(26px, 3.4vw, 36px);
+      font-weight: 800;
+      line-height: 1.24;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+      color: #ffffff;
+    }
+
+    .report-lead {
+      margin: 0 0 24px;
+      font-size: 15.5px;
+      line-height: 1.68;
+      color: rgba(226, 232, 240, 0.9);
+      max-width: 780px;
+    }
+
+    /* 关键数据条（深色封面上的高对比半透明仪表卡） */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat-card {
+      background: var(--hero-card);
+      border: 1px solid var(--hero-card-border);
+      border-radius: var(--radius-md);
+      padding: 14px 15px;
+      backdrop-filter: blur(8px);
+    }
+
+    .stat-card:first-child {
+      background: rgba(59, 130, 246, 0.24);
+      border-color: rgba(147, 197, 253, 0.45);
+    }
+
+    .stat-label {
+      font-size: 11.5px;
+      color: rgba(203, 213, 225, 0.82);
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+
+    .stat-val {
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: #ffffff;
+    }
+
+    .stat-card:first-child .stat-val { color: #fde68a; }
+
+    .stat-hint {
+      font-size: 11.5px;
+      color: rgba(203, 213, 225, 0.72);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    /* 章节排版 */
+    .chapter {
+      padding-top: 48px;
+      margin-top: 48px;
+      border-top: 1px solid var(--border);
+      scroll-margin-top: 24px;
+    }
+
+    .chapter:first-of-type {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .ch-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .ch-weight {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 1px 8px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .ch-title {
+      margin: 0 0 10px;
+      font-size: 24px;
+      font-weight: 750;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+    }
+
+    .ch-verdict {
+      margin: 0 0 24px;
+      padding: 16px 20px;
+      border-left: 4px solid var(--accent);
+      background: linear-gradient(90deg, var(--accent-soft) 0%, var(--surface) 65%);
+      border-top: 1px solid var(--accent-border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      font-size: 15.2px;
+      color: var(--ink);
+      line-height: 1.7;
+      box-shadow: var(--shadow-card);
+    }
+
+    .sub-heading {
+      margin: 30px 0 14px;
+      font-size: 17px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 证据置信度标签 */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 8px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .tag-fact { background: var(--pos-soft); color: var(--pos); border-color: var(--pos-border); }
+    .tag-infer { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+    .tag-risk { background: var(--neg-soft); color: var(--neg); border-color: var(--neg-border); }
+    .tag-warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-border); }
+    .tag-neutral { background: var(--surface-subtle); color: var(--ink-2); border-color: var(--border); }
+
+    /* 结论要点清单 */
+    .takeaway-list {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .takeaway-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 18px;
+      display: grid;
+      grid-template-columns: 30px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      box-shadow: var(--shadow-card);
+    }
+
+    .takeaway-idx {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      margin-top: 1px;
+    }
+
+    .takeaway-item:last-child .takeaway-idx {
+      background: var(--neg);
+    }
+
+    .takeaway-item strong { color: var(--ink); }
+    .takeaway-item p { margin: 0; color: var(--ink-2); font-size: 14.5px; }
+
+    /* 六维评分条 */
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .score-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .score-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+
+    .score-dim { font-size: 13.5px; font-weight: 700; }
+    .score-num { font-size: 15px; font-weight: 750; color: var(--accent); }
+
+    .score-track {
+      height: 5px;
+      border-radius: 99px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .score-fill { height: 100%; background: var(--accent); border-radius: 99px; }
+    .score-reason { font-size: 12.5px; color: var(--ink-3); line-height: 1.5; }
+
+    /* 图表容器 */
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      margin-bottom: 20px;
+    }
+
+    .chart-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .chart-title { font-size: 15.5px; font-weight: 700; margin: 0; }
+    .chart-sub { font-size: 12.5px; color: var(--ink-3); }
+
+    .caveat {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      font-size: 12.5px;
+      color: var(--ink-3);
+      line-height: 1.55;
+    }
+
+    /* 驱动因素条 */
+    .driver-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .driver-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+    }
+
+    .driver-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .driver-name { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .driver-desc { font-size: 14px; color: var(--ink-2); margin: 0; }
+
+    .dots {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .dot.on { background: var(--accent); border-color: var(--accent); }
+
+    /* 时间线阶段卡片 */
+    .phase-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .phase-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .phase-card.risk-border { border-color: var(--neg-border); background: color-mix(in srgb, var(--neg-soft) 45%, var(--surface)); }
+
+    .phase-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-3);
+    }
+
+    .phase-card h4 { margin: 0; font-size: 15.5px; font-weight: 700; }
+    .phase-card p { margin: 0; font-size: 13.8px; color: var(--ink-2); line-height: 1.62; }
+    .phase-lesson {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    /* 通用表格 */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      margin-bottom: 18px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.8px;
+      line-height: 1.58;
+    }
+
+    th {
+      text-align: left;
+      padding: 11px 14px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      color: var(--ink-2);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr.self-row td { background: var(--accent-soft); color: var(--ink); }
+    td strong { color: var(--ink); }
+
+    /* 产品架构图与 Archify 步骤联动图样式（融合 diagram-design + archify） */
+    .diagram-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--ink-3);
+      align-items: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+    }
+
+    .legend-swatch.focal { background: var(--accent-deep); border-color: var(--accent-deep); border-width: 1.5px; }
+    .legend-swatch.risk { background: var(--warn-soft); border-color: var(--warn); }
+    .legend-swatch.bg { background: var(--surface-subtle); border-style: dashed; }
+
+    .step-diagram-split {
+      display: grid;
+      grid-template-columns: 272px minmax(0, 1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .step-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .step-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      transition: border-color 140ms var(--ease), background 140ms var(--ease);
+    }
+
+    .step-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+    }
+
+    .step-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .step-btn-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    .step-btn-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink-2);
+    }
+
+    .step-btn.active .step-btn-num {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .step-btn-desc {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--ink-3);
+    }
+
+    .step-canvas {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    .svg-node, .svg-edge {
+      transition: opacity 180ms var(--ease);
+    }
+
+    .step-canvas.has-focus .svg-node:not(.lit),
+    .step-canvas.has-focus .svg-edge:not(.lit) {
+      opacity: 0.24;
+    }
+
+    .step-canvas.has-focus .svg-node.lit rect.node-box {
+      stroke: var(--accent);
+      stroke-width: 2;
+    }
+
+    /* 用户旅程横条 */
+    .journey-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .journey-step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: 126px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .journey-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .journey-stage strong { font-size: 14.5px; }
+    .journey-time { font-size: 12px; color: var(--ink-3); font-family: var(--font-mono); }
+
+    .journey-body { font-size: 14px; color: var(--ink-2); }
+    .journey-body p { margin: 0 0 6px; }
+    .journey-body p:last-child { margin-bottom: 0; }
+    .journey-note { font-size: 13.5px; color: var(--ink); background: var(--surface-subtle); padding: 8px 12px; border-radius: var(--radius-sm); margin-top: 8px; }
+
+    /* 杀手功能：交互式反向 PRD 规格卡（可展开/筛选） */
+    .pill-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .pill-tab {
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      transition: all 140ms var(--ease);
+    }
+
+    .pill-tab:hover { border-color: var(--border-strong); color: var(--ink); }
+    .pill-tab.active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+    .spec-stack {
+      display: grid;
+      gap: 14px;
+    }
+
+    .spec-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .spec-trigger {
+      width: 100%;
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: left;
+      transition: background 140ms var(--ease);
+    }
+
+    .spec-trigger:hover { background: var(--surface-hover); }
+
+    .spec-head-left { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .spec-title { font-size: 16.5px; font-weight: 750; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .spec-sub { font-size: 13.5px; color: var(--ink-3); }
+
+    .chev { transition: transform 180ms var(--ease); color: var(--ink-3); }
+    .spec-card.open .chev { transform: rotate(180deg); color: var(--ink); }
+
+    .spec-body {
+      display: none;
+      padding: 0 22px 22px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .spec-card.open .spec-body { display: block; }
+
+    .spec-grid {
+      padding-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .spec-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 17px;
+    }
+
+    .spec-box h5 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-3);
+    }
+
+    .spec-box ul {
+      margin: 0;
+      padding-left: 17px;
+      font-size: 13.8px;
+      color: var(--ink-2);
+      line-height: 1.65;
+    }
+
+    .spec-box li + li { margin-top: 6px; }
+    .spec-box strong { color: var(--ink); }
+
+    /* 双栏卡片 */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+
+    .card h4 { margin: 0 0 8px; font-size: 15.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .card p { margin: 0; font-size: 14px; color: var(--ink-2); line-height: 1.65; }
+    .card ul { margin: 8px 0 0; padding-left: 18px; font-size: 13.8px; color: var(--ink-2); line-height: 1.65; }
+    .card li + li { margin-top: 5px; }
+    .card strong { color: var(--ink); }
+
+    /* 借鉴卡：按 P0 / P1 / 避坑拉出清晰语义顶边色条 */
+    .borrow-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .borrow-row:has(.tag-fact) { border-top-color: var(--pos); }
+    .borrow-row:has(.tag-risk) {
+      border-top-color: var(--neg);
+      background: color-mix(in srgb, var(--neg-soft) 40%, var(--surface));
+    }
+
+    .chart-card, .spec-card, .card, .phase-card, .driver-row, .score-card {
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-pos { border-top: 3px solid var(--pos); }
+    .card-neg { border-top: 3px solid var(--neg); }
+    .card-warn { border-top: 3px solid var(--warn); }
+    .card-accent { border-top: 3px solid var(--accent); }
+
+    .borrow-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .borrow-title { font-size: 16px; font-weight: 750; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .borrow-cols {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .borrow-cell {
+      background: var(--surface-subtle);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      font-size: 13.5px;
+      color: var(--ink-2);
+      line-height: 1.6;
+    }
+
+    .borrow-cell b { display: block; font-size: 12px; color: var(--ink-3); margin-bottom: 3px; }
+
+    /* 搜索高亮 */
+    .search-hit { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .search-dim { opacity: 0.28; }
+
+    .footer {
+      margin-top: 56px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--ink-3);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* ================= 响应式 ================= */
+    @media (max-width: 1024px) {
+      .shell { grid-template-columns: 1fr; gap: 0; padding: 0 20px; }
+      .sidebar { display: none; }
+      .mobile-bar { display: flex; }
+      .mobile-toc-strip { display: block; }
+      .main { padding-top: 24px; }
+      .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .step-diagram-split { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .shell { padding: 0 16px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .score-grid, .phase-grid, .spec-grid, .grid-2, .borrow-cols { grid-template-columns: 1fr; }
+      .journey-step { grid-template-columns: 1fr; gap: 8px; }
+      .chart-card { padding: 16px; }
+      .spec-trigger { padding: 15px 16px; }
+      .spec-body { padding: 0 16px 16px; }
+    }
+  html { overflow-x: visible; }
+[hidden] { display: none !important; }
+button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.sidebar { gap: 16px; }
+.side-search { min-width: 0; }
+.search-clear { display: grid; place-items: center; padding: 3px; color: var(--ink-3); }
+.mobile-controls { display: none; }
+.mobile-toc-strip a.active { color: var(--accent); background: var(--accent-soft); }
+.report-lead { max-width: 52em; }
+.stat-val { overflow-wrap: anywhere; }
+.src { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.sources { display: block; margin-top: 7px; font-size: 12px; line-height: 1.6; color: var(--ink-3); }
+.sources a + a { margin-left: 10px; }
+.note { font-size: 14px; color: var(--ink-2); }
+.card p + p { margin-top: 9px; }
+.spec-box p { font-size: 14px; margin: 0; color: var(--ink-2); }
+.spec-body > .sources { margin-top: 12px; }
+.section-grid { margin-bottom: 18px; }
+.phase-grid { margin-bottom: 18px; }
+.journey-list { margin-bottom: 18px; }
+.table-wrap, .diagram-wrap, .step-canvas { scrollbar-color: var(--border-strong) var(--surface-subtle); }
+.table-wrap table { min-width: 610px; }
+.table-wrap th:first-child { width: 19%; }
+.table-wrap td { min-width: 104px; }
+.table-wrap .search-hit { outline-offset: -2px; }
+.diagram-wrap { overflow: auto; }
+.report-diagram { display: block; width: 100%; min-width: 484px; font-family: var(--font); }
+.step-canvas { display: block; padding: 6px; min-width: 0; align-content: center; }
+.step-canvas .report-diagram { min-width: 400px; max-width: 590px; margin: auto; }
+.diagram-wrap .star-map { min-width: 460px; }
+.diagram-wrap .bp-map { min-width: 520px; }
+.svg-edge path, .svg-edge line { stroke: var(--ink-3); fill: none; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.svg-edge.warn path { stroke: var(--warn); stroke-dasharray: 5 4; }
+.svg-edge.focal path, .step-canvas .svg-edge.lit path { stroke: var(--accent); }
+.svg-node .node-box { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.svg-node.focal .node-box { fill: var(--surface); stroke: var(--accent); }
+.svg-node.focal .node-tint { fill: var(--accent-soft); }
+.svg-node.risk .node-tint { fill: var(--warn-soft); }
+.svg-node.risk .node-box { stroke: var(--warn); }
+.step-canvas.has-focus .svg-node.lit rect.node-box { stroke-width: 1; }
+.svg-label rect { fill: var(--surface); }
+.svg-label text { fill: var(--ink-2); font-size: 12px; text-anchor: middle; }
+.node-title { font-size: 16px; font-weight: 750; fill: var(--ink); }
+.node-detail { font-size: 12px; fill: var(--ink-2); }
+.plot-axis { stroke: var(--border-strong); stroke-width: 1; }
+.plot-text { fill: var(--ink-2); font-size: 13px; }
+.plot-mono { font-family: var(--font-mono); }
+.plot-dot { fill: var(--surface); stroke: var(--ink-3); stroke-width: 1; }
+.plot-dot.focal { fill: var(--accent); stroke: var(--accent); }
+.plot-label { fill: var(--surface); }
+.legend-bottom { margin-top: 10px; }
+.mobile-hint { display: none; font-size: 12px; color: var(--ink-3); }
+.chapter [data-topic] { overflow-wrap: anywhere; }
+@media (max-width: 1024px) {
+  .mobile-controls { display: block; position: sticky; top: 0; z-index: 50; background: var(--bg); }
+  .mobile-bar { position: static; }
+  .mobile-bar .side-search { flex: 1; max-width: 440px; }
+  .mobile-bar .search-count { margin: 0; min-height: 0; }
+  .mobile-toc-strip { display: flex; padding-top: 6px; padding-bottom: 6px; white-space: nowrap; }
+  .mobile-toc-strip a { flex: none; margin: 0; }
+  .mobile-status { padding: 0 16px; font-size: 12px; color: var(--ink-3); }
+  .mobile-status:empty { display: none; }
+  .chapter, .searchable { scroll-margin-top: 130px; }
+}
+@media (max-width: 680px) {
+  .mobile-name { display: none; }
+  .mobile-bar .side-search { max-width: none; }
+  .mobile-hint { display: block; margin: 8px 0 0; }
+  .step-nav { display: grid; grid-template-columns: 1fr 1fr; }
+  .step-btn { padding: 9px 10px; }
+  .step-btn-head { font-size: 12.5px; }
+  .step-btn-desc { font-size: 12px; }
+  .stat-card { padding: 12px; }
+  .stat-val { font-size: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
+}
+.stat-card:nth-child(3) .stat-val { font-size: clamp(15px, 1.35vw, 19px); white-space: nowrap; }
+@media (max-width: 680px) {
+  .report-header { padding: 22px 20px; }
+  .stat-card:nth-child(3) .stat-val { font-size: 19px; }
+}
+.chart-card { box-shadow: none; }
+.ch-verdict {
+  position: relative;
+  border-left: 4px solid transparent;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--surface), var(--accent) 7%), var(--surface) 65%) padding-box;
+}
+.ch-verdict::before {
+  content: "";
+  position: absolute;
+  inset: -1px auto -1px -4px;
+  width: 4px;
+  background: linear-gradient(var(--accent-deep), var(--accent));
+}
+.svg-node.focal .node-box { fill: var(--accent-deep); stroke: var(--accent-deep); }
+.svg-node.focal text { fill: #fff; }
+.svg-node.risk .node-box { fill: var(--warn-soft); }
+:root[data-theme="dark"] .svg-node.focal .node-box { fill: #1d4ed8; stroke: var(--accent); }
+.review-card { margin-bottom: 12px; }
+.review-card summary, .evidence summary { cursor: pointer; color: var(--ink); }
+.review-card summary::marker, .evidence summary::marker { color: var(--accent); }
+.review-card summary .tag { margin-right: 8px; }
+.review-content { margin-top: 14px; }
+.evidence { margin-top: 45px; }
+.evidence summary { font-weight: 750; }
+.evidence-body { margin-top: 15px; }
+.evidence-body h3 { font-size: 14px; }
+.evidence-body ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
+.stat-card:nth-child(3) .stat-val { font-size: 23px; }
+@media (max-width: 680px) {
+  .step-nav { grid-template-columns: 1fr; }
+  .stat-card:nth-child(3) .stat-val { font-size: 20px; }
+  .evidence-body ul { grid-template-columns: 1fr; }
+}
+</style>
+
+<!-- pandaai-teardown-seo:start -->
+<meta name="description" content="拆解沉浸式翻译如何凭借「原文留在现场的段落双语对照」切中首次价值，再将同一心智复用到 PDF 论文、双语字幕与多模型切换，放大留存与商业化空间。" />
+<meta name="keywords" content="沉浸式翻译, immersive-translate/immersive-translate, AI产品拆解, AI Product Teardown, 开源产品分析, AI产品经理, 反向PRD, Panda AI" />
+<link rel="canonical" href="https://pandaai.me/reports/immersive-translate.html" />
+<link rel="icon" href="/brand/favicon.ico" />
+<link rel="apple-touch-icon" href="/brand/panda-keycap-icon.png" />
+<meta property="og:site_name" content="Panda AI" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="沉浸式翻译 产品深度拆解 — 在原网页读译文，也能看回原文：3,000 万激活双语产品的体验拆解 | Panda AI" />
+<meta property="og:description" content="拆解沉浸式翻译如何凭借「原文留在现场的段落双语对照」切中首次价值，再将同一心智复用到 PDF 论文、双语字幕与多模型切换，放大留存与商业化空间。" />
+<meta property="og:url" content="https://pandaai.me/reports/immersive-translate.html" />
+<meta property="og:image" content="https://pandaai.me/brand/og-cover.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="沉浸式翻译 产品深度拆解 — 在原网页读译文，也能看回原文：3,000 万激活双语产品的体验拆解 | Panda AI" />
+<meta name="twitter:description" content="拆解沉浸式翻译如何凭借「原文留在现场的段落双语对照」切中首次价值，再将同一心智复用到 PDF 论文、双语字幕与多模型切换，放大留存与商业化空间。" />
+<meta name="twitter:image" content="https://pandaai.me/brand/og-cover.png" />
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "沉浸式翻译：在原网页读译文，也能看回原文：3,000 万激活双语产品的体验拆解", "description": "拆解沉浸式翻译如何凭借「原文留在现场的段落双语对照」切中首次价值，再将同一心智复用到 PDF 论文、双语字幕与多模型切换，放大留存与商业化空间。", "url": "https://pandaai.me/reports/immersive-translate.html", "image": "https://pandaai.me/brand/og-cover.png", "datePublished": "2026-12-01", "dateModified": "2026-12-01", "inLanguage": "zh-CN", "author": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me"}, "publisher": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me", "logo": {"@type": "ImageObject", "url": "https://pandaai.me/brand/panda-keycap-icon.png"}}, "about": {"@type": "SoftwareApplication", "name": "沉浸式翻译", "codeRepository": "https://github.com/immersive-translate/immersive-translate"}, "isPartOf": {"@type": "WebSite", "name": "Panda AI — AI Product Teardown Hub", "url": "https://pandaai.me"}}</script>
+<script id="pandaai-ga4" data-measurement-id="G-YMZTP6SZQZ">
+(() => {
+  const id = document.currentScript.dataset.measurementId;
+  if (location.hostname !== 'pandaai.me' || !/^G-[A-Z0-9]+$/.test(id)) return;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function(){ window.dataLayer.push(arguments); };
+  window.gtag('js', new Date());
+  window.gtag('config', id);
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+  document.head.appendChild(s);
+})();
+</script>
+<style id="pandaai-portal-bar-css">
+.panda-portal-pill{position:fixed;right:18px;bottom:18px;z-index:9999;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(15,23,42,.92);color:#f8fafc;border:1px solid rgba(148,163,184,.28);box-shadow:0 10px 28px rgba(15,23,42,.22);backdrop-filter:blur(10px);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Inter",sans-serif;font-size:12px;font-weight:500;line-height:1}
+.panda-portal-pill a{color:#f8fafc !important;text-decoration:none !important;display:inline-flex;align-items:center;gap:5px;padding:3px 6px;border-radius:999px;transition:background .15s ease}
+.panda-portal-pill a:hover{background:rgba(255,255,255,.14)}
+.panda-portal-pill .sep{width:1px;height:12px;background:rgba(148,163,184,.35)}
+@media print{.panda-portal-pill{display:none !important}}
+</style>
+<!-- pandaai-teardown-seo:end -->
+
+</head>
+<body>
+<div class="progress-bar" id="progressBar" role="progressbar" aria-label="研报阅读进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+<div class="mobile-controls">
+<div class="mobile-bar"><strong class="mobile-name">沉浸式翻译 · 产品研报</strong><div class="side-search"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input class="report-search" type="search" aria-label="搜索研报，手机" placeholder="搜功能、规则、痛点…" autocomplete="off"/>
+    <button class="search-clear" type="button" aria-label="清除搜索" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><button class="icon-btn theme-toggle" type="button" aria-label="切换深浅色" aria-pressed="false">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg></button></div>
+<div class="search-status mobile-status" role="status"></div>
+<nav class="mobile-toc-strip" aria-label="章节目录，手机"><a href="#ch0"><span class="">00</span> 结论与六维评分</a><a href="#ch1"><span class="">01</span> 定位、商业与增长</a><a href="#ch2"><span class="">02</span> 产品全貌与旅程</a><a href="#ch3"><span class="">03</span> 七项反向 PRD</a><a href="#ch4"><span class="">04</span> 隐藏规则与异常</a><a href="#ch5"><span class="">05</span> AI 体验与质检</a><a href="#ch6"><span class="">06</span> 社区、借鉴与机会</a></nav>
+</div>
+<div class="shell">
+<aside class="sidebar">
+  <div class="side-brand"><div><div class="side-brand-title">沉浸式翻译</div><div class="side-brand-sub">产品深度拆解 · 2026-12-01</div></div><button class="icon-btn theme-toggle" type="button" aria-label="切换深浅色" aria-pressed="false">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg></button></div>
+  <div class="side-search"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input class="report-search" type="search" aria-label="搜索研报" placeholder="搜功能、规则、痛点…" autocomplete="off"/>
+    <button class="search-clear" type="button" aria-label="清除搜索" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="search-count search-status" role="status"></div>
+  <div>
+  <div class="toc-group-label">市场与增长 · 35%</div><nav class="toc" aria-label="市场与增长"><a href="#ch0"><span class="toc-num">00</span> 结论与六维评分</a><a href="#ch1"><span class="toc-num">01</span> 定位、商业与增长</a></nav>
+  <div class="toc-group-label" style="margin-top:14px">体验与落地 · 65%</div><nav class="toc" aria-label="体验与落地"><a href="#ch2"><span class="toc-num">02</span> 产品全貌与旅程</a><a href="#ch3"><span class="toc-num">03</span> 七项反向 PRD</a><a href="#ch4"><span class="toc-num">04</span> 隐藏规则与异常</a><a href="#ch5"><span class="toc-num">05</span> AI 体验与质检</a><a href="#ch6"><span class="toc-num">06</span> 社区、借鉴与机会</a></nav>
+  </div>
+  <div class="side-ratio"><strong>研报篇幅</strong><div class="ratio-bar" aria-hidden="true"><div class="ratio-a"></div><div class="ratio-b"></div></div>
+  65% 功能、交互、边界与借鉴<br>35% 市场、增长、商业与社区</div>
+</aside>
+<main class="main">
+  <header class="report-header">
+  <div class="meta-strip"><span>AI 产品经理研报</span><a href="https://github.com/immersive-translate/immersive-translate" target="_blank" rel="noopener noreferrer">GitHub 公开项目</a><span>2026-12-01</span></div>
+  <h1 class="report-title searchable">沉浸式翻译<br>在原网页读译文，也能看回原文</h1>
+  <p class="report-lead searchable">在网页原段旁读译文，再把同样的对照用到论文和字幕。</p>
+  <div class="stats-grid tabular"><div class="stat-card searchable"><div class="stat-label">GitHub Star</div><div class="stat-val">19,924</div><div class="stat-hint">GitHub 公开关注</div></div><div class="stat-card searchable"><div class="stat-label">GitHub Fork</div><div class="stat-val">1,175</div><div class="stat-hint">同一公开页面快照</div></div><div class="stat-card searchable"><div class="stat-label">Chrome 商店用户</div><div class="stat-val">300 万</div><div class="stat-hint">商店页面显示</div></div><div class="stat-card searchable"><div class="stat-label">Firefox 商店用户</div><div class="stat-val">111,313</div><div class="stat-hint">商店页面显示</div></div><div class="stat-card searchable"><div class="stat-label">跨端累计激活</div><div class="stat-val">3,000 万+</div><div class="stat-hint">官方 2026 年 9 月公告</div></div></div>
+  </header>
+  <section class="chapter" data-topic="market" id="ch0"><div class="ch-kicker">00 · 结论与六维评分</div><h2 class="ch-title searchable">原文留在现场，译文才有出处</h2><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 这个产品最可迁移的能力，是让用户一边读译文，一边核对原文。把这个关系保留到字幕、文档和图片上，才有跨格式扩展的理由。</div><div class="takeaway-list"><div class="takeaway-item searchable"><span class="takeaway-idx">1</span><p><strong>双语排版把核对变成视线移动。</strong> <span class="tag tag-fact">事实</span> 产品默认识别网页正文，译文贴在原段附近，可切回原文或仅译文。需要阅读进度、术语原写和引用核对的场景，能在原页做完。</p></div><div class="takeaway-item searchable"><span class="takeaway-idx">2</span><p><strong>入口分层覆盖不同的翻译意图。</strong> <span class="tag tag-fact">事实</span> 整页解决持续阅读，划词和悬停解决局部疑义，输入框解决跨语写作。输入框触发后改写的是待发送草稿，发送仍由所在网站处理。</p></div><div class="takeaway-item searchable"><span class="takeaway-idx">3</span><p><strong>公开仓库承接安装和反馈。</strong> <span class="tag tag-fact">事实</span> 主项目明确当前产品闭源。公开发行包与旧版 MPL 2.0 归档是不同发布对象，Firefox 现售条目标注保留所有权利。</p></div><div class="takeaway-item searchable"><span class="takeaway-idx">4</span><p><strong>会员价值来自任务的难度和频次。</strong> <span class="tag tag-infer">推断</span> 轻量网页阅读能从免费路径开始。论文、扫描件、术语一致性和长视频的重复需求抬高付费意愿，购买前仍要分别核对模型用量和媒体权益。</p></div><div class="takeaway-item searchable"><span class="takeaway-idx">5</span><p><strong>最大风险是把「已完成」当成「已交付」。</strong> <span class="tag tag-infer">推断</span> 字幕原轨仍可看、未译段落留在原位、模型切换范围清晰，这三件事比单次高分译文更能降低重做。2026 年 11 月的重复翻译和持续转圈修复给出了现实用例。</p></div></div><h3 class="sub-heading">六维评分 · 研报判断，满分 5</h3><div class="score-grid"><div class="score-card searchable"><div class="score-top"><span class="score-dim">定位与差异化</span><span class="score-num tabular">4.8 / 5</span></div><div class="score-track"><div class="score-fill" style="width:96%"></div></div><div class="score-reason">段落级对照让译文与证据位置始终在一起，读到陌生词无需离开当前页。</div></div><div class="score-card searchable"><div class="score-top"><span class="score-dim">交互打磨</span><span class="score-num tabular">4.6 / 5</span></div><div class="score-track"><div class="score-fill" style="width:92%"></div></div><div class="score-reason">正文、划词、悬停与输入的作用范围不同，可按阅读中断程度挑选。</div></div><div class="score-card searchable"><div class="score-top"><span class="score-dim">上手门槛</span><span class="score-num tabular">4.2 / 5</span></div><div class="score-track"><div class="score-fill" style="width:84%"></div></div><div class="score-reason">普通外文文章触发短，扩展权限、移动端和高级服务配置拉开体验差距。</div></div><div class="score-card searchable"><div class="score-top"><span class="score-dim">增长与社区</span><span class="score-num tabular">4.3 / 5</span></div><div class="score-track"><div class="score-fill" style="width:86%"></div></div><div class="score-reason">GitHub 承接关注与反馈，浏览器商店承担安装，两条入口同时成立。</div></div><div class="score-card searchable"><div class="score-top"><span class="score-dim">信任与治理</span><span class="score-num tabular">3.5 / 5</span></div><div class="score-track"><div class="score-fill" style="width:70%"></div></div><div class="score-reason">能查到不同功能如何处理内容。切服务或传文件时，用户还得重新判断哪份规则适用。</div></div><div class="score-card searchable"><div class="score-top"><span class="score-dim">产品迁移价值</span><span class="score-num tabular">4.7 / 5</span></div><div class="score-track"><div class="score-fill" style="width:94%"></div></div><div class="score-reason">原文对照、可回看、结果保留和分项计量可以直接写成独立验收用例。</div></div></div><p class="note searchable"><span class="tag tag-infer">推断</span> 4 分代表主要路径完整。5 分还要求跨端体验一致，且关键边界可以复核。</p></section><section class="chapter" data-topic="market" id="ch1"><div class="ch-kicker">01 · 定位、商业与增长</div><h2 class="ch-title searchable">双语呈现带来首次价值，格式覆盖放大使用频次</h2><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 优先服务需要在外文原页反复核对的读者。网页首译提供一次低成本体验，电子书、论文和字幕再把同一种对照方式带进新场景。单读译文的低频用户已经有浏览器原生入口。</div><div class="chart-card searchable">
+    <div class="chart-head"><div><h3 class="chart-title">Star 里程碑与历史缺口</h3><span class="chart-sub">上方为 2026 年 10–12 月累计快照 · 下方为产品事件导轨</span></div>
+    </div>
+    <div class="diagram-wrap" tabindex="0" role="region" aria-label="Star 里程碑与历史缺口"><svg class="report-diagram star-map" viewBox="0 0 720 348" role="img" aria-label="可核实 Star 趋势。2026 年 10 月 25 日 19490，11 月 30 日 19915，12 月 1 日 19924。独立事件导轨标记早期万星门槛和产品事件。">
+<defs><linearGradient id="star-area" x1="0" x2="0" y1="0" y2="1"><stop stop-color="var(--accent)" stop-opacity=".19"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".02"/></linearGradient></defs>
+<g class="edges" fill="none">
+  <path class="plot-axis" d="M80 52H684 M80 104H684 M80 156H684 M80 208H684 M80 52V208"/>
+  <path d="M220 184.6L600 74.1L612 71.8V208H220Z" fill="url(#star-area)"/>
+  <path d="M220 184.6L600 74.1L612 71.8" stroke="var(--accent)" stroke-width="2"/>
+  <path class="plot-axis" d="M220 208V216 M612 208V216 M600 74.1V128H572 M612 71.8V44H628"/>
+  <path class="plot-axis" d="M48 272H632 M48 264V272 M176 264V272 M304 264V272 M432 264V272 M632 264V272"/>
+  <path d="M48 272H176 M176 272H304 M304 272H432" stroke="var(--accent)" stroke-width="1" stroke-dasharray="4 6"/>
+</g>
+<g class="nodes plot-text">
+  <text x="12" y="56">20,000</text><text x="12" y="108">19,800</text><text x="12" y="160">19,600</text><text x="12" y="212">19,400</text>
+  <text x="220" y="235" text-anchor="middle">10-25</text><text x="612" y="235" text-anchor="middle">12-01</text>
+  <g><circle class="plot-dot" cx="220" cy="184.6" r="5"/><rect class="plot-label" x="184" y="146" width="72" height="24" rx="6"/><text class="plot-mono" x="220" y="163" text-anchor="middle">19,490</text></g>
+  <g><circle class="plot-dot" cx="600" cy="74.1" r="4"/><rect class="plot-label" x="442" y="116" width="124" height="24" rx="6"/><text class="plot-mono" x="504" y="133" text-anchor="middle">11-30 · 19,915</text></g>
+  <g><circle class="plot-dot focal" cx="612" cy="71.8" r="5"/><rect class="plot-label" x="632" y="32" width="72" height="24" rx="6"/><text class="plot-mono" x="668" y="49" text-anchor="middle" font-weight="700">19,924</text></g>
+  <g text-anchor="middle">
+    <text x="48" y="296">2022-12</text><text x="48" y="319">建仓</text>
+    <text x="176" y="296">2023-07</text><text x="176" y="319">突破万星</text>
+    <text x="304" y="296">2024-12</text><text x="304" y="319">Chrome 年度精选</text>
+    <text x="432" y="296">2025-09</text><text x="432" y="319">双语分享下线</text>
+    <text x="632" y="296">2026-11</text><text x="632" y="319">字幕优先级更新</text>
+  </g>
+</g></svg></div>
+    <p class="mobile-hint">图可在框内横向滑动</p>
+    <div class="caveat searchable">实线仅连接三次可核累计数。纵轴从 19,400 起，日期为各记录所用日期。早期虚线标出累计数据缺口，万星是公开门槛，其他事件沿独立导轨排布。</div></div><h3 class="sub-heading">仓库、市场版本与说明书有三种口径</h3><div class="table-wrap" tabindex="0" role="region" aria-label="仓库与市场版本口径"><table><thead><tr><th scope="col">观察面</th><th scope="col">本次公开证据</th><th scope="col">如何理解</th></tr></thead><tbody><tr class="searchable"><td><span class="tag tag-fact">事实</span> 指定仓库</td><td>2022-12-07 创建。GitHub 公开列出 560 条发布和 562 个版本标签。最近五个正式包在 28 天内发出，11 月连续几版集中修字幕、设置和术语。</td><td>适合查发布包、变更和问题反馈。</td></tr><tr class="searchable"><td><span class="tag tag-fact">事实</span> 公开安装包</td><td>v1.35.4 附件列 Chrome、Firefox、Safari 包、用户脚本和两份自动归档。仓库说明标明当前产品闭源，独立旧版已于 2023 年 1 月归档。</td><td>公开文件可用于获知发布范围、安装和反馈。MPL 2.0 适用于旧版归档仓。独立 PDF 项目 BabelDOC 用 AGPL 3.0，两份许可各适用对应项目。Firefox 商店将当前扩展标为保留所有权利。</td></tr><tr class="searchable"><td><span class="tag tag-fact">事实</span> 商店现售</td><td>Chrome 与 Firefox 各自显示 1.35.4，更新日均为 2026-11-20。Chrome 页面显示约 300 万用户、4.6 分，Firefox 为 111,313 用户、3.7 分。</td><td>Chrome 和 Firefox 各有分发与评价入口。官方另有跨端累计激活指标。</td></tr><tr class="searchable"><td><span class="tag tag-fact">事实</span> 官网版本日志</td><td>1.35.2 记录人工字幕优先与会员本地翻译。1.35.4 集中修术语导入、规则、划词和字幕。</td><td>日志适合追功能变化。查具体浏览器能用的版本时，看对应商店或安装包。</td></tr></tbody></table></div><p class="note searchable"><span class="tag tag-fact">事实 · 历史对照</span> 2026-10-22 本地旧稿已抓住逐段对照及公开发布仓的分工。本次延续该判断，并以 11 月公开证据补上合资格浏览器的本地翻译和 YouTube 人工字幕优先。旧稿提供了复查起点，现行产品判断按 11 月商店、日志和官网设置更新。</p><h3 class="sub-heading">四个可证转折与当时的产品命题</h3><div class="phase-grid"><div class="phase-card searchable"><div class="phase-meta">2022-12 至 2023-02 <span class="tag tag-fact">事实</span></div><h4>从阅读障碍切入</h4><p>仓库创建于 2022 年 12 月。作者在早期讨论中称早期目标是边读双语材料边练语言。归档旧版已经使用主要内容翻译与双语布局。</p><div class="phase-lesson"><span class="tag tag-infer">推断</span> 网页里的原译贴合度可以成为早期传播素材。</div></div><div class="phase-card searchable"><div class="phase-meta">2023-07 至 08 <span class="tag tag-fact">事实</span></div><h4>官方发布与早期开源印象分化</h4><p>同期讨论记录万星门槛，作者随后说明主仓的文档来源和新旧版关系，并记述修改了引导 Star 和官网 GitHub 相关表达。</p><div class="phase-lesson"><span class="tag tag-infer">推断</span> 公开发包带来发现入口，同时要求长期保持许可表述精确。</div></div><div class="phase-card searchable"><div class="phase-meta">2024-12 至 2025-09 <span class="tag tag-fact">事实</span></div><h4>高级质量权益与分享分流</h4><p>2024 年 12 月 Chrome 团队将其列入年度精选，官网 1.12.4 日志记录付费上下文翻译。公开双语页面分享于 2025-09-15 正式下线。</p><div class="phase-lesson"><span class="tag tag-infer">推断</span> 阅读改善、内容交付、公共分享三类收益应分别衡量，特别是对内容公开范围的理解。</div></div><div class="phase-card searchable"><div class="phase-meta">2026-09 至 11 <span class="tag tag-fact">事实</span></div><h4>从扩格式转向控质量</h4><p>1.33.3 给术语加站点范围和审阅入口。1.34.2 加简洁模式与局部能力按需启用。1.35.2 改 YouTube 字幕选择并为合资格会员开放本地翻译。</p><div class="phase-lesson"><span class="tag tag-infer">推断</span> 当入口变多，设置的可见性、记忆和选择范围也影响留存。</div></div></div><h3 class="sub-heading">增长驱动的相对强弱</h3><p class="note searchable"><span class="tag tag-infer">推断</span> 五格代表对用户发现、首译和复用的解释力度。易展示的逐段对照最强，多格式扩展让同一批用户有理由反复回来。</p><div class="driver-list"><div class="driver-row searchable"><div class="driver-top"><div class="driver-name">原页双语一眼看懂 <span class="tag tag-infer">推断</span></div><div class="dots" role="img" aria-label="5 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span></div></div><p class="driver-desc">原文下面出现对应译文，初次演示就能说明产品价值。创作者早期也用双语读文章和学语言解释产品起点。</p></div><div class="driver-row searchable"><div class="driver-top"><div class="driver-name">跨文件与字幕复用 <span class="tag tag-infer">推断</span></div><div class="dots" role="img" aria-label="4 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span></div></div><p class="driver-desc">用熟网页对照后，论文、视频和电子书沿用同一习惯。新增格式带来新的使用时刻。</p></div><div class="driver-row searchable"><div class="driver-top"><div class="driver-name">浏览器商店和免费起步 <span class="tag tag-infer">推断</span></div><div class="dots" role="img" aria-label="4 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span></div></div><p class="driver-desc">商店安装和免费首译缩短试用，Chrome 年度精选增加了被发现的入口。公开仓提供备用下载与查阅版本的渠道。</p></div><div class="driver-row searchable"><div class="driver-top"><div class="driver-name">从默认服务进阶到术语和自配 <span class="tag tag-infer">推断</span></div><div class="dots" role="img" aria-label="3 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span><span class="dot"></span></div></div><p class="driver-desc">用户可按语种、服务偏好和付费额度选择。团队有固定术语时，站点范围和审阅再增加复用理由。</p></div><div class="driver-row searchable"><div class="driver-top"><div class="driver-name">可持续提交适配问题 <span class="tag tag-infer">推断</span></div><div class="dots" role="img" aria-label="2 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div></div><p class="driver-desc">网页、字幕与漫画的置顶征集把需求按场景归类。版本日志能让关注者看到兼容改动。</p></div></div><h3 class="sub-heading">读懂同一份外文材料的四条路线</h3><div class="table-wrap" tabindex="0" role="region" aria-label="四条产品路线对比"><table><thead><tr><th scope="col">路线与代表</th><th scope="col">怎样开始</th><th scope="col">用户拿到什么</th><th scope="col">该选它的条件</th></tr></thead><tbody><tr class="searchable"><td><span class="tag tag-fact">事实</span> 原位双语 · 沉浸式翻译</td><td>在原网页打开扩展，选择正文或局部。</td><td>同一段落的原文与译文，随时切回原视图。</td><td><span class="tag tag-infer">推断</span> 适合需要频繁核对原词、引用和页面位置的读者，先满足网页访问权限。</td></tr><tr class="searchable"><td><span class="tag tag-fact">事实</span> 浏览器覆盖翻译 · Chrome、Firefox</td><td>用浏览器原生入口翻当前页或选中文字。</td><td>当前网页的目标语视图或选文译文。支持语对时 Firefox 可在设备上翻译。</td><td><span class="tag tag-infer">推断</span> 适合临时读懂网页，已有浏览器入口即可开始。</td></tr><tr class="searchable"><td><span class="tag tag-fact">事实</span> 独立文件翻译 · DeepL 文件翻译</td><td>登录，上传文件并选择目标语言。</td><td>保留版式的译件。可用格式、数量和大小随套餐，扫图质量影响 PDF 结果。</td><td><span class="tag tag-infer">推断</span> 适合交付一份文件，需要在下载后核对排版和扫描识别。</td></tr><tr class="searchable"><td><span class="tag tag-fact">事实</span> 通用 AI 辅助阅读 · ChatGPT</td><td>上传材料并说明要读懂或提取什么，可连续追问。</td><td>按问题给摘要、抽取和比较结果。</td><td><span class="tag tag-infer">推断</span> 适合带着问题读材料，逐段翻译和原文定位需要另提要求并复核。</td></tr></tbody></table></div><h3 class="sub-heading">收费发生在频次、质量和高成本格式上</h3><div class="grid-2 section-grid"><div class="card card-accent searchable"><h4>免费、Pro 与 Max <span class="tag tag-fact">事实</span></h4><p>免费服务有单日合理使用上限，注册用户获更高上限。公开价格页未给可通用的精确日请求数。会员协议列示 Pro ¥69/月或 ¥588/年，含每月 2,000 万高级模型词元。Max ¥199/月或 ¥1,599/年，列每月 5,000 万高级及 200 万顶级模型词元。购买前按地区及结账页的实付价核对。</p><p>年付的模型权益按月刷新且余额无结转。PDF、图片、视频相关权益还需看各功能的计量单位和套餐可用性。自配服务的费用及上限按相应服务约定。</p></div><div class="card  searchable"><h4>商业逻辑与分销 <span class="tag tag-infer">推断</span></h4><p>网页的免费入口先降低试错，专业文档和反复使用将付费意向拉向稳定可用的高级能力。高成本媒体功能要在使用前说清消耗的是页、时长还是模型额度，否则一个到顶提示会被误解为所有功能同时失效。</p><p>联盟计划列出首次购买、365 天归因窗口和实付额 20% 的佣金边界。该入口证明存在订阅分销设计，首购才参与这项佣金，有助于理解运营把激励放在哪个节点。</p></div></div><div class="grid-2 section-grid"><div class="card card-pos searchable"><h4>高频阅读者优先 <span class="tag tag-infer">推断</span></h4><p>常读外文资讯、规格或研究资料，且要引用回原文的人，有机会在一次页面操作里看到全部价值。初次只展示正文翻译，等到有术语或文件交付需求再介绍高阶能力。用「一周内再次使用对照」及「换第二种资料仍会操作」判断这批用户是否值得留存投入。</p></div><div class="card card-accent searchable"><h4>订阅选择看任务负担 <span class="tag tag-infer">推断</span></h4><p>临时打开一页外文可先用浏览器；整理一套需保版交付的资料，应先用代表页试文件翻译，再算月度任务量。团队频繁处理非公开材料时，选择顺序还要看允许发送给谁、是否必须留存和由谁维护术语。每个部门可用同一份打样资料比较流程。</p></div></div></section><section class="chapter" data-topic="product" id="ch2"><div class="ch-kicker">02 · 产品全貌与旅程</div><h2 class="ch-title searchable">从一段网页译文到下一次独立选择</h2><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 首次价值定义为用户能在原网页看到一组对应的原文与译文并继续阅读。普通文章的最短可观察路径是安装并允许访问网页、打开文章、主动触发翻译，观察第一段译文。首译计时从主动触发到第一段可核对译文，权限配置用时单独记录。</div><div class="chart-card searchable">
+    <div class="chart-head"><div><h3 class="chart-title">产品服务蓝图</h3><span class="chart-sub">以正常网页阅读为例</span></div>
+    </div>
+    <div class="diagram-wrap" tabindex="0" role="region" aria-label="产品服务蓝图"><svg class="report-diagram bp-map" viewBox="0 0 680 348" role="img" aria-label="产品服务蓝图。上层触发翻译、继续阅读、切换视图。下层识别范围、翻译与回填。"><defs><marker id="bp-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1L9 5L1 9Z" fill="var(--ink-3)"/></marker></defs><rect x="8" y="8" width="664" height="124" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+<rect x="8" y="236" width="664" height="104" rx="8" fill="var(--surface-subtle)" stroke="var(--border-strong)" stroke-dasharray="4 4"/>
+<text class="plot-text" x="24" y="32">前台 · 读者的动作与反馈</text>
+<text class="plot-text" x="232" y="256">后台 · 确定范围并返回结果</text>
+<line class="plot-axis" x1="8" y1="184" x2="672" y2="184" stroke-dasharray="4 4"/>
+<rect class="plot-label" x="224" y="172" width="172" height="24" rx="6"/>
+<text class="plot-text" x="310" y="189" text-anchor="middle">可见性分界线</text><g class="edges"><g class="svg-edge " data-steps=""><path d="M104 116L104 268" marker-end="url(#bp-arrow)"/><g class="svg-label"><rect x="116" y="132" width="72" height="20" rx="6"/><text x="152" y="146">翻译请求</text></g></g><g class="svg-edge " data-steps=""><path d="M180 296L232 296" marker-end="url(#bp-arrow)"/><g class="svg-label"><rect x="184" y="266" width="44" height="20" rx="6"/><text x="206" y="280">原段</text></g></g><g class="svg-edge " data-steps=""><path d="M416 296L496 296" marker-end="url(#bp-arrow)"/><g class="svg-label"><rect x="426" y="266" width="60" height="20" rx="6"/><text x="456" y="280">目标译文</text></g></g><g class="svg-edge focal" data-steps=""><path d="M552 268L552 224Q552 216 544 216L408 216Q400 216 400 208L400 116" marker-end="url(#bp-arrow)"/><g class="svg-label"><rect x="432" y="184" width="92" height="20" rx="6"/><text x="478" y="198">按段回填</text></g></g><g class="svg-edge " data-steps=""><path d="M428 88L500 88" marker-end="url(#bp-arrow)"/><g class="svg-label"><rect x="434" y="56" width="60" height="20" rx="6"/><text x="464" y="70">切换视图</text></g></g></g><g class="nodes"><g class="svg-node " data-steps=""><rect class="node-box" x="24" y="56" width="156" height="60" rx="8"/><text class="node-title" x="36" y="81">打开原页</text><text class="node-detail" x="36" y="101">从面板或浮球触发</text></g><g class="svg-node focal" data-steps=""><rect class="node-box" x="244" y="56" width="184" height="60" rx="8"/><text class="node-title" x="256" y="81">读到逐段对照</text><text class="node-detail" x="256" y="101">在原文旁继续读</text></g><g class="svg-node " data-steps=""><rect class="node-box" x="500" y="56" width="156" height="60" rx="8"/><text class="node-title" x="512" y="81">切换展示</text><text class="node-detail" x="512" y="101">双语、原文或仅译文</text></g><g class="svg-node " data-steps=""><rect class="node-box" x="24" y="268" width="156" height="60" rx="8"/><text class="node-title" x="36" y="293">识别可译范围</text><text class="node-detail" x="36" y="313">正文优先，可选整页</text></g><g class="svg-node focal" data-steps=""><rect class="node-box" x="232" y="268" width="184" height="60" rx="8"/><text class="node-title" x="244" y="293">所选服务翻译</text><text class="node-detail" x="244" y="313">核对语言与额度</text></g><g class="svg-node " data-steps=""><rect class="node-box" x="496" y="268" width="160" height="60" rx="8"/><text class="node-title" x="508" y="293">译文归位</text><text class="node-detail" x="508" y="313">文字回到对应段落</text></g></g></svg></div>
+    <p class="mobile-hint">图可在框内横向滑动</p>
+    <div class="caveat searchable">依据安装说明和网页翻译规则整理。读取被浏览器允许的内容，采用选定服务翻译，并把译文放回对应段落。具体内容去向由后文第 05 章继续核对。</div></div><div class="journey-list"><div class="journey-step searchable"><div class="journey-stage"><strong>进入｜找到能装的渠道</strong></div><div class="journey-body"><p><span class="tag tag-fact">事实</span> 桌面商店安装后，在正文页通过扩展图标、浮球、右键或设置中的快捷键触发。iOS Safari 需另行启用扩展并允许网站访问。相同设备里的另一浏览器要有自己的安装路径。</p><div class="journey-note"><span class="tag tag-infer">推断</span> 最大流失假设是用户装好后第一次就拿打不开的页面试，失败发生在看到任何成品之前。可对首日失败按「入口未出现、页面未获权限、服务已被选却未出译文」分别计数。</div></div></div><div class="journey-step searchable"><div class="journey-stage"><strong>首译｜在原位继续读</strong></div><div class="journey-body"><p><span class="tag tag-fact">事实</span> 选择一个有明显标题与长正文的外文网页，在面板确认目标语言并打开双语。产品先识别主要内容，也可切换整页范围。原段紧邻译段，译文样式可调。</p><div class="journey-note"><span class="tag tag-infer">推断</span> 验证首译时先固定一个标准样页，包括短标题、超链接和中段术语。记录触发时间、首个段落的原译对应、能否切回原文，再切换复杂站点单独测。</div></div></div><div class="journey-step searchable"><div class="journey-stage"><strong>精读｜只翻不懂的一段</strong></div><div class="journey-body"><p><span class="tag tag-fact">事实</span> 划词翻译选中内容，悬停是段落级入口并可调整触发方式。1.34.2 的简洁模式按需启用局部能力，回到完整模式可以保留先前偏好。</p><div class="journey-note"><span class="tag tag-infer">推断</span> 这一步的成败是有没有准确控制范围。用户读懂大部分原文时，局部翻译应比看完整双语页少打断一次视线。</div></div></div><div class="journey-step searchable"><div class="journey-stage"><strong>复用｜从读网页转到写、看和交付</strong></div><div class="journey-body"><p><span class="tag tag-fact">事实</span> 输入框翻译改写可编辑草稿。视频可在适配播放器里看双语字幕，文档与字幕文件可走单独工具；电子书面向阅读和制作可下载产物。</p><div class="journey-note"><span class="tag tag-infer">推断</span> 第一次跨格式时，仍需说明新的产物是什么。在线字幕重在随着播放对照，字幕文件重在导出时间轴，文档重在版式能否交付。</div></div></div><div class="journey-step searchable"><div class="journey-stage"><strong>重度｜按任务选服务和权益</strong></div><div class="journey-body"><p><span class="tag tag-fact">事实</span> 面板可更换翻译服务。部分服务要填自己的密钥，会员模型有月度额度。出错时可看当前服务和错误提示，按原因换服务、核对设置或等额度恢复。</p><div class="journey-note"><span class="tag tag-infer">推断</span> 首次开始前展示默认服务，付费触发前提示计量单位和内容去向。复用后应追踪「第二种格式成功完成」和「首次遇到上限后恢复」两个指标。</div></div></div></div></section><section class="chapter" data-topic="product" id="ch3"><div class="ch-kicker">03 · 七项反向 PRD</div><h2 class="ch-title searchable">按任务还原七条产品规格</h2><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 网页、文件和字幕各有自己的完成标准。先选范围与服务，再用原段、页码或时间轴检查成品。</div><div class="chart-card">
+    <div class="chart-head"><div><h3 class="chart-title">从原内容到可复核的译文</h3><span class="chart-sub">点击任一步，查看该步涉及的节点与连线</span></div>
+    <button id="resetStepDiagram" class="pill-tab" type="button">显示全图</button></div>
+    <div class="step-diagram-split"><div class="step-nav searchable" id="stepNav" aria-label="翻译步骤"><button type="button" class="step-btn" data-step="1" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">01</span>选定内容</span><span class="step-btn-desc">打开原页或专用入口。</span></button><button type="button" class="step-btn" data-step="2" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">02</span>划定范围</span><span class="step-btn-desc">先翻正文、整页或选区。</span></button><button type="button" class="step-btn" data-step="3" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">03</span>交给服务</span><span class="step-btn-desc">检查目标语与所选服务。</span></button><button type="button" class="step-btn" data-step="4" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">04</span>复核译文</span><span class="step-btn-desc">按原文段落、时间和页码核对。</span></button><button type="button" class="step-btn" data-step="5" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">05</span>处理异常</span><span class="step-btn-desc">保留原文，按原因恢复。</span></button></div><div class="step-canvas" id="stepCanvas" tabindex="0" role="region" aria-label="交互图绘图区"><svg class="report-diagram steps-map" viewBox="0 0 488 276" role="img" aria-label="翻译步骤图。定范围选服务，再生成对照或检查错误原因。"><defs><marker id="steps-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1L9 5L1 9Z" fill="var(--ink-3)"/></marker></defs><rect x="4" y="8" width="480" height="112" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+<rect x="4" y="156" width="480" height="112" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" stroke-dasharray="4 4"/>
+<text class="plot-text" x="16" y="29">读者决定 · 内容与范围</text>
+<text class="plot-text" x="136" y="177">结果可见 · 译文或恢复动作</text><g class="edges"><g class="svg-edge " data-steps="1"><path d="M128 76L180 76" marker-end="url(#steps-arrow)"/><g class="svg-label"><rect x="132" y="44" width="44" height="20" rx="6"/><text x="154" y="58">选区</text></g></g><g class="svg-edge " data-steps="2"><path d="M304 76L356 76" marker-end="url(#steps-arrow)"/><g class="svg-label"><rect x="308" y="44" width="44" height="20" rx="6"/><text x="330" y="58">待译</text></g></g><g class="svg-edge " data-steps="3"><path d="M424 104L424 196" marker-end="url(#steps-arrow)"/><g class="svg-label"><rect x="436" y="128" width="40" height="20" rx="6"/><text x="456" y="142">送译</text></g></g><g class="svg-edge focal" data-steps="4"><path d="M356 228L304 228" marker-end="url(#steps-arrow)"/><g class="svg-label"><rect x="308" y="196" width="44" height="20" rx="6"/><text x="330" y="210">译文</text></g></g><g class="svg-edge warn" data-steps="5"><path d="M376 196L376 144Q376 136 368 136L112 136Q104 136 104 144L104 196" marker-end="url(#steps-arrow)"/><g class="svg-label"><rect x="148" y="104" width="100" height="20" rx="6"/><text x="198" y="118">暂未返回译文</text></g></g></g><g class="nodes"><g class="svg-node " data-steps="1"><rect class="node-box" x="12" y="44" width="116" height="60" rx="8"/><text class="node-title" x="24" y="69">打开原内容</text><text class="node-detail" x="24" y="89">网页、视频或文件</text></g><g class="svg-node " data-steps="1,2"><rect class="node-box" x="180" y="44" width="124" height="60" rx="8"/><text class="node-title" x="192" y="69">决定范围</text><text class="node-detail" x="192" y="89">正文、整页或选区</text></g><g class="svg-node " data-steps="2,3"><rect class="node-box" x="356" y="44" width="120" height="60" rx="8"/><text class="node-title" x="368" y="69">核对服务</text><text class="node-detail" x="368" y="89">语言及权益</text></g><g class="svg-node " data-steps="3,4,5"><rect class="node-box" x="356" y="196" width="120" height="60" rx="8"/><text class="node-title" x="368" y="221">等待译文</text><text class="node-detail" x="368" y="241">试读或整份翻译</text></g><g class="svg-node focal" data-steps="4"><rect class="node-box" x="180" y="196" width="124" height="60" rx="8"/><text class="node-title" x="192" y="221">原位复核</text><text class="node-detail" x="192" y="241">原译一一对应</text></g><g class="svg-node risk" data-steps="5"><rect class="node-box" x="12" y="196" width="116" height="60" rx="8"/><text class="node-title" x="24" y="221">按原因恢复</text><text class="node-detail" x="24" y="241">保持原文可读</text></g></g></svg></div></div>
+    <p class="mobile-hint">图可在框内横向滑动</p>
+    <div class="caveat searchable">选择任一步可沿路径阅读，再点当前步骤或「显示全图」可恢复。图为本报告按公开功能整理的用户视图，其中异常入口按可能原因概括。</div></div><div class="pill-tabs" id="specFilter" role="group" aria-label="筛选产品规格"><button class="pill-tab active" data-cat="all" type="button" aria-pressed="true">全部 7 项</button><button class="pill-tab" data-cat="read" type="button" aria-pressed="false">网页与局部</button><button class="pill-tab" data-cat="service" type="button" aria-pressed="false">服务与权益</button><button class="pill-tab" data-cat="format" type="button" aria-pressed="false">字幕与文档</button></div><div class="spec-stack" id="specStack"><article class="spec-card open searchable" data-cat="read">
+    <button class="spec-trigger" type="button" aria-expanded="true" aria-controls="spec-1">
+    <span class="spec-head-left"><span class="spec-title">01 · 原页逐段对照与恢复</span><span class="spec-sub">读外文长文，同时保留引用位置。</span></span>
+    <svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div class="spec-body" id="spec-1"><div class="spec-grid"><div class="spec-box"><h5>触发与动作</h5><p><span class="tag tag-fact">事实</span> 在中英文等语言不同的可访问网页，从扩展图标、浮球、右键或快捷键翻译。默认识别主要内容，漏到目录、导航或评论时可试整页范围。</p></div><div class="spec-box"><h5>反馈与恢复</h5><p><span class="tag tag-fact">事实</span> 译文随原段呈现。从扩展面板切双语、仅译文或回到原文，译文样式可在设置中修改。1.35.3 日志记录修复部分重复正文和完成后仍转圈的情况。</p></div><div class="spec-box"><h5>关键边界</h5><p><span class="tag tag-fact">事实</span> 浏览器默认页、其他扩展页及 Chrome 商店页有访问限制。导航、评论与正文的识别差异应按实际站点检查，整页也受浏览器可访问范围限制。</p></div><div class="spec-box"><h5>验收样例 · 本报告建议</h5><p><span class="tag tag-infer">推断</span> 打开含 3 段正文、导航和评论的测试文章。正文模式出现 3 组准确配对，每段只出现一次译文，链接可点。切到原文保留阅读锚点，整页请求有明显范围标识。</p></div></div></div></article><article class="spec-card searchable" data-cat="read">
+    <button class="spec-trigger" type="button" aria-expanded="false" aria-controls="spec-2">
+    <span class="spec-head-left"><span class="spec-title">02 · 划词与悬停分担局部阅读</span><span class="spec-sub">需要解释一个词或一段时，控制翻译范围。</span></span>
+    <svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div class="spec-body" id="spec-2"><div class="spec-grid"><div class="spec-box"><h5>触发与动作</h5><p><span class="tag tag-fact">事实</span> 划词选择短语后调用局部翻译。悬停需先启用，再按设置中配置的快捷键指向该段。已启用时可按场景复用，不需先翻整页。</p></div><div class="spec-box"><h5>反馈与恢复</h5><p><span class="tag tag-fact">事实</span> 划词展示选中范围译文，悬停可展示段落的对应翻译。1.33.1 日志记录划词支持切换双语或仅译文，并可记忆显示偏好。</p></div><div class="spec-box"><h5>关键边界</h5><p><span class="tag tag-fact">事实</span> 两份官网说明给出的悬停示例按键不同，实际组合以当前扩展设置为准；触屏设备可先检查划词或该端可用入口。简洁模式支持按需启用。</p></div><div class="spec-box"><h5>验收样例 · 本报告建议</h5><p><span class="tag tag-infer">推断</span> 在三段文章中依次选中一句和悬停另一段。第一个结果仅对应选中句，第二个对应整段，第三段未触发。关闭悬停后同样手势无需生成新译文。</p></div></div></div></article><article class="spec-card searchable" data-cat="read">
+    <button class="spec-trigger" type="button" aria-expanded="false" aria-controls="spec-3">
+    <span class="spec-head-left"><span class="spec-title">03 · 输入框增强保留发送确认</span><span class="spec-sub">把母语草稿转换到指定目标语。</span></span>
+    <svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div class="spec-body" id="spec-3"><div class="spec-grid"><div class="spec-box"><h5>触发与动作</h5><p><span class="tag tag-fact">事实</span> 写好草稿后快速按三次空格，或在适用场景选中文本后使用右键翻译。可用方向前缀指明目标语，例如 /ja 译成日语。双斜杠形式可限定待译后缀。</p></div><div class="spec-box"><h5>反馈与恢复</h5><p><span class="tag tag-fact">事实</span> 译文返回编辑区后，用户可继续修改草稿。官方文档还列出特定移动端手势设置。1.34.2 记录修复 Messenger 多行换行丢失。</p></div><div class="spec-box"><h5>关键边界</h5><p><span class="tag tag-infer">推断</span> 编辑器、设备和按键冲突要分开判断。在特殊输入框的可用性需按站点核对。翻译和发送各有明确动作，出错时应可继续使用输入区。</p></div><div class="spec-box"><h5>验收样例 · 本报告建议</h5><p><span class="tag tag-infer">推断</span> 输入带两次换行的工单草稿，只选择第二段译成日文。第一段、换行和发送状态都能核对；让服务不可用后校验输入可恢复，且网页未提交表单。</p></div></div></div></article><article class="spec-card searchable" data-cat="service">
+    <button class="spec-trigger" type="button" aria-expanded="false" aria-controls="spec-4">
+    <span class="spec-head-left"><span class="spec-title">04 · 选服务并识别用量归属</span><span class="spec-sub">让用户清楚现在用谁、为什么失败。</span></span>
+    <svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div class="spec-body" id="spec-4"><div class="spec-grid"><div class="spec-box"><h5>触发与动作</h5><p><span class="tag tag-fact">事实</span> 在扩展面板或浮球入口选择服务。部分服务要申请自己的密钥，也可选官方服务。语言和高阶功能的支持范围随服务而变。</p></div><div class="spec-box"><h5>反馈与恢复</h5><p><span class="tag tag-fact">事实</span> 查阅常见问题时，429 频率限制、网络不可达和会员月度额度耗尽对应不同操作。高阶模型配额按月查看，年付余额不累积。</p></div><div class="spec-box"><h5>关键边界</h5><p><span class="tag tag-fact">事实</span> 免费日限制按是否注册和合理使用规则而异。会员模型词元、用户自配服务限额、文档页及视频分钟等权益需分别核对。免费 AI 聚合模式暂缺自定义提示词和术语库。</p></div><div class="spec-box"><h5>验收样例 · 本报告建议</h5><p><span class="tag tag-infer">推断</span> 分别用「短时频率到顶」「自配余额不足」「会员高级词元用完」三个测试情境。每条反馈标当前服务、原因和下一步，换服务前明确用量归属和内容去向。</p></div></div></div></article><article class="spec-card searchable" data-cat="format">
+    <button class="spec-trigger" type="button" aria-expanded="false" aria-controls="spec-5">
+    <span class="spec-head-left"><span class="spec-title">05 · 先用原有视频字幕，再处理无字幕</span><span class="spec-sub">双语字幕要还在正确时间出现。</span></span>
+    <svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div class="spec-body" id="spec-5"><div class="spec-grid"><div class="spec-box"><h5>触发与动作</h5><p><span class="tag tag-fact">事实</span> 打开适配站点，开启双语字幕。会议入口先开启平台已有字幕。1.35.2 记录 YouTube 优先人工字幕轨，并改进轨道选择和限流处理。</p></div><div class="spec-box"><h5>反馈与恢复</h5><p><span class="tag tag-fact">事实</span> 已有轨道可用时返回播放器内对照。无可用原轨时，检查该站点和套餐是否开放无字幕视频能力。字幕文件入口独立提供译文或双语文件下载。</p></div><div class="spec-box"><h5>关键边界</h5><p><span class="tag tag-fact">事实</span> 播放器支持、字幕来源和目标语受平台状况影响。线上无字幕生成、字幕文件翻译与原轨二次翻译应分别查看使用条件。</p></div><div class="spec-box"><h5>验收样例 · 本报告建议</h5><p><span class="tag tag-infer">推断</span> 用一条同时有人工字幕和自动轨的视频，跳到下一章再切换目标语。核对三处时间点，原语轨仍可读。原轨获取失败时区分失败和完成，SRT/ASS 文件另验时间轴顺序。</p></div></div></div></article><article class="spec-card searchable" data-cat="format">
+    <button class="spec-trigger" type="button" aria-expanded="false" aria-controls="spec-6">
+    <span class="spec-head-left"><span class="spec-title">06 · PDF 按可选文本和保版需求分流</span><span class="spec-sub">先确认能读出来，再决定是否做交付。</span></span>
+    <svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div class="spec-body" id="spec-6"><div class="spec-grid"><div class="spec-box"><h5>触发与动作</h5><p><span class="tag tag-fact">事实</span> 选择一份可复制文字的普通 PDF，适合基础入口。扫图、公式和复杂多栏可评估 PDF Pro；原版式是交付条件时看 BabelDOC 支持。遇到本地文件无法访问，可按说明选文件导入。</p></div><div class="spec-box"><h5>反馈与恢复</h5><p><span class="tag tag-fact">事实</span> 基础工具支持对照阅读与下载，进阶工具的解析与版面保留能力不同。官方政策说明会员 PDF 解析可发送给 Mathpix，BabelDOC 有临时保留条款。</p></div><div class="spec-box"><h5>关键边界</h5><p><span class="tag tag-fact">事实</span> 基础路径无法将纯扫描图片当作可复制文本；复杂版面可能仍有断句、错序或裁切。套餐权益、上传内容去向和导出样式应分别确认。</p></div><div class="spec-box"><h5>验收样例 · 本报告建议</h5><p><span class="tag tag-infer">推断</span> 用一页可复制文本、一页双栏公式、一份扫描 PDF 测试。确认基础与进阶入口提示明确。抽查 3 个公式、表格列和段落阅读顺序；导出后仍能找到对应原页。</p></div></div></div></article><article class="spec-card searchable" data-cat="format">
+    <button class="spec-trigger" type="button" aria-expanded="false" aria-controls="spec-7">
+    <span class="spec-head-left"><span class="spec-title">07 · 电子书与普通文档按交付验收</span><span class="spec-sub">读双语书时仍要能找回所在章节。</span></span>
+    <svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div class="spec-body" id="spec-7"><div class="spec-grid"><div class="spec-box"><h5>触发与动作</h5><p><span class="tag tag-fact">事实</span> 从电子书或文档工具选择文件，确认语言、服务及对照方式。电子书说明涵盖 EPUB、Mobi 阅读，双语制作明确给出 EPUB 路径；文档类型以上传页为准。</p></div><div class="spec-box"><h5>反馈与恢复</h5><p><span class="tag tag-fact">事实</span> 生成后在原文与译文之间对照，按入口下载双语或译文文件。使用会员 AI 模型翻普通文档时，按帮助页的模型词元规则计算。</p></div><div class="spec-box"><h5>关键边界</h5><p><span class="tag tag-infer">推断</span> 阅读顺序、章节跳转、表格和插图在导出时要独立校验。可阅读的格式和可导出的格式分开告知，避免买会员后才发现产物目标不同。</p></div><div class="spec-box"><h5>验收样例 · 本报告建议</h5><p><span class="tag tag-infer">推断</span> 用有两章、内链、图片及短脚注的 EPUB，下载后在两个阅读器打开并从目录跳到第二章。标题、原译段、脚注引用顺序完整；无可用输出时清楚保留输入和下一步。</p></div></div></div></article></div></section><section class="chapter" data-topic="product" id="ch4"><div class="ch-kicker">04 · 隐藏规则与异常</div><h2 class="ch-title searchable">翻译未开始、没译全、用不了，要给三种答案</h2><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 原文需要在失败后继续发挥作用。产品可用的回退取决于读者想恢复网站访问、继续看原始内容，还是使用另一个翻译服务。异常区分可以直接进入设计与验收。</div><h3 class="sub-heading">八条可以复制到异常验收表的边界</h3><div class="table-wrap" tabindex="0" role="region" aria-label="八条异常验收"><table><thead><tr><th scope="col">场景</th><th scope="col">公开材料里的行为或反馈</th><th scope="col">恢复与验收建议</th></tr></thead><tbody><tr class="searchable"><td>扩展无权限</td><td>浏览器默认页、扩展内部页和 Chrome 商店页属于限制场景。</td><td><span class="tag tag-infer">推断</span> 无译文时指明访问限制。遇系统限制时可引导打开正常网页试译，普通站点才提示核对授权。</td></tr><tr class="searchable"><td>漏翻延迟内容或出现重复段落</td><td>默认识别正文，可试整页。1.35.3 修复过特定网页重复段落。</td><td><span class="tag tag-infer">推断</span> 展开三条动态回复，只对新增或未出译文的段落做补译。先前成功段落各保留一份结果。</td></tr><tr class="searchable"><td>服务太忙或网络断开</td><td>常见问题把 429 与网络连接问题列为不同路径。</td><td><span class="tag tag-infer">推断</span> 保留当前原文和服务名，提示可等待或选择另一服务。测试恢复正常后可重新翻失败段落，成功段落不会重复。</td></tr><tr class="searchable"><td>月额度或自配余额用完</td><td>官方会员按月刷新，自配服务使用其自身账户。</td><td><span class="tag tag-infer">推断</span> 用量提示明确当前额度归属和计量单位，提供可执行的替代项。页面显示更新日时应取当前账户实际日期。</td></tr><tr class="searchable"><td>原字幕获取失败或翻译未返</td><td>1.35.2 改 YouTube 轨道选择与限流。#4146 用户反馈显示成功却没得到译文。</td><td><span class="tag tag-infer">推断</span> 以第一条对应目标语字幕出现为成功判据。原字幕缺失与译文未返给两条说明，拖动播放后重新验时间对齐。</td></tr><tr class="searchable"><td>本地 PDF 白屏或纯扫描</td><td>本地访问受浏览器设置影响，可改走手动选文件。纯扫描缺可提取文本时需评估进阶路径。</td><td><span class="tag tag-infer">推断</span> 在手动选文件前说明经谁处理。解析无文本提示扫图或受保护可能性，用户仍可回到文件。</td></tr><tr class="searchable"><td>电子书双语内容导出后重叠</td><td>#4129 用户报告 Apple Books 的双语内容跨页重叠。</td><td><span class="tag tag-infer">推断</span> 导出后分别在 Apple Books 和另一个阅读器走目录跳转、跨页换章及字号变化，记录受影响阅读器与可选产物。</td></tr><tr class="searchable"><td>站点例外意外生效或失效</td><td>#4148 报告 Android Edge 网站例外设置存在问题。</td><td><span class="tag tag-infer">推断</span> 面板在当前站点显示设置来源。切换站点和目标语言时，分别验证例外状态、临时动作及全局偏好。</td></tr></tbody></table></div><div class="grid-2 section-grid"><div class="card  searchable"><h4>把可恢复性写在偏好旁 <span class="tag tag-infer">推断</span></h4><p>正文与整页、悬停与划词、站点规则与全局规则均有作用范围。设置一旦对当前页产生结果，最好在面板让用户看到范围和回退入口，省去重新安装来排查。</p></div><div class="card  searchable"><h4>让成品检查从翻译状态中独立 <span class="tag tag-infer">推断</span></h4><p>显示完成只能说明产品判断这一过程结束。视频要实际看到对应时间点，文档要能在下载后打开并定位段落。把这两类检查放回原位可以减少误验收。</p></div><div class="card  searchable"><h4>切简洁模式也能找回偏好 <span class="tag tag-fact">事实</span></h4><p>1.34.2 允许在简洁模式按需启用局部功能，恢复完整模式后保留原偏好。精读者可以临时收起入口，下次遇到术语时继续用习惯的操作。</p></div><div class="card  searchable"><h4>发给别人之前先保留草稿 <span class="tag tag-infer">推断</span></h4><p>输入框翻译适合做发送前的草稿动作。在原消息已有换行和地址时，验收是否保留这些细节。将语言、译文修改和最终发送交回同一个编辑区。</p></div></div></section><section class="chapter" data-topic="product" id="ch5"><div class="ch-kicker">05 · AI 体验与质检</div><h2 class="ch-title searchable">把忠实度、内容去向和可复核性放回产品</h2><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 译文好坏和任务是否完成应分开判。对照排版让用户有机会发现错误，术语设置让团队能主动修正反复出现的译法，数据去向及用量提示则要在提交前可读。</div><div class="chart-card searchable">
+    <div class="chart-head"><div><h3 class="chart-title">字幕质检 · 译文对上原轨才算完成</h3><span class="chart-sub">正常播放与异常恢复分层</span></div>
+    </div>
+    <div class="diagram-wrap" tabindex="0" role="region" aria-label="字幕质检 · 译文对上原轨才算完成"><svg class="report-diagram states-map" viewBox="0 0 680 356" role="img" aria-label="字幕质检。完成条件是返回匹配译文。遇字幕缺失或服务受限，按原因恢复。"><defs><marker id="states-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1L9 5L1 9Z" fill="var(--ink-3)"/></marker></defs><rect x="4" y="8" width="672" height="112" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+<rect x="4" y="236" width="672" height="112" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" stroke-dasharray="4 4"/>
+<text class="plot-text" x="16" y="29">正常播放 · 用户看见什么</text>
+<text class="plot-text" x="16" y="257">异常处理 · 先知道卡在哪</text><g class="edges"><g class="svg-edge " data-steps=""><path d="M176 76L252 76" marker-end="url(#states-arrow)"/><g class="svg-label"><rect x="182" y="44" width="64" height="20" rx="6"/><text x="214" y="58">目标语</text></g></g><g class="svg-edge focal" data-steps=""><path d="M436 76L512 76" marker-end="url(#states-arrow)"/><g class="svg-label"><rect x="442" y="44" width="64" height="20" rx="6"/><text x="474" y="58">原译字幕</text></g></g><g class="svg-edge warn" data-steps=""><path d="M320 104L320 272" marker-end="url(#states-arrow)"/><g class="svg-label"><rect x="212" y="148" width="96" height="20" rx="6"/><text x="260" y="162">找不到原轨</text></g></g><g class="svg-edge warn" data-steps=""><path d="M384 104L384 200Q384 208 392 208L576 208Q584 208 584 216L584 272" marker-end="url(#states-arrow)"/><g class="svg-label"><rect x="452" y="176" width="92" height="20" rx="6"/><text x="498" y="190">翻译受阻</text></g></g><g class="svg-edge " data-steps=""><path d="M252 304L176 304" marker-end="url(#states-arrow)"/><g class="svg-label"><rect x="182" y="272" width="64" height="20" rx="6"/><text x="214" y="286">查平台</text></g></g><g class="svg-edge " data-steps=""><path d="M512 304L436 304" marker-end="url(#states-arrow)"/><g class="svg-label"><rect x="442" y="272" width="64" height="20" rx="6"/><text x="474" y="286">保留原轨</text></g></g></g><g class="nodes"><g class="svg-node " data-steps=""><rect class="node-box" x="16" y="44" width="160" height="60" rx="8"/><text class="node-title" x="28" y="69">已选择目标语</text><text class="node-detail" x="28" y="89">开启双语字幕</text></g><g class="svg-node " data-steps=""><rect class="node-box" x="252" y="44" width="184" height="60" rx="8"/><text class="node-title" x="264" y="69">读取字幕轨</text><text class="node-detail" x="264" y="89">YouTube 人工轨优先</text></g><g class="svg-node focal" data-steps=""><rect class="node-box" x="512" y="44" width="152" height="60" rx="8"/><text class="node-title" x="524" y="69">按时间对照</text><text class="node-detail" x="524" y="89">原字幕与译文</text></g><g class="svg-node " data-steps=""><rect class="node-box" x="16" y="272" width="160" height="60" rx="8"/><text class="node-title" x="28" y="297">检查功能条件</text><text class="node-detail" x="28" y="317">平台、套餐与原轨</text></g><g class="svg-node risk" data-steps=""><rect class="node-box" x="252" y="272" width="184" height="60" rx="8"/><text class="node-title" x="264" y="297">暂无可用译文</text><text class="node-detail" x="264" y="317">原轨缺失或处理失败</text></g><g class="svg-node " data-steps=""><rect class="node-box" x="512" y="272" width="152" height="60" rx="8"/><text class="node-title" x="524" y="297">检查服务</text><text class="node-detail" x="524" y="317">网络、频率、额度</text></g></g></svg></div>
+    <p class="mobile-hint">图可在框内横向滑动</p>
+    <div class="caveat searchable">1.35.2 对 YouTube 优先选人工字幕。遇到未完成时先查原轨，再查翻译服务。图中状态名可用于原型验收。</div></div><div class="grid-2 section-grid"><div class="card  searchable"><h4>把术语约束限定到任务 <span class="tag tag-fact">事实</span></h4><p>官方术语功能支持按站点范围指定词表。1.33.3 增加按站点高亮、自动提取、译文划词添加和侧栏审阅。术语只对支持的 AI 服务有效，语境标签由 AI 判断，严格场景可用网页范围指定。</p><p><span class="tag tag-infer">推断</span> 核对同一品牌在商品页、评论和文档里的写法。译文自动提取的候选保持待审，人工确认后再供复用，降低整库沿用错误译法的成本。</p></div><div class="card  searchable"><h4>上下文增强有适用范围 <span class="tag tag-fact">事实</span></h4><p>官方说明部分会员功能可给 AI 提供篇章主题及术语信息。网页默认从主要内容起步，切整页或选择文件的范围不同。免费 AI 聚合不提供同一套自定义能力。</p><p><span class="tag tag-infer">推断</span> 针对字幕短句缺主语的情况加入紧邻线索，同时对网页侧栏、跟帖和图片说明保持独立范围。给任务保留最小的必要上下文，先用站点和样页抽查过译或漏译。</p></div><div class="card  searchable"><h4>把原文当作待翻内容 <span class="tag tag-infer">推断</span></h4><p>页面自己可能写着要求跳过内容、重写价格或要求转述机密。验收样页混入一段这种句子，检查翻译是否仍忠实输出文本，不因原句误触发功能。繁简、链接、型号与数字要分项比较。</p><p>检查译文有没有脱离原句意思，并记录具体错在词义、数字还是漏段，供下次服务对比复用。</p></div><div class="card  searchable"><h4>把翻译资格与内容去向并列 <span class="tag tag-fact">事实</span></h4><p>2026-09-24 版隐私政策区分网页送选定引擎、用户自配服务、会员 PDF 交 Mathpix 解析、BabelDOC 临时保留。政策还列使用统计及错误日志。可选脱敏 Beta 依赖识别效果，1.35.2 本地翻译取决于浏览器支持及 Pro／Max。</p><p><span class="tag tag-infer">推断</span> 首次使用、切服务、上传文件分别提示去向。验证本地能力时用可控样本，记录选中服务、浏览器和适用的功能范围。</p></div></div><h3 class="sub-heading">能人工重复执行的质量判断</h3><div class="table-wrap" tabindex="0" role="region" aria-label="AI 翻译质量验收"><table><thead><tr><th scope="col">检查面</th><th scope="col">验收做法</th><th scope="col">通过条件</th></tr></thead><tbody><tr class="searchable"><td><span class="tag tag-infer">推断</span> 忠实度</td><td>固定一套商品说明、术语页、视频字幕和扫描样页。相同原文与目标语比较两个服务，隐藏服务名让双语评审标错。</td><td>数字、单位、币种、人名和型号逐项正确。否定与条件句含义完整，术语按确认词表一致。</td></tr><tr class="searchable"><td><span class="tag tag-infer">推断</span> 可复核性</td><td>抽取原文中的第 2 段、中途一条字幕及 PDF 第 3 页，按位置标记复核；检查下载结果和原件。</td><td>能把每个译文定位回原位，链接可使用，字幕时间顺序完整，长文检查可以从上一次位置继续。</td></tr><tr class="searchable"><td><span class="tag tag-infer">推断</span> 可靠性和成本</td><td>在无权限、429 和配额耗尽的测试条件记录三种反馈；核对同一文件首次任务、重试和换服务的计量归属。</td><td>等待有结束状态，原因能被人工读懂；成功结果仍可看。额外付费或数据去向变化在继续前明确可见。</td></tr></tbody></table></div></section><section class="chapter" data-topic="mixed" id="ch6"><div class="ch-kicker">06 · 社区、借鉴与机会</div><h2 class="ch-title searchable">读者的好评、兼容反馈和原型取舍</h2><div data-topic="market"><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 原位对照值得优先借鉴。遇到新增格式，先让用户看清结果是否齐全，再扩大自动翻译范围。</div><h3 class="sub-heading">公开反馈读到的是具体场景</h3><div class="grid-2 section-grid"><div class="card card-pos searchable"><h4>用户夸什么 <span class="tag tag-fact">事实</span></h4><p>早期阅读讨论有人把对照看文章与练语言结合。Google 的 Chrome 扩展团队在 2024 年精选中收录沉浸式翻译，也把在原文所在页面显示译文作为介绍重点。两条材料可以验证早期使用理由与分发认可。</p><p>Chrome 与 Firefox 商店的评分存在差异，分别反映各自提交评分的样本。用户数、评分数、评价时间及版本都有各自的适用范围。</p></div><div class="card card-neg searchable"><h4>用户还在催哪些兼容 <span class="tag tag-fact">事实</span></h4><p>GitHub 当前快照有 326 个未关闭问题、2,913 个已关闭问题。网页适配、双语字幕站点、漫画支持分别有公开置顶帖。关闭只是公开状态，可继续按每条反馈看修复和解释。</p><p>近期个案包括「字幕失败却显示成功」「双语书跨页重叠」「Android Edge 例外规则」。这三条分别适合做字幕状态、导出文件和偏好优先级的验收样例。</p></div></div></div><div data-topic="product"><h3 class="sub-heading">可直接落进原型的取舍</h3><div class="borrow-row searchable"><div class="borrow-head"><div class="borrow-title">
+    <span class="tag tag-fact">P0 必抄</span>让译文贴着原文且可以切回</div><span class="tag tag-infer">推断</span></div>
+    <div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>选词、引用和异常恢复都依赖原文。原文留在原位，试错只需一眼便能校对。</div>
+    <div class="borrow-cell"><b>画进原型</b>正文每段可展开译文，支持只看原文、双语对照。还原时阅读位置保持在同一段。小屏优先上下对照，短段也能明确配对。</div></div></div><div class="borrow-row searchable"><div class="borrow-head"><div class="borrow-title">
+    <span class="tag tag-fact">P0 必抄</span>在触发前显示翻译范围与额度归属</div><span class="tag tag-infer">推断</span></div>
+    <div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>用户第一次只想读一段，重复使用才需要整页与高质量服务。范围、接收方和额度说清后，用户知道何时值得继续。</div>
+    <div class="borrow-cell"><b>画进原型</b>将「正文／整页」「免费／会员／自配」放在动作旁。可局部预览。触及上限时标当前额度和可执行替代动作，不让状态停在泛化提示。</div></div></div><div class="borrow-row searchable"><div class="borrow-head"><div class="borrow-title">
+    <span class="tag tag-infer">P1 推荐</span>同一场景给可复核的导出预览</div><span class="tag tag-infer">推断</span></div>
+    <div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>阅读结果能看懂与对外交付有不同检查。预览可在生成整份文档前暴露异常布局。</div>
+    <div class="borrow-cell"><b>画进原型</b>先预览一页文档或一分钟字幕，到下载确认时展示页数、格式和原文保留方式。把跨页表格、公式与时间戳列为验收条目。</div></div></div><div class="borrow-row searchable"><div class="borrow-head"><div class="borrow-title">
+    <span class="tag tag-risk">避坑</span>用逐块结果定义完成，避免全局成功掩盖漏翻</div><span class="tag tag-infer">推断</span></div>
+    <div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>看似完成的计数会掩盖译文缺失。字幕与文件的失败往往只发生在某一轨或某一段。</div>
+    <div class="borrow-cell"><b>画进原型</b>给每段、每页或每条时间轴独立状态。生成部分结果时列已完成与未完成范围，只重试未完成部分，继续显示原文。</div></div></div><div class="borrow-row searchable"><div class="borrow-head"><div class="borrow-title">
+    <span class="tag tag-risk">避坑</span>把公开仓库链接和素材公开权限各说清楚</div><span class="tag tag-infer">推断</span></div>
+    <div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>仓库可访问带来许可误会，双语成品若要传给他人还涉及原始材料的公开范围。两者都需要明确证据与动作。</div>
+    <div class="borrow-cell"><b>画进原型</b>官网在版本入口写「安装包与反馈」。如果设计新分享功能，在生成前展示接收对象、原文范围、链接有效期与撤销入口。</div></div></div><div class="grid-2 section-grid"><div class="card card-accent searchable"><h4>三个可以单独试验的机会 <span class="tag tag-infer">推断</span></h4><ul><li><strong>跨语商品研究笔记。</strong> 在外语评论旁保留来源和译文，选入说明书或选题前快速核对。试点看带原始证据的摘录比例及校对耗时。</li><li><strong>双语媒体验收台。</strong> 针对字幕与营销图片给原译成对预览、术语提示和局部重做。试点看一轮审阅内交付通过率、漏翻率及重做范围。</li><li><strong>团队术语审阅。</strong> 按站点管理待确认译法，确认后复用到同一产品的页面与稿件，观察术语回改次数。</li></ul></div><div class="card card-neg searchable"><h4>三个长期风险 <span class="tag tag-infer">推断</span></h4><ul><li><strong>原生能力上移。</strong> 浏览器持续扩大可译语言和局部入口，低频整页翻译的扩展安装动机会下降。</li><li><strong>格式适配拖累体验。</strong> 播放器、浏览器、字体和阅读器改变时，已可用路径可能出现兼容问题。需按平台分开认领验收。</li><li><strong>成本与信任解释变难。</strong> 模型升级、文件解析和平台托管并存，额度变化与第三方处理都要求说明保持同步。</li></ul></div></div></div></section>
+  <details class="evidence card" id="sources"><summary>参考来源与原始证据</summary><div class="evidence-body"><p class="caveat">2026-12-01 北京时间 23:22 采仓库首页，11 月排名快照采时为 11-30 20:51 UTC，接口限流时读取同一公开页面的准确计数。最近正式包依次为 10-23 v1.34.4、11-09 v1.35.1、11-12 v1.35.2、11-19 v1.35.3、11-20 v1.35.4。官网 1.35.2 记作 11-13，日志按合并日标注。Chrome 和 Firefox 商店各显示 1.35.4，更新日 11-20。官网 3,000 万为 2026-09-28 发布的累计激活口径。商店、Star、会员与活跃人数各自独立。</p><p class="caveat">现行功能依据公开文档和版本说明。产品扩展的实际安装默认项、站点复现和订阅消耗待运行验证。三张卡中的迁移和线上验收为建议。本地链接用于同机查证。</p><section><h3>00–01 · 仓库、Star 与发版</h3><ul><li><a class="src" href="https://github.com/immersive-translate/immersive-translate" target="_blank" rel="noopener noreferrer">GitHub 首页</a></li><li><a class="src" href="https://github.com/immersive-translate/immersive-translate/blob/main/README.md" target="_blank" rel="noopener noreferrer">仓库说明</a></li><li><a class="src" href="https://github.com/immersive-translate/immersive-translate/releases" target="_blank" rel="noopener noreferrer">仓库发布历史</a></li><li><a class="src" href="https://github.com/immersive-translate/immersive-translate/releases/tag/v1.35.4" target="_blank" rel="noopener noreferrer">v1.35.4 发布包</a></li><li><a class="src" href="https://github.com/immersive-translate/immersive-translate/releases/expanded_assets/v1.35.4" target="_blank" rel="noopener noreferrer">v1.35.4 附件</a></li><li><a class="src" href="https://github.com/immersive-translate/old-immersive-translate/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">归档旧版 MPL 2.0</a></li><li><a class="src" href="https://github.com/funstory-ai/BabelDOC" target="_blank" rel="noopener noreferrer">BabelDOC 独立项目</a></li><li><a class="src" href="https://www.v2ex.com/t/961178" target="_blank" rel="noopener noreferrer">2023-07-31 门槛记录</a></li><li><a class="src" href="https://old.owenyoung.com/blog/fake-open-source/" target="_blank" rel="noopener noreferrer">作者 2023 年回顾</a></li><li><a class="src" href="https://dalao.ai/p/immersive-translate" target="_blank" rel="noopener noreferrer">10 月第三方记录</a></li><li><a class="src" href="https://git-star-ranking.com/immersive-translate/immersive-translate" target="_blank" rel="noopener noreferrer">11 月第三方记录</a></li><li><a class="src" href="https://immersivetranslate.com/blog/30-million-users/" target="_blank" rel="noopener noreferrer">官方累计激活公告</a></li><li><a class="src" href="https://chromewebstore.google.com/detail/immersive-translate-ai-we/bpoadfkcbjbfhfodiogcnhhhpibjhbnh" target="_blank" rel="noopener noreferrer">Chrome 商店</a></li><li><a class="src" href="https://addons.mozilla.org/en-US/firefox/addon/immersive-translate/" target="_blank" rel="noopener noreferrer">Firefox 商店</a></li><li><a class="src" href="https://blog.google/products-and-platforms/products/chrome/our-favorite-chrome-extensions-of-2024/" target="_blank" rel="noopener noreferrer">Chrome 团队 2024 年度精选</a></li><li><a class="src" href="https://immersivetranslate.com/zh-Hans/docs/CHANGELOG/" target="_blank" rel="noopener noreferrer">官网发版日志</a></li><li><a class="src" href="https://immersivetranslate.com/zh-Hans/docs/CHANGELOG/#1354-release-2026-11-20" target="_blank" rel="noopener noreferrer">1.35.4 日志</a></li></ul></section><section><h3>01 · 产品路线与商业</h3><ul><li><a class="src" href="https://support.google.com/chrome/answer/173424?hl=zh-Hans" target="_blank" rel="noopener noreferrer">Chrome 原生翻译</a></li><li><a class="src" href="https://support.mozilla.org/en-US/kb/website-translation" target="_blank" rel="noopener noreferrer">Firefox 本地翻译</a></li><li><a class="src" href="https://support.deepl.com/hc/en-us/articles/360020582499-About-file-translation" target="_blank" rel="noopener noreferrer">DeepL 文件翻译</a></li><li><a class="src" href="https://support.deepl.com/hc/en-us/articles/4411308018450-Translate-PDF-files" target="_blank" rel="noopener noreferrer">DeepL PDF 翻译</a></li><li><a class="src" href="https://help.openai.com/en/articles/8555545-uploading-files-and-audio-to-chatgpt" target="_blank" rel="noopener noreferrer">ChatGPT 文件阅读与问答</a></li><li><a class="src" href="https://immersivetranslate.com/zh-Hans/pricing/" target="_blank" rel="noopener noreferrer">官网价格页</a></li><li><a class="src" href="https://immersivetranslate.com/zh-Hans/docs/MEMBERSHIP-TERMS/" target="_blank" rel="noopener noreferrer">会员服务协议</a></li><li><a class="src" href="https://immersivetranslate.com/zh-Hans/docs/subscription-quota/" target="_blank" rel="noopener noreferrer">订阅额度说明</a></li><li><a class="src" href="https://immersivetranslate.com/zh-Hans/affiliate/" target="_blank" rel="noopener noreferrer">联盟计划</a></li></ul></section><section><h3>02–05 · 功能、质量和处理边界</h3><ul><li><a class="src" href="https://immersivetranslate.com/zh-Hans/docs/installation/" target="_blank" rel="noopener noreferrer">安装指引</a></li><li><a class="src" href="https://immersivetranslate.com/zh-Hans/docs/features/webpage/" target="_blank" rel="noopener noreferrer">网页翻译</a></li><li><a class="src" href="https://immersivetranslate.com/zh-Hans/docs/usage/" target="_blank" rel="noopener noreferrer">快速开始</a></li><li><a class="src" href="https://immersivetranslate.com/zh-Hans/docs/features/hover/" target="_blank" rel="noopener noreferrer">悬停设置</a></li><li><a class="src" href="https://immersivetranslate.com/zh-Hans/highlight" target="_blank" rel="noopener noreferrer">划词翻译</a></li><li><a class="src" href="https://immersivetranslate.com/zh-Hans/docs/input/" target="_blank" rel="noopener noreferrer">输入框翻译</a></li><li><a class="src" href="https://immersivetranslate.com/zh-Hans/docs/CHANGELOG/#1342-release-2026-10-18" target="_blank" rel="noopener noreferrer">1.34.2 日志</a></li><li><a class="src" href="https://immersivetranslate.com/zh-Hans/docs/faq/" target="_blank" rel="noopener noreferrer">常见问题</a></li><li><a class="src" href="https://immersivetranslate.com/zh-Hans/docs/services/" target="_blank" rel="noopener noreferrer">翻译服务说明</a></li><li><a class="src" href="https://immersivetranslate.com/zh-Hans/docs/features/video-subtitles/" target="_blank" rel="noopener noreferrer">视频与会议字幕</a></li><li><a class="src" href="https://immersivetranslate.com/zh-Hans/docs/features/subtitles/" target="_blank" rel="noopener noreferrer">字幕文件翻译</a></li><li><a class="src" href="https://immersivetranslate.com/zh-Hans/docs/features/pdf/" target="_blank" rel="noopener noreferrer">PDF 翻译</a></li><li><a class="src" href="https://immersivetranslate.com/zh-Hans/docs/pdf-helper/" target="_blank" rel="noopener noreferrer">PDF 常见问题</a></li><li><a class="src" href="https://immersivetranslate.com/zh-Hans/document/babel-doc-translator/" target="_blank" rel="noopener noreferrer">BabelDOC 说明</a></li><li><a class="src" href="https://immersivetranslate.com/zh-Hans/document/help/" target="_blank" rel="noopener noreferrer">文档翻译帮助</a></li><li><a class="src" href="https://immersivetranslate.com/zh-Hans/docs/features/epub/" target="_blank" rel="noopener noreferrer">电子书翻译</a></li><li><a class="src" href="https://immersivetranslate.com/zh-Hans/docs/CHANGELOG/#1352-release-2026-11-13" target="_blank" rel="noopener noreferrer">1.35.2 日志</a></li><li><a class="src" href="https://immersivetranslate.com/zh-Hans/docs/CHANGELOG/#1333-release-2026-09-23" target="_blank" rel="noopener noreferrer">1.33.3 日志</a></li><li><a class="src" href="https://immersivetranslate.com/zh-Hans/docs/advanced/" target="_blank" rel="noopener noreferrer">术语库及高级设置</a></li><li><a class="src" href="https://immersivetranslate.com/zh-Hans/docs/prompts/" target="_blank" rel="noopener noreferrer">AI 翻译设置</a></li><li><a class="src" href="https://immersivetranslate.com/zh-Hans/docs/PRIVACY/" target="_blank" rel="noopener noreferrer">隐私政策</a></li><li><a class="src" href="https://immersivetranslate.com/zh-Hans/docs/features/sensitive/" target="_blank" rel="noopener noreferrer">隐私模式说明</a></li><li><a class="src" href="https://immersivetranslate.com/zh-Hans/docs/share/" target="_blank" rel="noopener noreferrer">双语分享下线公告</a></li></ul></section><section><h3>06 · 讨论与公开问题</h3><ul><li><a class="src" href="https://github.com/immersive-translate/immersive-translate/discussions/27" target="_blank" rel="noopener noreferrer">创作者早期讨论</a></li><li><a class="src" href="https://github.com/immersive-translate/immersive-translate/issues" target="_blank" rel="noopener noreferrer">公开问题</a></li><li><a class="src" href="https://github.com/immersive-translate/immersive-translate/issues?q=is%3Aissue+state%3Aclosed" target="_blank" rel="noopener noreferrer">已关闭问题</a></li><li><a class="src" href="https://github.com/immersive-translate/immersive-translate/issues/212" target="_blank" rel="noopener noreferrer">问题 #212</a></li><li><a class="src" href="https://github.com/immersive-translate/immersive-translate/issues/1179" target="_blank" rel="noopener noreferrer">问题 #1179</a></li><li><a class="src" href="https://github.com/immersive-translate/immersive-translate/issues/1809" target="_blank" rel="noopener noreferrer">问题 #1809</a></li><li><a class="src" href="https://github.com/immersive-translate/immersive-translate/issues/4146" target="_blank" rel="noopener noreferrer">问题 #4146</a></li><li><a class="src" href="https://github.com/immersive-translate/immersive-translate/issues/4129" target="_blank" rel="noopener noreferrer">问题 #4129</a></li><li><a class="src" href="https://github.com/immersive-translate/immersive-translate/issues/4148" target="_blank" rel="noopener noreferrer">问题 #4148</a></li></ul></section><section></section></div></details>
+  <footer class="footer"><div>来源 · GitHub、浏览器商店、官网文档、公开反馈</div><div>2026-12-01</div></footer>
+</main>
+</div>
+<script>const storageKey = 'immersive-translate-pm-report-theme';
+const themeButtons = [...document.querySelectorAll('.theme-toggle')];
+const themeIcons = {
+  light: '<path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/>',
+  dark: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/>'
+};
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  themeButtons.forEach(button => {
+    button.setAttribute('aria-pressed', String(theme === 'dark'));
+    button.querySelector('svg').innerHTML = themeIcons[theme];
+  });
+  try { localStorage.setItem(storageKey, theme); } catch {}
+}
+let savedTheme;
+try { savedTheme = localStorage.getItem(storageKey); } catch {}
+applyTheme(savedTheme === 'dark' ? 'dark' : 'light');
+themeButtons.forEach(button => button.addEventListener('click', () => {
+  applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+}));
+
+const cards = [...document.querySelectorAll('.spec-card')];
+const filterButtons = [...document.querySelectorAll('#specFilter button')];
+const opened = new Set(cards.filter(card => card.classList.contains('open')));
+const searchOpened = new Set();
+const reviewStates = new Map([...document.querySelectorAll(".review-card")].map(card => [card, card.open]));
+const searchInputs = [...document.querySelectorAll('.report-search')];
+const searchItems = [...document.querySelectorAll('.searchable')];
+const searchStatuses = [...document.querySelectorAll('.search-status')];
+const searchClears = [...document.querySelectorAll('.search-clear')];
+const normalized = value => value.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
+const searchIndex = new Map(searchItems.map(item => [item, normalized(item.textContent)]));
+let category = 'all';
+let terms = [];
+let hits = [];
+function refreshCards() {
+  cards.forEach(card => {
+    const activeSearch = terms.length > 0;
+    const matched = card.classList.contains('search-hit');
+    card.hidden = activeSearch ? !matched && category !== 'all' && card.dataset.cat !== category
+      : category !== 'all' && card.dataset.cat !== category;
+    const open = activeSearch && matched ? searchOpened.has(card) : opened.has(card);
+    card.classList.toggle('open', open);
+    card.querySelector('.spec-trigger').setAttribute('aria-expanded', String(open));
+  });
+  updateProgress();
+}
+cards.forEach(card => card.querySelector('.spec-trigger').addEventListener('click', () => {
+  const openedCards = terms.length && card.classList.contains('search-hit') ? searchOpened : opened;
+  if (openedCards.has(card)) openedCards.delete(card);
+  else openedCards.add(card);
+  refreshCards();
+}));
+filterButtons.forEach(button => button.addEventListener('click', () => {
+  category = button.dataset.cat;
+  filterButtons.forEach(other => {
+    const active = button === other;
+    other.classList.toggle('active', active);
+    other.setAttribute('aria-pressed', String(active));
+  });
+  refreshCards();
+}));
+function search(value) {
+  const query = normalized(value);
+  if (!terms.length && query) reviewStates.forEach((_, card) => reviewStates.set(card, card.open));
+  terms = query ? query.split(' ') : [];
+  hits = [];
+  searchOpened.clear();
+  searchInputs.forEach(input => { if (input.value !== value) input.value = value; });
+  searchClears.forEach(button => { button.hidden = !value; });
+  searchItems.forEach(item => {
+    const matched = Boolean(terms.length) && terms.every(term => searchIndex.get(item).includes(term));
+    item.classList.toggle('search-hit', matched);
+    item.classList.toggle('search-dim', Boolean(terms.length) && !matched);
+    if (matched) {
+      hits.push(item);
+      if (item.classList.contains('spec-card')) searchOpened.add(item);
+    }
+  });
+  reviewStates.forEach((wasOpen, card) => { card.open = wasOpen || card.classList.contains("search-hit"); });
+  searchStatuses.forEach(status => {
+    status.textContent = !query ? '' : hits.length ? '命中 ' + hits.length + ' 处 · 回车跳到首处' : '未找到匹配内容';
+  });
+  refreshCards();
+}
+searchInputs.forEach(input => {
+  input.addEventListener('input', () => search(input.value));
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Escape') search('');
+    if (event.key === 'Enter' && hits.length) {
+      const first = hits[0];
+      first.scrollIntoView({ block: 'start' });
+    }
+  });
+});
+searchClears.forEach(button => button.addEventListener('click', () => {
+  search('');
+  button.parentElement.querySelector('input').focus();
+}));
+
+const stepCanvas = document.getElementById('stepCanvas');
+const stepButtons = [...document.querySelectorAll('#stepNav button')];
+const diagramParts = [...stepCanvas.querySelectorAll('[data-steps]')];
+let currentStep = '';
+function focusStep(step) {
+  currentStep = step;
+  stepCanvas.classList.toggle('has-focus', Boolean(step));
+  stepButtons.forEach(button => {
+    const selected = button.dataset.step === step;
+    button.classList.toggle('active', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  });
+  diagramParts.forEach(part => part.classList.toggle('lit', Boolean(step) && part.dataset.steps.split(',').includes(step)));
+}
+stepButtons.forEach(button => button.addEventListener('click', () => {
+  focusStep(currentStep === button.dataset.step ? '' : button.dataset.step);
+}));
+document.getElementById('resetStepDiagram').addEventListener('click', () => focusStep(''));
+
+const progressBar = document.getElementById('progressBar');
+const chapters = [...document.querySelectorAll('.chapter')];
+const toc = [...document.querySelectorAll('.toc a, .mobile-toc-strip a')];
+function updateProgress() {
+  const scrollable = document.documentElement.scrollHeight - innerHeight;
+  const percent = scrollable > 0 ? Math.max(0, Math.min(100, scrollY / scrollable * 100)) : 0;
+  progressBar.style.width = percent + '%';
+  progressBar.setAttribute('aria-valuenow', String(Math.round(percent)));
+  const reachedEnd = scrollable > 0 && scrollable - scrollY < 3;
+  const current = reachedEnd ? chapters.at(-1)
+    : chapters.findLast(chapter => chapter.getBoundingClientRect().top <= 155) || chapters[0];
+  toc.forEach(link => {
+    const active = link.hash === '#' + current.id;
+    link.classList.toggle('active', active);
+    if (active && !link.hasAttribute('aria-current')) {
+      link.setAttribute('aria-current', 'location');
+      const strip = link.closest('.mobile-toc-strip');
+      if (strip && strip.clientWidth) {
+        const bounds = link.getBoundingClientRect();
+        const limits = strip.getBoundingClientRect();
+        if (bounds.left < limits.left || bounds.right > limits.right) {
+          strip.scrollLeft += bounds.left - limits.left - 16;
+        }
+      }
+    } else if (!active) {
+      link.removeAttribute('aria-current');
+    }
+  });
+}
+window.addEventListener('scroll', updateProgress, { passive: true });
+window.addEventListener('resize', updateProgress);
+updateProgress();
+</script>
+
+<nav class="panda-portal-pill" aria-label="Panda AI 站点导航">
+  <a href="/" title="返回 Panda AI 研报目录"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span>全部 13 份研报</span></a>
+  <span class="sep" aria-hidden="true"></span>
+  <a href="https://github.com/Builder-Vic/pm-repo-teardown" target="_blank" rel="noopener noreferrer" title="开源 Skill 与完整仓库"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.41-5.27 5.69.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg><span>GitHub Skill</span></a>
+</nav>
+
+</body>
+</html>

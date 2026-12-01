@@ -1,0 +1,1879 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Impeccable 产品深度拆解 — 把 AI 改稿变成可以验收的设计工作：12 万星设计 Skill 深度拆解 | Panda AI</title>
+<style>
+    /* ==========================================================================
+       Executive Editorial Brief Design Tokens (v6)
+       深色聚焦封面 × 清晰三级语义色阶 × 高对比重点锚点 × 克制研报呼吸感
+       ========================================================================== */
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-subtle: #f1f3f6;
+      --surface-hover: #eaedf2;
+
+      /* 深色封面与强焦点墨色 */
+      --hero-bg: linear-gradient(135deg, #0f172a 0%, #172554 58%, #1e3a8a 100%);
+      --hero-card: rgba(255, 255, 255, 0.08);
+      --hero-card-border: rgba(255, 255, 255, 0.14);
+
+      --border: #e2e6ee;
+      --border-strong: #c8d0de;
+
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --ink-3: #64748b;
+
+      --accent: #2563eb;
+      --accent-deep: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+
+      --pos: #047857;
+      --pos-soft: #ecfdf5;
+      --pos-border: #a7f3d0;
+
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --warn-border: #fcd34d;
+
+      --neg: #be123c;
+      --neg-soft: #fff1f2;
+      --neg-border: #fecdd3;
+
+      --radius-sm: 6px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.03);
+      --shadow-hero: 0 14px 36px rgba(15, 23, 42, 0.16);
+
+      --font: "Inter", "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+      --sidebar-w: 248px;
+      --content-max: 910px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --surface-subtle: #191f2e;
+      --surface-hover: #21293c;
+
+      --hero-bg: linear-gradient(135deg, #111827 0%, #1e293b 55%, #172554 100%);
+      --hero-card: rgba(255, 255, 255, 0.07);
+      --hero-card-border: rgba(255, 255, 255, 0.14);
+
+      --border: #232b3d;
+      --border-strong: #36425c;
+
+      --ink: #f8fafc;
+      --ink-2: #cbd5e1;
+      --ink-3: #94a3b8;
+
+      --accent: #60a5fa;
+      --accent-deep: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --accent-border: rgba(96, 165, 250, 0.34);
+
+      --pos: #34d399;
+      --pos-soft: rgba(52, 211, 153, 0.12);
+      --pos-border: rgba(52, 211, 153, 0.3);
+
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.12);
+      --warn-border: rgba(251, 191, 36, 0.3);
+
+      --neg: #fb7185;
+      --neg-soft: rgba(251, 113, 133, 0.12);
+      --neg-border: rgba(251, 113, 133, 0.3);
+
+      --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.25);
+      --shadow-hero: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .ico {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* ================= 顶部阅读进度条 ================= */
+    .progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2.5px;
+      width: 0%;
+      background: var(--accent);
+      z-index: 100;
+      transition: width 80ms linear;
+    }
+
+    /* ================= 主体双栏骨架（左侧吸顶目录 + 右侧研报正文） ================= */
+    .shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 28px;
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      gap: 44px;
+      align-items: start;
+    }
+
+    /* 左侧目录 */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 28px 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      overflow-y: auto;
+    }
+
+    .side-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .side-brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .side-brand-sub {
+      font-size: 12px;
+      color: var(--ink-3);
+      margin-top: 2px;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: border-color 140ms var(--ease);
+    }
+
+    .icon-btn:hover { border-color: var(--border-strong); color: var(--ink); }
+
+    .side-search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .side-search:focus-within { border-color: var(--accent); }
+
+    .side-search input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font-size: 13px;
+      font-family: var(--font);
+    }
+
+    .side-search input::placeholder { color: var(--ink-3); }
+
+    .search-count {
+      font-size: 11.5px;
+      color: var(--ink-3);
+      min-height: 18px;
+      margin-top: -12px;
+    }
+
+    .toc-group-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-3);
+      margin: 4px 0 6px 10px;
+      letter-spacing: 0.02em;
+    }
+
+    .toc {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .toc a {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      color: var(--ink-2);
+      transition: background 140ms var(--ease), color 140ms var(--ease);
+    }
+
+    .toc a:hover {
+      background: var(--surface-hover);
+      color: var(--ink);
+    }
+
+    .toc a.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .toc-num {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      opacity: 0.7;
+      width: 18px;
+    }
+
+    .side-ratio {
+      margin-top: auto;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--ink-3);
+      line-height: 1.55;
+    }
+
+    .ratio-bar {
+      height: 6px;
+      border-radius: 99px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      display: flex;
+      margin: 8px 0 6px;
+    }
+
+    .ratio-a { width: 65%; background: var(--accent); }
+    .ratio-b { width: 35%; background: var(--border-strong); }
+
+    /* 移动端顶栏 */
+    .mobile-bar {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mobile-toc-strip {
+      display: none;
+      overflow-x: auto;
+      white-space: nowrap;
+      padding: 8px 16px;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .mobile-toc-strip a {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 12.5px;
+      color: var(--ink-2);
+      background: var(--surface-subtle);
+      margin-right: 6px;
+    }
+
+    /* ================= 主阅读区 ================= */
+    .main {
+      max-width: var(--content-max);
+      padding: 36px 0 96px;
+      min-width: 0;
+    }
+
+    /* 报告封面头：深邃墨蓝 Hero 卡片，一眼建立视觉重心 */
+    .report-header {
+      background: var(--hero-bg);
+      color: #f8fafc;
+      border-radius: 20px;
+      padding: 32px 34px 28px;
+      margin-bottom: 40px;
+      box-shadow: var(--shadow-hero);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .report-header::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(600px circle at 92% 8%, rgba(96, 165, 250, 0.24), transparent 55%);
+      pointer-events: none;
+    }
+
+    .report-header > * { position: relative; z-index: 1; }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      font-size: 12.5px;
+      color: rgba(226, 232, 240, 0.78);
+      margin-bottom: 16px;
+    }
+
+    .meta-strip a {
+      color: #93c5fd;
+      font-weight: 600;
+    }
+
+    .meta-strip a:hover { text-decoration: underline; }
+
+    .report-title {
+      margin: 0 0 12px;
+      font-size: clamp(26px, 3.4vw, 36px);
+      font-weight: 800;
+      line-height: 1.24;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+      color: #ffffff;
+    }
+
+    .report-lead {
+      margin: 0 0 24px;
+      font-size: 15.5px;
+      line-height: 1.68;
+      color: rgba(226, 232, 240, 0.9);
+      max-width: 780px;
+    }
+
+    /* 关键数据条（深色封面上的高对比半透明仪表卡） */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat-card {
+      background: var(--hero-card);
+      border: 1px solid var(--hero-card-border);
+      border-radius: var(--radius-md);
+      padding: 14px 15px;
+      backdrop-filter: blur(8px);
+    }
+
+    .stat-card:first-child {
+      background: rgba(59, 130, 246, 0.24);
+      border-color: rgba(147, 197, 253, 0.45);
+    }
+
+    .stat-label {
+      font-size: 11.5px;
+      color: rgba(203, 213, 225, 0.82);
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+
+    .stat-val {
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: #ffffff;
+    }
+
+    .stat-card:first-child .stat-val { color: #fde68a; }
+
+    .stat-hint {
+      font-size: 11.5px;
+      color: rgba(203, 213, 225, 0.72);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    /* 章节排版 */
+    .chapter {
+      padding-top: 48px;
+      margin-top: 48px;
+      border-top: 1px solid var(--border);
+      scroll-margin-top: 24px;
+    }
+
+    .chapter:first-of-type {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .ch-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .ch-weight {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 1px 8px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .ch-title {
+      margin: 0 0 10px;
+      font-size: 24px;
+      font-weight: 750;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+    }
+
+    .ch-verdict {
+      margin: 0 0 24px;
+      padding: 16px 20px;
+      border-left: 4px solid var(--accent);
+      background: linear-gradient(90deg, var(--accent-soft) 0%, var(--surface) 65%);
+      border-top: 1px solid var(--accent-border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      font-size: 15.2px;
+      color: var(--ink);
+      line-height: 1.7;
+      box-shadow: var(--shadow-card);
+    }
+
+    .sub-heading {
+      margin: 30px 0 14px;
+      font-size: 17px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 证据置信度标签 */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 8px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .tag-fact { background: var(--pos-soft); color: var(--pos); border-color: var(--pos-border); }
+    .tag-infer { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+    .tag-risk { background: var(--neg-soft); color: var(--neg); border-color: var(--neg-border); }
+    .tag-warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-border); }
+    .tag-neutral { background: var(--surface-subtle); color: var(--ink-2); border-color: var(--border); }
+
+    /* 结论要点清单 */
+    .takeaway-list {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .takeaway-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 18px;
+      display: grid;
+      grid-template-columns: 30px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      box-shadow: var(--shadow-card);
+    }
+
+    .takeaway-idx {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      margin-top: 1px;
+    }
+
+    .takeaway-item:last-child .takeaway-idx {
+      background: var(--neg);
+    }
+
+    .takeaway-item strong { color: var(--ink); }
+    .takeaway-item p { margin: 0; color: var(--ink-2); font-size: 14.5px; }
+
+    /* 六维评分条 */
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .score-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .score-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+
+    .score-dim { font-size: 13.5px; font-weight: 700; }
+    .score-num { font-size: 15px; font-weight: 750; color: var(--accent); }
+
+    .score-track {
+      height: 5px;
+      border-radius: 99px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .score-fill { height: 100%; background: var(--accent); border-radius: 99px; }
+    .score-reason { font-size: 12.5px; color: var(--ink-3); line-height: 1.5; }
+
+    /* 图表容器 */
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      margin-bottom: 20px;
+    }
+
+    .chart-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .chart-title { font-size: 15.5px; font-weight: 700; margin: 0; }
+    .chart-sub { font-size: 12.5px; color: var(--ink-3); }
+
+    .caveat {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      font-size: 12.5px;
+      color: var(--ink-3);
+      line-height: 1.55;
+    }
+
+    /* 驱动因素条 */
+    .driver-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .driver-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+    }
+
+    .driver-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .driver-name { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .driver-desc { font-size: 14px; color: var(--ink-2); margin: 0; }
+
+    .dots {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .dot.on { background: var(--accent); border-color: var(--accent); }
+
+    /* 时间线阶段卡片 */
+    .phase-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .phase-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .phase-card.risk-border { border-color: var(--neg-border); background: color-mix(in srgb, var(--neg-soft) 45%, var(--surface)); }
+
+    .phase-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-3);
+    }
+
+    .phase-card h4 { margin: 0; font-size: 15.5px; font-weight: 700; }
+    .phase-card p { margin: 0; font-size: 13.8px; color: var(--ink-2); line-height: 1.62; }
+    .phase-lesson {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    /* 通用表格 */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      margin-bottom: 18px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.8px;
+      line-height: 1.58;
+    }
+
+    th {
+      text-align: left;
+      padding: 11px 14px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      color: var(--ink-2);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr.self-row td { background: var(--accent-soft); color: var(--ink); }
+    td strong { color: var(--ink); }
+
+    /* 产品架构图与 Archify 步骤联动图样式（融合 diagram-design + archify） */
+    .diagram-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--ink-3);
+      align-items: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+    }
+
+    .legend-swatch.focal { background: var(--accent-deep); border-color: var(--accent-deep); border-width: 1.5px; }
+    .legend-swatch.risk { background: var(--warn-soft); border-color: var(--warn); }
+    .legend-swatch.bg { background: var(--surface-subtle); border-style: dashed; }
+
+    .step-diagram-split {
+      display: grid;
+      grid-template-columns: 272px minmax(0, 1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .step-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .step-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      transition: border-color 140ms var(--ease), background 140ms var(--ease);
+    }
+
+    .step-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+    }
+
+    .step-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .step-btn-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    .step-btn-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink-2);
+    }
+
+    .step-btn.active .step-btn-num {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .step-btn-desc {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--ink-3);
+    }
+
+    .step-canvas {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    .svg-node, .svg-edge {
+      transition: opacity 180ms var(--ease);
+    }
+
+    .step-canvas.has-focus .svg-node:not(.lit),
+    .step-canvas.has-focus .svg-edge:not(.lit) {
+      opacity: 0.24;
+    }
+
+    .step-canvas.has-focus .svg-node.lit rect.node-box {
+      stroke: var(--accent);
+      stroke-width: 2;
+    }
+
+    /* 用户旅程横条 */
+    .journey-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .journey-step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: 126px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .journey-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .journey-stage strong { font-size: 14.5px; }
+    .journey-time { font-size: 12px; color: var(--ink-3); font-family: var(--font-mono); }
+
+    .journey-body { font-size: 14px; color: var(--ink-2); }
+    .journey-body p { margin: 0 0 6px; }
+    .journey-body p:last-child { margin-bottom: 0; }
+    .journey-note { font-size: 13.5px; color: var(--ink); background: var(--surface-subtle); padding: 8px 12px; border-radius: var(--radius-sm); margin-top: 8px; }
+
+    /* 杀手功能：交互式反向 PRD 规格卡（可展开/筛选） */
+    .pill-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .pill-tab {
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      transition: all 140ms var(--ease);
+    }
+
+    .pill-tab:hover { border-color: var(--border-strong); color: var(--ink); }
+    .pill-tab.active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+    .spec-stack {
+      display: grid;
+      gap: 14px;
+    }
+
+    .spec-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .spec-trigger {
+      width: 100%;
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: left;
+      transition: background 140ms var(--ease);
+    }
+
+    .spec-trigger:hover { background: var(--surface-hover); }
+
+    .spec-head-left { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .spec-title { font-size: 16.5px; font-weight: 750; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .spec-sub { font-size: 13.5px; color: var(--ink-3); }
+
+    .chev { transition: transform 180ms var(--ease); color: var(--ink-3); }
+    .spec-card.open .chev { transform: rotate(180deg); color: var(--ink); }
+
+    .spec-body {
+      display: none;
+      padding: 0 22px 22px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .spec-card.open .spec-body { display: block; }
+
+    .spec-grid {
+      padding-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .spec-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 17px;
+    }
+
+    .spec-box h5 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-3);
+    }
+
+    .spec-box ul {
+      margin: 0;
+      padding-left: 17px;
+      font-size: 13.8px;
+      color: var(--ink-2);
+      line-height: 1.65;
+    }
+
+    .spec-box li + li { margin-top: 6px; }
+    .spec-box strong { color: var(--ink); }
+
+    /* 双栏卡片 */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+
+    .card h4 { margin: 0 0 8px; font-size: 15.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .card p { margin: 0; font-size: 14px; color: var(--ink-2); line-height: 1.65; }
+    .card ul { margin: 8px 0 0; padding-left: 18px; font-size: 13.8px; color: var(--ink-2); line-height: 1.65; }
+    .card li + li { margin-top: 5px; }
+    .card strong { color: var(--ink); }
+
+    /* 借鉴卡：按 P0 / P1 / 避坑拉出清晰语义顶边色条 */
+    .borrow-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .borrow-row:has(.tag-fact) { border-top-color: var(--pos); }
+    .borrow-row:has(.tag-risk) {
+      border-top-color: var(--neg);
+      background: color-mix(in srgb, var(--neg-soft) 40%, var(--surface));
+    }
+
+    .chart-card, .spec-card, .card, .phase-card, .driver-row, .score-card {
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-pos { border-top: 3px solid var(--pos); }
+    .card-neg { border-top: 3px solid var(--neg); }
+    .card-warn { border-top: 3px solid var(--warn); }
+    .card-accent { border-top: 3px solid var(--accent); }
+
+    .borrow-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .borrow-title { font-size: 16px; font-weight: 750; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .borrow-cols {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .borrow-cell {
+      background: var(--surface-subtle);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      font-size: 13.5px;
+      color: var(--ink-2);
+      line-height: 1.6;
+    }
+
+    .borrow-cell b { display: block; font-size: 12px; color: var(--ink-3); margin-bottom: 3px; }
+
+    /* 搜索高亮 */
+    .search-hit { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .search-dim { opacity: 0.28; }
+
+    .footer {
+      margin-top: 56px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--ink-3);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* ================= 响应式 ================= */
+    @media (max-width: 1024px) {
+      .shell { grid-template-columns: 1fr; gap: 0; padding: 0 20px; }
+      .sidebar { display: none; }
+      .mobile-bar { display: flex; }
+      .mobile-toc-strip { display: block; }
+      .main { padding-top: 24px; }
+      .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .step-diagram-split { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .shell { padding: 0 16px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .score-grid, .phase-grid, .spec-grid, .grid-2, .borrow-cols { grid-template-columns: 1fr; }
+      .journey-step { grid-template-columns: 1fr; gap: 8px; }
+      .chart-card { padding: 16px; }
+      .spec-trigger { padding: 15px 16px; }
+      .spec-body { padding: 0 16px 16px; }
+    }
+  
+html { overflow-x: visible; }
+[hidden] { display: none !important; }
+a:focus-visible, button:focus-visible, summary:focus-visible, .table-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+a.source { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--accent-border); font-size: .88em; }
+a.source:hover { text-decoration-color: var(--accent); }
+strong, b { font-weight: 720; }
+code { overflow-wrap: anywhere; font-family: var(--font-mono); font-size: .94em; padding: 1px 4px; border-radius: 4px; background: var(--surface-subtle); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: fixed; left: 12px; top: 8px; z-index: 110; padding: 6px 12px; background: var(--surface); color: var(--accent); transform: translateY(-160%); }
+.skip:focus { transform: none; }
+.main, .spec-card, .chart-card, .card { overflow-wrap: anywhere; }
+.ch-kicker { display: flex; }
+.body-note { margin: 0 0 16px; font-size: 14px; color: var(--ink-2); }
+.ch-title + .body-note { margin-top: 12px; }
+.takeaway-item p, .driver-desc { min-width: 0; }
+.mini-label { color: var(--ink-3); font-size: 12px; }
+.date-val { font-size: clamp(16px, 1.48vw, 21px); }
+.chart-card { margin: 0 0 20px; }
+.chart-head > div { min-width: 0; }
+.chart-head .reset-btn { font-size: 12.5px; padding: 5px 11px; flex-shrink: 0; }
+.product-diagram, .star-chart { display: block; width: 100%; height: auto; margin: 0 auto; }
+.product-diagram { max-width: 524px; }
+.star-chart { max-width: 680px; }
+.edges { fill: none; stroke: var(--ink-3); stroke-width: 1; }
+.edges > path { vector-effect: non-scaling-stroke; }
+.edges .edge-accent { stroke: var(--accent); }
+.edges .edge-return { stroke: var(--warn); stroke-dasharray: 5 4; }
+.arrow { fill: var(--ink-3); }
+.arrow-accent { fill: var(--accent); }
+.arrow-return { fill: var(--warn); }
+.node-box { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.svg-node.node-focal .node-box { fill: var(--accent-soft); stroke: var(--accent); }
+.svg-node.node-input .node-box { fill: var(--surface-subtle); stroke-dasharray: 4 3; }
+.node-title, .node-sub, .diagram-note text { font-family: var(--font); text-anchor: middle; }
+.node-title { fill: var(--ink); font-size: 19px; font-weight: 700; }
+.node-sub { fill: var(--ink-2); font-size: 15.5px; }
+.diagram-note rect { fill: var(--surface); }
+.diagram-note text { fill: var(--warn); font-size: 14px; font-weight: 650; }
+.star-grid { stroke: var(--border-strong); }
+.star-nodes { text-anchor: middle; font-size: 20px; font-family: var(--font-mono); font-weight: 650; fill: var(--ink); }
+.star-nodes circle { fill: var(--surface); stroke: var(--ink-3); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.star-nodes .star-current circle { fill: var(--accent); stroke: var(--accent); }
+.star-nodes .star-current text:not(.axis-label) { fill: var(--accent); font-weight: 800; }
+.axis-label { fill: var(--ink-3); font-size: 18px; font-weight: 550; }
+.step-diagram-split { grid-template-columns: 244px minmax(0, 1fr); }
+.step-btn-desc { display: block; }
+.step-canvas { min-width: 0; }
+.step-canvas.has-focus .svg-node.lit rect.node-box { stroke-width: 1px; fill: var(--accent-soft); stroke-dasharray: none; }
+.step-canvas.has-focus path.svg-edge.lit { stroke: var(--accent); stroke-width: 1px; }
+.step-canvas.has-focus path.svg-edge.lit { marker-end: url(#execution-accent); }
+.legend-swatch.focal { border-width: 1px; }
+.quality-grid .card p + p { margin-top: 7px; }
+.spec-trigger { cursor: pointer; list-style: none; }
+.spec-trigger::-webkit-details-marker { display: none; }
+.spec-card[open] .chev { transform: rotate(180deg); color: var(--ink); }
+.spec-card[open] .spec-body { display: block; }
+.spec-box p { margin: 0; color: var(--ink-2); font-size: 13.8px; line-height: 1.68; }
+.spec-title { display: block; }
+.spec-head-left { display: flex; }
+.spec-summary { margin: 10px 3px 0; color: var(--ink-3); font-size: 13px; }
+.market-table td:first-child, .rules-table td:first-child { min-width: 125px; }
+.market-table { min-width: 645px; }
+.rules-table { min-width: 590px; }
+.market-table td:nth-child(2) { width: 21%; }
+.market-table td:nth-child(3) { width: 27%; }
+.rules-table td:nth-child(2) { width: 22%; }
+.borrow-title { margin: 0; }
+.local-proposal > p { color: var(--ink-2); font-size: 14px; margin: 0; }
+.opportunity-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.driver-weight { color: var(--accent); font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 700; }
+.driver-track { height: 4px; width: 90px; border-radius: 6px; background: var(--surface-subtle); }
+.driver-track span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.driver-meter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.footer { display: block; }
+.footer p { margin: 5px 0; }
+.search-hit { outline-width: 1.5px; outline-offset: 2px; background-color: var(--accent-soft); }
+tr.search-hit { outline-offset: -2px; }
+h1.search-hit, h2.search-hit, h3.search-hit { border-radius: 6px; }
+.search-clear { height: 30px; width: 30px; display: grid; place-items: center; padding: 0; border-radius: var(--radius-sm); margin-right: -7px; flex: 0 0 30px; }
+.search-clear:hover { background: var(--surface-hover); }
+.search-clear .ico { width: 14px; height: 14px; }
+.side-search input[type=search]::-webkit-search-cancel-button { appearance: none; }
+.search-count { line-height: 1.45; }
+.search-count .search-jump { padding: 1px 6px; margin-left: 3px; color: var(--accent); font-size: inherit; border-radius: 4px; }
+.search-count .search-jump:hover { background: var(--accent-soft); }
+.search-actions { display: flex; align-items: baseline; gap: 4px; }
+.searchable { scroll-margin-top: 26px; }
+.toc a:focus-visible, .mobile-toc-strip a:focus-visible { outline-offset: -2px; }
+.mobile-panel { display: none; }
+:root[data-theme=dark] .step-btn.active .step-btn-num { color: #111827; }
+:root[data-theme=dark] { color-scheme: dark; }
+@media (max-width: 1024px) {
+  .mobile-panel { display: block; position: sticky; top: 0; z-index: 50; border-bottom: 1px solid var(--border); background: var(--bg); }
+  .mobile-bar { position: static; border-bottom: 0; padding-bottom: 7px; }
+  .mobile-panel .icon-btn { width: 38px; height: 38px; }
+  .mobile-panel .side-search { margin: 0 16px 5px; height: 39px; }
+  .mobile-panel .side-search input { font-size: 16px; }
+  .mobile-panel .search-actions { margin: 0 16px 4px; }
+  .mobile-panel .search-count { margin: 0; min-height: 0; }
+  .mobile-toc-strip { display: flex; padding: 5px 16px 8px; border-bottom: 0; background: var(--bg); scrollbar-width: none; }
+  .mobile-toc-strip a { margin: 0; flex-shrink: 0; }
+  .mobile-toc-strip a.active { color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+  .chapter, .searchable { scroll-margin-top: var(--mobile-jump, 156px); }
+  .step-diagram-split { grid-template-columns: minmax(0, 1fr); }
+  .step-canvas { padding: 6px; }
+  .search-clear { width: 38px; height: 36px; flex-basis: 38px; }
+}
+@media (max-width: 680px) {
+  .opportunity-grid { grid-template-columns: minmax(0, 1fr); }
+  .meta-strip { font-size: 12px; gap: 4px 6px; }
+  .report-title { font-size: 27px; }
+  .report-lead { font-size: 15px; }
+  .chapter { margin-top: 38px; padding-top: 34px; }
+  .ch-title { font-size: 21px; }
+  .card, .borrow-row { padding: 15px 16px; }
+  .pill-tab { min-height: 36px; }
+  .node-sub { font-size: 16px; }
+  .axis-label { font-size: 19px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition: none !important; }
+}
+
+
+[data-search-panel] .search-actions { font-size: 12px; color: var(--ink-3); min-height: 0; margin-top: 5px; }
+[data-search-panel] .search-actions:has([data-search-jump][hidden]):has([data-search-count]:empty) { display: none; }
+.mobile-panel [data-search-panel] .search-actions { margin-top: 0; }
+@media (max-width: 680px) {
+  .step-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .step-btn { padding: 8px 9px; }
+  .step-btn-head { gap: 5px; }
+  .step-btn[data-step="5"] { grid-column: 1 / -1; }
+}
+
+
+.ch-verdict { position: relative; border-left: 0; }
+.ch-verdict::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: linear-gradient(180deg, #172554, #2563eb); border-radius: 2px; }
+.takeaway-item { grid-template-columns: 34px minmax(0,1fr); }
+.takeaway-idx { width: 32px; height: 32px; background: #1d4ed8; font-size: 14px; color: #fff; }
+.takeaway-item:last-child .takeaway-idx { background: #a62c38; }
+.report-header:first-child { padding-bottom: 28px; }
+.report-header .meta-strip .source { color: #bfdbfe; text-decoration: none; font-size: inherit; }
+.report-header .stat-card:first-child .stat-val { font-size: clamp(22px, 2.35vw, 34px); }
+.report-header .stat-card.search-hit { background: #233e74; outline-color: #93c5fd; }
+.step-diagram-split { grid-template-columns: 272px minmax(0,1fr); }
+.step-btn { min-width: 260px; }
+.step-btn-head { margin-bottom: 2px; }
+.step-btn-desc { font-size: 12.5px; }
+.step-canvas { background: var(--surface); }
+.product-diagram, .star-chart { max-width: 720px; }
+.step-canvas .product-diagram { max-width: 560px; }
+.chart-card svg { box-shadow: none; }
+.svg-node.node-focal .node-box { fill: #1d4ed8; stroke: #1d4ed8; }
+.svg-node.node-focal .node-title, .svg-node.node-focal .node-sub { fill: #fff; }
+.step-canvas.has-focus .svg-node.lit.node-focal rect.node-box { fill: #1d4ed8; stroke: #1d4ed8; }
+.step-canvas.has-focus .svg-node.lit:not(.node-focal) rect.node-box { fill: var(--accent-soft); }
+.step-canvas.has-focus .svg-edge:not(.lit), .step-canvas.has-focus .edge-label:not(.lit) { opacity: .27; }
+.step-btn-num { color: var(--ink-2); }
+.card-pos, .borrow-row.card-pos { border-top: 3px solid #047857; background: var(--surface); }
+.card-neg, .borrow-row.card-neg { border-top: 3px solid #a62c38; }
+.card-accent, .borrow-row.card-accent { border-top: 3px solid #1e40af; }
+.tag-pos { background: var(--pos-soft); color: var(--pos); border-color: var(--pos-border); }
+.detail-grid { margin-bottom: 14px; }
+.evidence { margin-top: 38px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+.evidence summary { display: flex; align-items: center; justify-content: space-between; padding: 15px 19px; cursor: pointer; list-style: none; font-weight: 720; }
+.evidence summary::-webkit-details-marker { display: none; }
+.evidence[open] summary { border-bottom: 1px solid var(--border); }
+.evidence[open] .chev { transform: rotate(180deg); }
+.evidence-body { padding: 12px 20px 20px; }
+.evidence-body h3 { font-size: 14.5px; margin: 16px 0 4px; }
+.evidence-body p { margin: 3px 0 8px; color: var(--ink-2); font-size: 13.5px; }
+.evidence-body ul { display: flex; flex-wrap: wrap; gap: 4px 12px; list-style: none; padding: 0; margin: 4px 0 0; }
+.evidence-body .source { font-size: 12.5px; }
+.footer { margin-top: 20px; }
+@media (max-width: 1024px) { .step-diagram-split { grid-template-columns: minmax(0,1fr); } }
+@media (max-width: 680px) {
+  .report-header { padding: 22px 17px 20px; }
+  .report-header:first-child { padding-bottom: 20px; }
+  .stats-grid .stat-card:first-child { grid-column: span 2; }
+  .stat-card { padding: 10px 12px; }
+  .step-nav { display: flex; }
+  .step-btn { min-width: min(260px, 100%); }
+  .step-btn[data-step="5"] { grid-column: auto; }
+  .report-title { text-wrap: initial; }
+}
+
+:root[data-theme=dark] .product-diagram { --accent-deep: #1d4ed8; }
+#stepCanvas.has-focus path.svg-edge.lit { stroke: var(--accent); stroke-width: 1px; marker-end: url(#execution-accent); }
+#stepCanvas.has-focus .svg-node.lit:not(.node-focal) .node-box { stroke: var(--accent) !important; stroke-dasharray: none; }
+
+</style>
+
+<!-- pandaai-teardown-seo:start -->
+<meta name="description" content="拆解 pbakaus/impeccable 如何用 24 个设计动作、62 条确定性规则和 4 类页面模式，让 Claude Code / Codex / Cursor 告别通用 AI 模板味。" />
+<meta name="keywords" content="Impeccable, pbakaus/impeccable, AI产品拆解, AI Product Teardown, 开源产品分析, AI产品经理, 反向PRD, Panda AI" />
+<link rel="canonical" href="https://pandaai.me/reports/impeccable.html" />
+<link rel="icon" href="/brand/favicon.ico" />
+<link rel="apple-touch-icon" href="/brand/panda-keycap-icon.png" />
+<meta property="og:site_name" content="Panda AI" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Impeccable 产品深度拆解 — 把 AI 改稿变成可以验收的设计工作：12 万星设计 Skill 深度拆解 | Panda AI" />
+<meta property="og:description" content="拆解 pbakaus/impeccable 如何用 24 个设计动作、62 条确定性规则和 4 类页面模式，让 Claude Code / Codex / Cursor 告别通用 AI 模板味。" />
+<meta property="og:url" content="https://pandaai.me/reports/impeccable.html" />
+<meta property="og:image" content="https://pandaai.me/brand/og-cover.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Impeccable 产品深度拆解 — 把 AI 改稿变成可以验收的设计工作：12 万星设计 Skill 深度拆解 | Panda AI" />
+<meta name="twitter:description" content="拆解 pbakaus/impeccable 如何用 24 个设计动作、62 条确定性规则和 4 类页面模式，让 Claude Code / Codex / Cursor 告别通用 AI 模板味。" />
+<meta name="twitter:image" content="https://pandaai.me/brand/og-cover.png" />
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Impeccable：把 AI 改稿变成可以验收的设计工作：12 万星设计 Skill 深度拆解", "description": "拆解 pbakaus/impeccable 如何用 24 个设计动作、62 条确定性规则和 4 类页面模式，让 Claude Code / Codex / Cursor 告别通用 AI 模板味。", "url": "https://pandaai.me/reports/impeccable.html", "image": "https://pandaai.me/brand/og-cover.png", "datePublished": "2026-12-01", "dateModified": "2026-12-01", "inLanguage": "zh-CN", "author": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me"}, "publisher": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me", "logo": {"@type": "ImageObject", "url": "https://pandaai.me/brand/panda-keycap-icon.png"}}, "about": {"@type": "SoftwareApplication", "name": "Impeccable", "codeRepository": "https://github.com/pbakaus/impeccable"}, "isPartOf": {"@type": "WebSite", "name": "Panda AI — AI Product Teardown Hub", "url": "https://pandaai.me"}}</script>
+<script id="pandaai-ga4" data-measurement-id="G-YMZTP6SZQZ">
+(() => {
+  const id = document.currentScript.dataset.measurementId;
+  if (location.hostname !== 'pandaai.me' || !/^G-[A-Z0-9]+$/.test(id)) return;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function(){ window.dataLayer.push(arguments); };
+  window.gtag('js', new Date());
+  window.gtag('config', id);
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+  document.head.appendChild(s);
+})();
+</script>
+<style id="pandaai-portal-bar-css">
+.panda-portal-pill{position:fixed;right:18px;bottom:18px;z-index:9999;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(15,23,42,.92);color:#f8fafc;border:1px solid rgba(148,163,184,.28);box-shadow:0 10px 28px rgba(15,23,42,.22);backdrop-filter:blur(10px);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Inter",sans-serif;font-size:12px;font-weight:500;line-height:1}
+.panda-portal-pill a{color:#f8fafc !important;text-decoration:none !important;display:inline-flex;align-items:center;gap:5px;padding:3px 6px;border-radius:999px;transition:background .15s ease}
+.panda-portal-pill a:hover{background:rgba(255,255,255,.14)}
+.panda-portal-pill .sep{width:1px;height:12px;background:rgba(148,163,184,.35)}
+@media print{.panda-portal-pill{display:none !important}}
+</style>
+<!-- pandaai-teardown-seo:end -->
+
+</head>
+<body>
+  <a class="skip" href="#report">跳到报告正文</a>
+  <div class="progress-bar" id="progressBar" role="progressbar" aria-label="阅读进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+  <div class="mobile-panel">
+    <div class="mobile-bar"><div><div class="side-brand-title">Impeccable 产品拆解</div><div class="side-brand-sub">2026-12-01 · 120,060 星</div></div><button type="button" class="icon-btn" data-theme-button aria-label="切换深色主题"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg></button></div>
+    <div class="search-count"><div data-search-panel>
+    <div class="side-search"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><label class="visually-hidden" for="search-mobile">搜索报告全文</label>
+      <input id="search-mobile" type="search" data-search-input placeholder="搜功能、规则、痛点…" autocomplete="off">
+      <button type="button" class="search-clear" data-search-clear aria-label="清除搜索" hidden><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="search-actions"><span data-search-count aria-live="polite"></span>
+    <button class="search-jump" type="button" data-search-jump hidden>跳到首处</button></div>
+    </div></div>
+    <nav class="mobile-toc-strip" aria-label="手机章节目录"><a href="#ch0"><span class="toc-num">00</span> 结论与评分</a><a href="#ch1"><span class="toc-num">01</span> 定位与增长</a><a href="#ch2"><span class="toc-num">02</span> 核心旅程</a><a href="#ch3"><span class="toc-num">03</span> 七项产品规格</a><a href="#ch4"><span class="toc-num">04</span> 异常防呆</a><a href="#ch5"><span class="toc-num">05</span> AI 品质与复查</a><a href="#ch6"><span class="toc-num">06</span> 社区与借鉴</a></nav>
+  </div>
+  <div class="shell">
+  <aside class="sidebar" aria-label="报告导航">
+    <div class="side-brand"><div><div class="side-brand-title">Impeccable 产品拆解</div><div class="side-brand-sub">pbakaus/impeccable · 2026-12-01</div></div><button type="button" class="icon-btn" data-theme-button aria-label="切换深色主题"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg></button></div>
+    <div data-search-panel>
+    <div class="side-search"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><label class="visually-hidden" for="search-desktop">搜索报告全文</label>
+      <input id="search-desktop" type="search" data-search-input placeholder="搜功能、规则、痛点…" autocomplete="off">
+      <button type="button" class="search-clear" data-search-clear aria-label="清除搜索" hidden><svg class="ico " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="search-actions"><span data-search-count aria-live="polite"></span>
+    <button class="search-jump" type="button" data-search-jump hidden>跳到首处</button></div>
+    </div>
+    <nav class="toc" aria-label="章节目录"><a href="#ch0"><span class="toc-num">00</span>结论与评分</a><a href="#ch1"><span class="toc-num">01</span>定位与增长</a><a href="#ch2"><span class="toc-num">02</span>核心旅程</a><a href="#ch3"><span class="toc-num">03</span>七项产品规格</a><a href="#ch4"><span class="toc-num">04</span>异常防呆</a><a href="#ch5"><span class="toc-num">05</span>AI 品质与复查</a><a href="#ch6"><span class="toc-num">06</span>社区与借鉴</a></nav>
+    <div class="side-ratio" aria-label="公开正文内容比例">
+      <strong>报告结构</strong>
+      <div class="ratio-bar" aria-hidden="true"><div class="ratio-a"></div><div class="ratio-b"></div></div>
+      <div>产品、体验与规则<br>市场、增长与社区</div>
+    </div>
+  </aside>
+  <main class="main" id="report" tabindex="-1">
+<header class="report-header" data-weight="market">
+  <div class="meta-strip searchable"><span>AI 产品深度拆解</span> <a class="source" href="https://github.com/pbakaus/impeccable" target="_blank" rel="noreferrer noopener" data-count-ignore>GitHub 仓库</a> <span>Apache 2.0</span><time>2026-12-01</time></div>
+  <h1 class="report-title searchable">Impeccable 把 AI 改稿变成可以验收的设计工作</h1>
+  <p class="report-lead searchable">在 Claude Code、Codex 或 Cursor 里点名一处界面，让 AI 带着品牌规则动手。人选方向、看原位试稿，再用规则和真实页面验收。</p>
+  <div class="stats-grid tabular" aria-label="项目规模与核心能力">
+    <div class="stat-card searchable"><div class="stat-label">GitHub Stars</div><div class="stat-val">120,060</div><div class="stat-hint">公开仓库关注</div></div>
+    <div class="stat-card searchable"><div class="stat-label">Forks</div><div class="stat-val">7,218</div><div class="stat-hint">公开复刻</div></div>
+    <div class="stat-card searchable"><div class="stat-label">设计动作</div><div class="stat-val">24</div><div class="stat-hint">含 1 个旧入口</div></div>
+    <div class="stat-card searchable"><div class="stat-label">确定性规则</div><div class="stat-val">62</div><div class="stat-hint">定位网页设计问题</div></div>
+    <div class="stat-card searchable"><div class="stat-label">页面任务模式</div><div class="stat-val">4</div><div class="stat-hint">说服、操作、阅读、体验</div></div>
+  </div>
+</header>
+
+<section class="chapter" id="ch0" data-weight="market">
+  <div class="ch-kicker">00 · 执行摘要</div>
+  <h2 class="ch-title searchable">先打磨一块已有界面，再扩到整条设计流程</h2>
+  <div class="ch-verdict searchable"><span class="tag tag-infer" data-count-ignore>推断</span> <strong>4.2 / 5。团队第一单就挑一个已有页面。</strong> 从定价卡或设置页上最影响操作的一处开始。用户能看到 AI 为什么动这里、修后有没有改善，才值得把同一套方法铺到整站。</div>
+  <div class="takeaway-list">
+    <div class="takeaway-item searchable"><span class="takeaway-idx">1</span><p><span class="tag tag-fact" data-count-ignore>事实</span> <strong>把设计词汇变成操作入口。</strong> 「增强表现力」「压低视觉音量」「修排版」分别对应独立做法。用户也可直接描述目标，再从项目状态拿到优先建议。官网把改善现有界面放在最容易起步的位置。</p></div>
+    <div class="takeaway-item searchable"><span class="takeaway-idx">2</span><p><span class="tag tag-fact" data-count-ignore>事实</span> <strong>品牌共用，页面各有任务。</strong> 受众、事实和约束由产品说明承载，已定视觉约定由设计规范承载，单页简报负责该页面要促成的行为。一个创作平台的营销页、编辑页和帮助页因此适用不同判断。</p></div>
+    <div class="takeaway-item searchable"><span class="takeaway-idx">3</span><p><span class="tag tag-infer" data-count-ignore>推断</span> <strong>质量下限和设计上限由不同证据支撑。</strong> 规则命中适合定位对比度或重复装饰，用户是否能看懂并完成目标仍靠设计点评、真实页面和人工体验。验收时重跑原任务，才能知道修复有没有解决问题。</p></div>
+    <div class="takeaway-item searchable"><span class="takeaway-idx">4</span><p><span class="tag tag-fact" data-count-ignore>事实</span> <strong>同一个安装动作之后，各客户端的反馈能力不同。</strong> Claude Code 和 Codex 可在结束时补做深查，Cursor 新接入主要在改动后反馈，Grok Build 把发现留到回合结束。关闭自动反馈后，手动检查仍可运行。</p></div>
+    <div class="takeaway-item searchable"><span class="takeaway-idx">5</span><p><span class="tag tag-fact" data-count-ignore>事实</span> <strong>最大的信任裂缝出现在「应用」。</strong> 对话离线时，正式版曾默认让本机工具接手文案应用，权限过宽引来了公开反馈。给用户看见执行方、改动范围和回退入口，是试稿工具上线前该过的关。</p></div>
+  </div>
+  <h3 class="sub-heading searchable">六维评分</h3>
+  <p class="body-note searchable"><span class="tag tag-infer" data-count-ignore>推断</span> 六项等权。上手和信任拖低总分，先试一处已有页面能避开大改造的成本。</p>
+  <div class="score-grid"><article class="score-card searchable"><div class="score-top"><span class="score-dim">定位与差异化</span><span class="score-num tabular">4.5 / 5</span></div>
+        <div class="score-track" aria-hidden="true"><div class="score-fill" style="width:90%"></div></div>
+        <div class="score-reason"><span class="tag tag-infer" data-count-ignore>推断</span> 明确把设计意图带入既有项目修改，名称和动作可以直接复述。</div></article>
+<article class="score-card searchable"><div class="score-top"><span class="score-dim">产品交互深度</span><span class="score-num tabular">4.6 / 5</span></div>
+        <div class="score-track" aria-hidden="true"><div class="score-fill" style="width:92%"></div></div>
+        <div class="score-reason"><span class="tag tag-infer" data-count-ignore>推断</span> 任务范围、方向选择、原位试稿和采纳都有对应的人机分工。</div></article>
+<article class="score-card searchable"><div class="score-top"><span class="score-dim">增长与社区声量</span><span class="score-num tabular">4.7 / 5</span></div>
+        <div class="score-track" aria-hidden="true"><div class="score-fill" style="width:94%"></div></div>
+        <div class="score-reason"><span class="tag tag-infer" data-count-ignore>推断</span> 公开快照逾 12 万星，已有独立教程、GitHub 合作及持续发版。</div></article>
+<article class="score-card searchable"><div class="score-top"><span class="score-dim">上手可达性</span><span class="score-num tabular">3.4 / 5</span></div>
+        <div class="score-track" aria-hidden="true"><div class="score-fill" style="width:68%"></div></div>
+        <div class="score-reason"><span class="tag tag-infer" data-count-ignore>推断</span> 已有项目容易试一处，客户端信任、预览能力和项目说明拉开难度。</div></article>
+<article class="score-card searchable"><div class="score-top"><span class="score-dim">信任与边界</span><span class="score-num tabular">3.4 / 5</span></div>
+        <div class="score-track" aria-hidden="true"><div class="score-fill" style="width:68%"></div></div>
+        <div class="score-reason"><span class="tag tag-infer" data-count-ignore>推断</span> 本地检查与同步的说明具体，浏览器应用的默认权限出现过公开争议。</div></article>
+<article class="score-card searchable"><div class="score-top"><span class="score-dim">产品经理可借鉴性</span><span class="score-num tabular">4.6 / 5</span></div>
+        <div class="score-track" aria-hidden="true"><div class="score-fill" style="width:92%"></div></div>
+        <div class="score-reason"><span class="tag tag-infer" data-count-ignore>推断</span> 能直接借用分层简报、并列证据、先预览再采纳和验收条件。</div></article></div>
+</section>
+
+<section class="chapter" id="ch1" data-weight="market">
+  <div class="ch-kicker">01 · 定位、差异化与增长归因</div>
+  <h2 class="ch-title searchable">为什么设计技能能累积 12 万星</h2>
+  <div class="ch-verdict searchable"><span class="tag tag-infer" data-count-ignore>推断</span> 「两个页面怎么又长得一样」很容易被看见，「点评一张定价卡」又容易马上试。前后稿负责被记住，具体动作负责让人开始，项目规范和复查记录才有机会把一次试用变成日常。</div>
+  <figure class="chart-card searchable">
+      <div class="chart-head"><div><h3 class="chart-title">GitHub 累计星标趋势</h3><div class="chart-sub">2026 年累计快照 · 横轴为观测顺序</div></div></div>
+      <svg class="star-chart" viewBox="0 0 520 364" role="img" aria-labelledby="starTitle starDesc"
+      style="display:block;width:100%;height:auto;margin-inline:auto;max-width:680px;text-anchor:middle">
+      <title id="starTitle">GitHub 累计星标与产品事件</title>
+      <desc id="starDesc">四月二十五日累计二万一千一百二十五，十二月一日十二万零六十。虚线表示早期缺口。独立导轨标出建仓、合作和 Loop 发布。</desc>
+      <defs><linearGradient id="impeccableStarArea" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="var(--accent)" stop-opacity=".22"/>
+        <stop offset="100%" stop-color="var(--accent)" stop-opacity=".02"/>
+      </linearGradient></defs>
+      <g class="edges star-grid" fill="none" stroke="var(--border-strong)" stroke-width="1">
+        <path d="M112 204 H480 M56 44 V204"/>
+        <path d="M56 124 H480 M56 44 H480" stroke-dasharray="4 4"/>
+        <path d="M56 204 H112 M60 246 H112" stroke="var(--ink-3)" stroke-dasharray="4 5"/>
+        <path d="M112 176 H154 V77 H196 H238 V70 H280 H322 V54 H364 H406 V44 H448 V204 H112 Z" fill="url(#impeccableStarArea)" stroke="none"/>
+        <path d="M112 176 H154 V77 H196 H238 V70 H280 H322 V54 H364 H406 V44 H448" stroke="var(--accent)" stroke-width="1" vector-effect="non-scaling-stroke"/>
+      </g>
+      <g fill="var(--ink-3)" style="font-size:15px;text-anchor:end">
+        <text x="48" y="209">0</text><text x="48" y="129">6 万</text><text x="48" y="49">12 万</text>
+      </g>
+      <g class="nodes" style="font-family:var(--font-mono)"><g class="star-point"><circle cx="112" cy="176" r="4" fill="var(--surface)" stroke="var(--accent-deep)" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="112" y="160" style="font-size:17.5px;font-weight:750;fill:var(--ink)">21,125</text><text x="112" y="229" style="font-size:15px;fill:var(--ink-3)">04.25</text></g><g class="star-point"><circle cx="196" cy="77" r="4" fill="var(--surface)" stroke="var(--accent-deep)" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="196" y="61" style="font-size:17.5px;font-weight:750;fill:var(--ink)">94,935</text><text x="196" y="229" style="font-size:15px;fill:var(--ink-3)">10.29</text></g><g class="star-point"><circle cx="280" cy="70" r="4" fill="var(--surface)" stroke="var(--accent-deep)" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="280" y="54" style="font-size:17.5px;font-weight:750;fill:var(--ink)">100,370</text><text x="280" y="229" style="font-size:15px;fill:var(--ink-3)">11.02</text></g><g class="star-point"><circle cx="364" cy="54" r="4" fill="var(--surface)" stroke="var(--accent-deep)" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="364" y="38" style="font-size:17.5px;font-weight:750;fill:var(--ink)">112,813</text><text x="364" y="229" style="font-size:15px;fill:var(--ink-3)">11.18</text></g><g class="star-current"><circle cx="448" cy="44" r="4" fill="var(--accent-deep)" stroke="var(--accent-deep)" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="448" y="28" style="font-size:17.5px;font-weight:750;fill:var(--accent-deep)">120,060</text><text x="448" y="229" style="font-size:15px;fill:var(--ink-3)">12.01</text></g></g>
+      <text x="122" y="251" style="text-anchor:start;font-size:14px;fill:var(--ink-3)">早期缺口</text>
+      <g class="event-rail">
+        <text x="24" y="278" style="text-anchor:start;font-size:14px;font-weight:720;fill:var(--ink-3)">项目事件</text>
+        <path d="M24 293 H496" fill="none" stroke="var(--border-strong)" stroke-width="1" vector-effect="non-scaling-stroke"/>
+        <g><path d="M92 293 V302" stroke="var(--border-strong)" stroke-width="1" vector-effect="non-scaling-stroke"/><circle cx="92" cy="293" r="3" fill="var(--ink-3)"/><text x="92" y="324" style="font-size:15px;fill:var(--ink-3)">2025.11.16</text><text x="92" y="348" style="font-size:17px;font-weight:700;fill:var(--ink)">创建仓库</text></g><g><path d="M260 293 V302" stroke="var(--border-strong)" stroke-width="1" vector-effect="non-scaling-stroke"/><circle cx="260" cy="293" r="3" fill="var(--ink-3)"/><text x="260" y="324" style="font-size:15px;fill:var(--ink-3)">2026.06.22</text><text x="260" y="348" style="font-size:17px;font-weight:700;fill:var(--ink)">公布合作</text></g><g><path d="M428 293 V302" stroke="var(--border-strong)" stroke-width="1" vector-effect="non-scaling-stroke"/><circle cx="428" cy="293" r="3" fill="var(--ink-3)"/><text x="428" y="324" style="font-size:15px;fill:var(--ink-3)">2026.11.18</text><text x="428" y="348" style="font-size:17px;font-weight:700;fill:var(--ink)">Loop 0.2.0</text></g>
+      </g>
+    </svg>
+      <figcaption class="caveat"><span class="tag tag-fact" data-count-ignore>事实</span> 4 月 25 日值由 AwesomeRepos 的期末总数与区间净增回推。中间三点取 GitRank，末点取 GitHub。折线只连接这些观测。5 月 7 日与 7 月 26 日分别越过 2.5 万和 5 万星。</figcaption>
+    </figure>
+  
+  <h3 class="sub-heading searchable">四个可定位的成长阶段</h3>
+  <div class="phase-grid">
+    <article class="phase-card searchable"><div class="phase-meta"><time>2025.11 – 2026.05</time><span class="tag tag-fact" data-count-ignore>事实</span></div><h4>设计准则先成为可领取的技能</h4><p>仓库在 2025 年 11 月创建，项目说明注明源自 Anthropic 的 Frontend Design。AwesomeRepos 的历史重建记录在 2026 年 5 月 7 日跨过 2.5 万星。5 月的独立教学视频把它放进四款技能对照，展示用户已经可以按设计任务选择工具。</p><div class="phase-lesson"><span class="tag tag-infer" data-count-ignore>推断</span> 教程把视觉前后稿和一个可照着做的动作放在一起，观众可以拿自己的页面当场试。</div></article>
+    <article class="phase-card searchable"><div class="phase-meta"><time>2026.06 – 07</time><span class="tag tag-fact" data-count-ignore>事实</span></div><h4>获资本背书，进入 GitHub 分发</h4><p>6 月 22 日，作者宣布成立 Renaissance Geek、获得 a16z 支持并与 GitHub 合作。当时自报 GitHub 超过 4 万星、经 skills.sh 安装 16 万次。第三方记录 7 月 26 日跨过 5 万星，官网当前说明 Copilot 应用要在实验功能里启用。</p><div class="phase-lesson"><span class="tag tag-infer" data-count-ignore>推断</span> 内置入口可省去找技能和安装的步骤，合作之前已有可观关注。</div></article>
+    <article class="phase-card searchable"><div class="phase-meta"><time>2026.10 – 11 月初</time><span class="tag tag-fact" data-count-ignore>事实</span></div><h4>关注增长集中在 10 月下旬</h4><p>AwesomeRepos 记录 10 月 25–31 日净增 11,865 星。GitRank 在 11 月 2 日的采样为 100,370 星，与第三方记录的破 10 万日期一致。</p><div class="phase-lesson"><span class="tag tag-infer" data-count-ignore>推断</span> 合作公布后隔了四个月才出现这波加速。合作负责把入口带到新用户面前，十月猛涨值得单独看。</div></article>
+    <article class="phase-card searchable"><div class="phase-meta"><time>2026.11 中下旬</time><span class="tag tag-fact" data-count-ignore>事实</span></div><h4>从单轮改图走向反复审看</h4><p>11 月 18 日发布技能 4.10.0 和 Loop 0.2.0。随后不到两周四次更新技能。安装工具、检查器和 Loop 各有发布节奏。12 月 1 日仓库还有 70 条开放议题，回应环境差异和试稿流程是实际的维护工作。</p><div class="phase-lesson"><span class="tag tag-infer" data-count-ignore>推断</span> 版本推进的重点是把改图后再看一次做成日常动作。对团队，关键是检查结果有没有回到同一个页面。</div></article>
+  </div>
+
+  <h3 class="sub-heading searchable">增长驱动权重</h3>
+  <p class="body-note searchable"><span class="tag tag-infer" data-count-ignore>推断</span> 五格评估一个因素离用户行动有多近。能直接触发「发给别人」「马上试」的理由排在前面。</p>
+  <div class="driver-list"><article class="driver-row searchable"><div class="driver-top"><div class="driver-name">前后稿把痛点讲清楚 <span class="tag tag-infer" data-count-ignore>推断</span></div>
+        <div class="dots" role="img" aria-label="相对强度 5 / 5" title="相对强度 5 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span></div></div>
+        <p class="driver-desc">官网把同一旅馆、同一模型、同一需求的两版并排。观众很快能认出「看着像模板」的问题，并拿自己最想改的一屏试。</p></article>
+<article class="driver-row searchable"><div class="driver-top"><div class="driver-name">一个动作就能试一处 <span class="tag tag-infer" data-count-ignore>推断</span></div>
+        <div class="dots" role="img" aria-label="相对强度 5 / 5" title="相对强度 5 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span></div></div>
+        <p class="driver-desc">用户在熟悉的对话里输入「点评定价卡」。第一条有位置、有改法的问题，让人看见技能在眼前能帮什么。</p></article>
+<article class="driver-row searchable"><div class="driver-top"><div class="driver-name">多客户端和 GitHub 降低发现成本 <span class="tag tag-infer" data-count-ignore>推断</span></div>
+        <div class="dots" role="img" aria-label="相对强度 4 / 5" title="相对强度 4 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span></div></div>
+        <p class="driver-desc">GitHub 合作把设计入口放入 Copilot 应用。在 Claude Code、Codex 或 Cursor 里继续原来的项目，用户也无需重学编辑环境。</p></article>
+<article class="driver-row searchable"><div class="driver-top"><div class="driver-name">免费检查方便团队从小处接入 <span class="tag tag-infer" data-count-ignore>推断</span></div>
+        <div class="dots" role="img" aria-label="相对强度 4 / 5" title="相对强度 4 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span></div></div>
+        <p class="driver-desc">先本地查出一条问题就能开始。团队可先设提醒，再对白名单写明品牌理由，把规则放到日常修改里。</p></article>
+<article class="driver-row searchable"><div class="driver-top"><div class="driver-name">原位试稿方便展示取舍 <span class="tag tag-infer" data-count-ignore>推断</span></div>
+        <div class="dots" role="img" aria-label="相对强度 3 / 5" title="相对强度 3 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span><span class="dot"></span></div></div>
+        <p class="driver-desc">原稿和变体在同一位置切换，演示者可以把区别直接指给别人。选中的版本继续留在项目里供下一轮检查。</p></article>
+<article class="driver-row searchable"><div class="driver-top"><div class="driver-name">公司和合作公告让新用户认识品类 <span class="tag tag-infer" data-count-ignore>推断</span></div>
+        <div class="dots" role="img" aria-label="相对强度 2 / 5" title="相对强度 2 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div></div>
+        <p class="driver-desc">公开宣布融资和合作前已破四万星。公告帮已有需求找到名字，真正的试用动作仍是回到自己的页面做一轮局部修改。</p></article></div>
+
+  <h3 class="sub-heading searchable">四条替代路线 · 同一张定价页怎么改</h3>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="四条设计改稿路线">
+    <table class="market-table">
+      <thead><tr><th scope="col">路线</th><th scope="col">交给 AI 什么</th><th scope="col">评审桌上拿到什么</th><th scope="col">适用的决策</th></tr></thead>
+      <tbody>
+        <tr class="searchable"><td><strong>单个通用提示词</strong><br>如套用 Frontend Design 的指导</td><td>一段任务、风格倾向，要求重排定价区。</td><td>一版改稿，评审者自己追问哪些表达保留、改动如何验证。</td><td><span class="tag tag-infer" data-count-ignore>推断</span> 一次性探索最快。已明确方向，只想试一种表达时花费少。</td></tr>
+        <tr class="searchable"><td><strong>按设计系统约束</strong><br>如 UI UX Pro Max 的设计系统方案</td><td>批准的颜色、字号、组件和页面例外。</td><td>更新后的定价卡能与其他页面对齐，实际选套餐的路径仍需走一遍。</td><td><span class="tag tag-infer" data-count-ignore>推断</span> 改多个页面、交给多人做时最省来回确认，尤其适合品牌规则已清楚的团队。</td></tr>
+        <tr class="searchable"><td><strong>按作品参考改稿</strong><br>如从 Mobbin 找真实流程</td><td>三例购买路径截图，指出要借主次关系还是移动端布局。</td><td>带参考出处的改稿和具体取舍，仍需核对自己的价格、优惠条件和按钮行为。</td><td><span class="tag tag-infer" data-count-ignore>推断</span> 团队还没说清想要什么时，先用可见作品对齐方向。</td></tr>
+        <tr class="self-row searchable"><td><strong>带复查证据的 Skill</strong><br>Impeccable</td><td>真实页面、品牌约定、这轮要解决的操作与限制。</td><td>可定位的修改、前后实页、规则结果与人工采纳决定。</td><td><span class="tag tag-infer" data-count-ignore>推断</span> 问题将来还会复发，或这次修改要交给同事验收时，选择有复查的路线。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="body-note searchable"><span class="tag tag-infer" data-count-ignore>推断</span> 四条路线可以接着用。先借截图开设计讨论，让团队设计系统约束实际改稿，再用有前后证据的检查来确认这轮解决了哪一步。只试一次方向的页面可以在第一条结束。给同一张定价卡做对比时，应固定文案、金额和购买条件，只比较各路线把讨论推进到了哪一步。</p>
+
+  <div class="grid-2 detail-grid">
+    <article class="card card-pos searchable"><h4><span class="tag tag-infer" data-count-ignore>推断</span> 方向争议大，先花时间在参考和选择上</h4><p>定价页有两种难题。团队说不清更想强调套餐差异还是节省金额，先找成品例子，挑「强调一种任务」的理由再做一版。团队已经定好这两件事，直接给提示词试一句新标题更快。此时值得比较的是决策前的来回次数，以及方向确定后有多少内容需要重新做。</p></article>
+    <article class="card card-accent searchable"><h4><span class="tag tag-infer" data-count-ignore>推断</span> 业务风险高，把验证纳入采购和验收</h4><p>如果目标是让同一个用户在桌面和手机都能找到年付额、认出购买条件，先定好金额和状态，再比各条路线能否附上点击路径、移动画面和通过条件。代价要按从委托到可以交接的时间算。一次生成能省几分钟，少掉一轮复核才决定团队愿不愿每次都用。</p></article>
+  </div>
+
+  <h3 class="sub-heading searchable">免费能力、外部服务和许可</h3>
+  <div class="grid-2">
+    <article class="card card-pos searchable"><h4><span class="tag tag-fact" data-count-ignore>事实</span> 本地技能与检测可免费开始</h4><p>公开项目用 Apache 2.0 分发，仓库保留 Anthropic 来源声明。按许可分发修改版须保留适用声明、注明改动，品牌名称与商标权另计。规则检测无需模型额度，首次取得检查器可能联网。实际生成和点评由自己的 AI 工具承担，出图可由客户端能力或用户配置的 OpenAI 服务完成，费用和数据处理遵循各自服务条件。</p></article>
+    <article class="card card-accent searchable"><h4><span class="tag tag-fact" data-count-ignore>事实</span> 外部账号与分发由公司运营</h4><p>Renaissance Geek 运营官网和账号。登录并同意后，可同步设计健康、设计规范全文、保存的点评或审计、桌面和手机截图以及采纳记录，用户可在授权时查看涉及的内容。登录入口免费。融资和 GitHub 分发将它带进更多团队，账号把项目的设计健康和评审历史留在同一处。</p></article>
+  </div>
+  <div class="phase-grid detail-grid">
+    <article class="phase-card searchable"><div class="phase-meta"><span>试用门槛</span><span class="tag tag-infer" data-count-ignore>推断</span></div><h4>个人从免费检查进入</h4><p>用户原先付费的 AI 工具负责做稿，Impeccable 的本地规则负责指出问题。拿现成页面找出一条改得动的问题就能开始。独立创作者也能先测一屏，直到跨回合追踪变重要，再决定是否打开账号同步。</p></article>
+    <article class="phase-card searchable"><div class="phase-meta"><span>团队接入</span><span class="tag tag-infer" data-count-ignore>推断</span></div><h4>团队从复用和留档获得价值</h4><p>当多个同事改同一个品牌，团队关心谁能改动规则、批准候选和同步截图。选型时可以用同一页面交接给第二个人，看他能否据已有决定重现改法并找到原证据。一次可以走通才值得扩大使用范围。</p></article>
+  </div>
+  <p class="body-note searchable"><span class="tag tag-infer" data-count-ignore>推断</span> 已有网站、能打开预览、经常返工的团队最适合先试。临时做一个无交接的草稿，先用手头 AI 也够。账号的长期商业价值，要看保存的评审记录能不能帮下一任少改一轮。</p>
+</section>
+
+<section class="chapter" id="ch2" data-weight="product">
+  <div class="ch-kicker">02 · 产品全貌与端到端旅程</div>
+  <h2 class="ch-title searchable">从一句设计委托到一份可验证的改动</h2>
+  <div class="ch-verdict searchable"><span class="tag tag-infer" data-count-ignore>推断</span> <strong>首次价值时间（TTFV）从一块已有界面测起。</strong> 给已经有 AI 工具和可预览网页的人，首次价值是收到一条指向具体元素、给出下一步的可信发现。新设计第一次有价值的时刻是看到可选择的方向，随后还要经历搭建和验收。两个时点都应纳入产品度量。</div>
+  <figure class="chart-card searchable">
+      <div class="chart-head"><div><h3 class="chart-title">输入加工 · 一次改稿如何带上项目约定</h3><div class="chart-sub">委托与已有依据进入同一份页面简报</div></div></div>
+      <svg class="product-diagram" viewBox="0 0 456 580" role="img" aria-labelledby="infoTitle infoDesc" style="display:block;width:100%;height:auto;margin-inline:auto;max-width:540px"><title id="infoTitle">设计证据与页面简报</title><desc id="infoDesc">人说明当前委托并提供已有材料，AI 查找产品说明与设计规范、整理页面简报，人确认取舍后进入制作。</desc><defs><marker id="info-neutral" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L7 4 L1 7" fill="var(--ink-3)"/></marker><marker id="info-accent" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L7 4 L1 7" fill="var(--accent)"/></marker><marker id="info-return" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L7 4 L1 7" fill="var(--warn)"/></marker></defs><g class="swimlane"><rect x="8" y="8" width="440" height="120" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="24" y="36" style="font-size:14px;font-weight:700;fill:var(--ink-3)">人给材料</text></g><g class="swimlane"><rect x="8" y="164" width="440" height="256" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" stroke-width="1" vector-effect="non-scaling-stroke" stroke-dasharray="4 4"/><text x="24" y="192" style="font-size:14px;font-weight:700;fill:var(--ink-3)">AI 整理背景</text></g><g class="swimlane"><rect x="8" y="456" width="440" height="116" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="24" y="484" style="font-size:14px;font-weight:700;fill:var(--ink-3)">人确认范围</text></g><g class="edges"><path class="svg-edge edge-neutral" d="M96 112 V208" fill="none" stroke="var(--ink-3)" stroke-width="1" vector-effect="non-scaling-stroke" marker-end="url(#info-neutral)"/><path class="svg-edge edge-neutral" d="M348 112 V208" fill="none" stroke="var(--ink-3)" stroke-width="1" vector-effect="non-scaling-stroke" marker-end="url(#info-neutral)"/><path class="svg-edge edge-neutral" d="M96 264 V360 Q96 368 104 368 H140" fill="none" stroke="var(--ink-3)" stroke-width="1" vector-effect="non-scaling-stroke" marker-end="url(#info-neutral)"/><path class="svg-edge edge-neutral" d="M348 264 V360 Q348 368 340 368 H316" fill="none" stroke="var(--ink-3)" stroke-width="1" vector-effect="non-scaling-stroke" marker-end="url(#info-neutral)"/><path class="svg-edge edge-accent" d="M228 396 V500" fill="none" stroke="var(--accent)" stroke-width="1" vector-effect="non-scaling-stroke" marker-end="url(#info-accent)"/></g><g class="nodes"><g class="svg-node node-input"><rect class="node-box" x="24" y="56" width="144" height="56" rx="8" style="fill:var(--surface-subtle);stroke:var(--border-strong);stroke-width:1px;vector-effect:non-scaling-stroke"/><text class="node-title" x="96" y="79" text-anchor="middle" style="fill:var(--ink);font-size:18px;font-weight:730">当前委托</text><text class="node-sub" x="96" y="102" text-anchor="middle" style="fill:var(--ink-2);font-size:14px">目标 · 要保留什么</text></g><g class="svg-node node-input"><rect class="node-box" x="272" y="56" width="152" height="56" rx="8" style="fill:var(--surface-subtle);stroke:var(--border-strong);stroke-width:1px;vector-effect:non-scaling-stroke"/><text class="node-title" x="348" y="79" text-anchor="middle" style="fill:var(--ink);font-size:18px;font-weight:730">已有材料</text><text class="node-sub" x="348" y="102" text-anchor="middle" style="fill:var(--ink-2);font-size:14px">真实界面 · 项目资料</text></g><g class="svg-node"><rect class="node-box" x="24" y="208" width="144" height="56" rx="8" style="fill:var(--surface);stroke:var(--border-strong);stroke-width:1px;vector-effect:non-scaling-stroke"/><text class="node-title" x="96" y="231" text-anchor="middle" style="fill:var(--ink);font-size:18px;font-weight:730">产品说明</text><text class="node-sub" x="96" y="254" text-anchor="middle" style="fill:var(--ink-2);font-size:14px">受众 · 任务 · 约束</text></g><g class="svg-node"><rect class="node-box" x="272" y="208" width="152" height="56" rx="8" style="fill:var(--surface);stroke:var(--border-strong);stroke-width:1px;vector-effect:non-scaling-stroke"/><text class="node-title" x="348" y="231" text-anchor="middle" style="fill:var(--ink);font-size:18px;font-weight:730">设计规范</text><text class="node-sub" x="348" y="254" text-anchor="middle" style="fill:var(--ink-2);font-size:14px">已定视觉与用法</text></g><g class="svg-node node-focal"><rect class="node-box" x="140" y="340" width="176" height="56" rx="8" style="fill:var(--accent-deep);stroke:var(--accent-deep);stroke-width:1px;vector-effect:non-scaling-stroke"/><text class="node-title" x="228" y="363" text-anchor="middle" style="fill:#ffffff;font-size:18px;font-weight:730">本页简报</text><text class="node-sub" x="228" y="386" text-anchor="middle" style="fill:#ffffff;font-size:14px">用途 · 主操作 · 边界</text></g><g class="svg-node node-focal"><rect class="node-box" x="148" y="500" width="160" height="56" rx="8" style="fill:var(--accent-deep);stroke:var(--accent-deep);stroke-width:1px;vector-effect:non-scaling-stroke"/><text class="node-title" x="228" y="523" text-anchor="middle" style="fill:#ffffff;font-size:18px;font-weight:730">确认后开工</text><text class="node-sub" x="228" y="546" text-anchor="middle" style="fill:#ffffff;font-size:14px">先选问题或方向</text></g></g><g class="edge-labels"><g class="edge-label svg-edge"><rect x="104" y="136" width="72" height="20" rx="4" fill="var(--surface)"/><text x="140" y="150.5" text-anchor="middle" style="fill:var(--ink-3);font-size:13px;font-weight:650">任务目标</text></g><g class="edge-label svg-edge"><rect x="268" y="136" width="72" height="20" rx="4" fill="var(--surface)"/><text x="304" y="150.5" text-anchor="middle" style="fill:var(--ink-3);font-size:13px;font-weight:650">原有依据</text></g><g class="edge-label svg-edge"><rect x="104" y="292" width="72" height="20" rx="4" fill="var(--surface)"/><text x="140" y="306.5" text-anchor="middle" style="fill:var(--ink-3);font-size:13px;font-weight:650">产品约束</text></g><g class="edge-label svg-edge"><rect x="268" y="292" width="72" height="20" rx="4" fill="var(--surface)"/><text x="304" y="306.5" text-anchor="middle" style="fill:var(--ink-3);font-size:13px;font-weight:650">视觉约定</text></g><g class="edge-label svg-edge"><rect x="236" y="428" width="72" height="20" rx="4" fill="var(--surface)"/><text x="272" y="442.5" text-anchor="middle" style="fill:var(--accent);font-size:13px;font-weight:650">简报草案</text></g></g></svg>
+      <figcaption class="caveat"><span class="tag tag-fact" data-count-ignore>事实</span> 产品说明和设计规范可跨任务复用。本页简报记录当前页面的用途、要做的事和保留条件。</figcaption>
+    </figure>
+  <div class="grid-2 quality-grid">
+    <article class="card searchable"><h4><span class="tag tag-fact" data-count-ignore>事实</span> 先判断新页面是否需要新视觉</h4><p>同一品牌下新增设置页时，优先看邻近页面的组件、内容密度和原有约定。明确要重设视觉时，先记原页面仍需完成的任务，再讨论值得换掉的表达。已经给定完整方向时，沿着它列制作证据。缺乏现成约定时，让人从候选和常规方案里选。</p></article>
+    <article class="card searchable"><h4><span class="tag tag-infer" data-count-ignore>推断</span> 给两条路径相同的落地验收</h4><p>以功能发布页为例，直接搭建要说清谁会在首屏看到哪项新功能、下一步怎么做。先出视觉稿也要用这套判断来选稿，并提前指出哪些场景必须真实可用。无论先搭建还是先出稿，评审时以实际标题、原有功能和手机上的主动作对照。</p></article>
+  </div>
+
+  <h3 class="sub-heading searchable">四阶段旅程，从第一次点评到采纳</h3>
+  <div class="journey-list">
+    <article class="journey-step searchable"><div class="journey-stage"><strong>接入并定位</strong><span class="journey-time">人选项目和入口</span></div><div class="journey-body"><p><span class="tag tag-fact" data-count-ignore>事实</span> 在项目内安装，选项目级或个人范围，重新打开客户端。常见入口为 <code>/impeccable</code>，Codex 用 <code>$impeccable</code>。安装方式会影响自动反馈和专职复核支持。给一个可预览页面和具体区域，比要求整个产品「高级一些」更容易说明结果。</p><div class="journey-note"><span class="tag tag-infer" data-count-ignore>推断</span> 最大流失点候选是技能已出现、首轮却缺少页面预览或正确的项目说明。进入任务前把页面入口和权限状态摆出来。</div></div></article>
+    <article class="journey-step searchable"><div class="journey-stage"><strong>已有页面</strong><span class="journey-time">先看后改</span></div><div class="journey-body"><p><span class="tag tag-fact" data-count-ignore>事实</span> 「点评定价卡」「微调设置页」走不同入口。AI 读取已有规范、代表性页面、真实文案和状态。人点名要保留的视觉与业务约束，按一次点评选一项先改。用户只问意见时返回建议，明确要改后才进入修改。</p><div class="journey-note"><span class="tag tag-infer" data-count-ignore>推断</span> 以定价页为例，首次价值时间可以计到发现页上出现第一条有位置的改法。</div></div></article>
+    <article class="journey-step searchable"><div class="journey-stage"><strong>新建或重设视觉</strong><span class="journey-time">先定方向</span></div><div class="journey-body"><p><span class="tag tag-fact" data-count-ignore>事实</span> 先补产品说明，按当前页面的访客目标安排说服、操作、阅读或沉浸体验。人确认方向与要检验的首屏表现。允许走先出视觉稿再搭建，或直接搭建再用约定比对。操作页和阅读页默认直接搭建，图像能力、用户给定约束与既有视觉会影响可选路线。</p><div class="journey-note"><span class="tag tag-infer" data-count-ignore>推断</span> 新手容易把选稿当完成。可把「完成方向选择」设为首个里程碑，再单列「能打开并完成主任务」，避免把等素材和等选择混入首轮效率。</div></div></article>
+    <article class="journey-step searchable"><div class="journey-stage"><strong>修改、复查、收尾</strong><span class="journey-time">人决定采纳或返工</span></div><div class="journey-body"><p><span class="tag tag-fact" data-count-ignore>事实</span> 检查器标出可定位的问题，AI 按影响修最小范围。修改后用真实页面和桌面、手机两种尺寸检查行为、布局和内容。可用浏览器内候选稿判断局部改动。形成新视觉规范时，记录批准后形成的约定。</p><div class="journey-note"><span class="tag tag-infer" data-count-ignore>推断</span> 记录「可用 → 定范围 → 看证据 → 采纳」的到达率与耗时。</div></div></article>
+  </div>
+</section>
+
+<section class="chapter" id="ch3" data-weight="product">
+  <div class="ch-kicker">03 · 核心规格 · 反向 PRD</div>
+  <h2 class="ch-title searchable">七份可画原型的产品规格</h2>
+  <div class="ch-verdict searchable"><span class="tag tag-infer" data-count-ignore>推断</span> <strong>做决定和做页面是两次交接。</strong> AI 先把背景、草案和改法拿出来，人确认取舍之后才进入制作。验收再拿页面和规则结果，避免把一句「已优化」当作交付。</div>
+  <figure class="chart-card searchable">
+      <div class="chart-head"><div><h3 class="chart-title">执行联动 · 从提出任务到采纳改动</h3><div class="chart-sub">点步骤查看对应的节点和连线</div></div><button id="resetStepDiagram" class="pill-tab reset-btn" type="button">显示全图</button><span id="stepStatus" class="visually-hidden" aria-live="polite"></span></div>
+      <div class="step-diagram-split"><div class="step-nav" id="stepNav" role="group" aria-label="执行步骤"><button class="step-btn" type="button" data-step="1" aria-controls="stepCanvas" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">01</span>提出任务与边界</span><span class="step-btn-desc">点名区域和保留项</span></button><button class="step-btn" type="button" data-step="2" aria-controls="stepCanvas" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">02</span>查看项目现状</span><span class="step-btn-desc">读说明并查看页面</span></button><button class="step-btn" type="button" data-step="3" aria-controls="stepCanvas" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">03</span>确认处理方向</span><span class="step-btn-desc">选优先问题或视觉方向</span></button><button class="step-btn" type="button" data-step="4" aria-controls="stepCanvas" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">04</span>制作或修改</span><span class="step-btn-desc">围绕已定取舍改稿</span></button><button class="step-btn" type="button" data-step="5" aria-controls="stepCanvas" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">05</span>复查后采纳</span><span class="step-btn-desc">查看双端证据再决定</span></button></div><div class="step-canvas" id="stepCanvas"><svg class="product-diagram" viewBox="0 0 456 444" role="img" aria-labelledby="executionTitle executionDesc" style="display:block;width:100%;height:auto;margin-inline:auto;max-width:540px"><title id="executionTitle">执行步骤与人机分工</title><desc id="executionDesc">先委托和看现状，再由 AI 给建议、人定方向，最后改稿并由人评审结果。</desc><defs><marker id="execution-neutral" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L7 4 L1 7" fill="var(--ink-3)"/></marker><marker id="execution-accent" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L7 4 L1 7" fill="var(--accent)"/></marker><marker id="execution-return" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L7 4 L1 7" fill="var(--warn)"/></marker></defs><g class="swimlane"><rect x="8" y="8" width="440" height="120" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="24" y="36" style="font-size:14px;font-weight:700;fill:var(--ink-3)">委托与现状</text></g><g class="swimlane"><rect x="8" y="164" width="440" height="120" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" stroke-width="1" vector-effect="non-scaling-stroke" stroke-dasharray="4 4"/><text x="24" y="192" style="font-size:14px;font-weight:700;fill:var(--ink-3)">方向与取舍</text></g><g class="swimlane"><rect x="8" y="320" width="440" height="116" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="24" y="348" style="font-size:14px;font-weight:700;fill:var(--ink-3)">改稿与采纳</text></g><g class="edges"><path class="svg-edge edge-neutral" data-steps="1" d="M168 88 H280" fill="none" stroke="var(--ink-3)" stroke-width="1" vector-effect="non-scaling-stroke" marker-end="url(#execution-neutral)"/><path class="svg-edge edge-neutral" data-steps="2" d="M352 112 V208" fill="none" stroke="var(--ink-3)" stroke-width="1" vector-effect="non-scaling-stroke" marker-end="url(#execution-neutral)"/><path class="svg-edge edge-accent" data-steps="3" d="M280 240 H168" fill="none" stroke="var(--accent)" stroke-width="1" vector-effect="non-scaling-stroke" marker-end="url(#execution-accent)"/><path class="svg-edge edge-neutral" data-steps="4" d="M96 264 V364" fill="none" stroke="var(--ink-3)" stroke-width="1" vector-effect="non-scaling-stroke" marker-end="url(#execution-neutral)"/><path class="svg-edge edge-accent" data-steps="5" d="M168 396 H272" fill="none" stroke="var(--accent)" stroke-width="1" vector-effect="non-scaling-stroke" marker-end="url(#execution-accent)"/></g><g class="nodes"><g class="svg-node node-input" data-steps="1"><rect class="node-box" x="24" y="56" width="144" height="56" rx="8" style="fill:var(--surface-subtle);stroke:var(--border-strong);stroke-width:1px;vector-effect:non-scaling-stroke"/><text class="node-title" x="96" y="79" text-anchor="middle" style="fill:var(--ink);font-size:18px;font-weight:730">人给出目标</text><text class="node-sub" x="96" y="102" text-anchor="middle" style="fill:var(--ink-2);font-size:14px">点名范围与约束</text></g><g class="svg-node" data-steps="1,2"><rect class="node-box" x="280" y="56" width="144" height="56" rx="8" style="fill:var(--surface);stroke:var(--border-strong);stroke-width:1px;vector-effect:non-scaling-stroke"/><text class="node-title" x="352" y="79" text-anchor="middle" style="fill:var(--ink);font-size:18px;font-weight:730">AI 查看现状</text><text class="node-sub" x="352" y="102" text-anchor="middle" style="fill:var(--ink-2);font-size:14px">项目说明与页面</text></g><g class="svg-node" data-steps="2,3"><rect class="node-box" x="280" y="208" width="144" height="56" rx="8" style="fill:var(--surface);stroke:var(--border-strong);stroke-width:1px;vector-effect:non-scaling-stroke"/><text class="node-title" x="352" y="231" text-anchor="middle" style="fill:var(--ink);font-size:18px;font-weight:730">AI 提出建议</text><text class="node-sub" x="352" y="254" text-anchor="middle" style="fill:var(--ink-2);font-size:14px">点评或候选方向</text></g><g class="svg-node node-focal" data-steps="3,4"><rect class="node-box" x="24" y="208" width="144" height="56" rx="8" style="fill:var(--accent-deep);stroke:var(--accent-deep);stroke-width:1px;vector-effect:non-scaling-stroke"/><text class="node-title" x="96" y="231" text-anchor="middle" style="fill:#ffffff;font-size:18px;font-weight:730">人确认取舍</text><text class="node-sub" x="96" y="254" text-anchor="middle" style="fill:#ffffff;font-size:14px">先选问题或方向</text></g><g class="svg-node" data-steps="4,5"><rect class="node-box" x="24" y="364" width="144" height="56" rx="8" style="fill:var(--surface);stroke:var(--border-strong);stroke-width:1px;vector-effect:non-scaling-stroke"/><text class="node-title" x="96" y="387" text-anchor="middle" style="fill:var(--ink);font-size:18px;font-weight:730">AI 改稿</text><text class="node-sub" x="96" y="410" text-anchor="middle" style="fill:var(--ink-2);font-size:14px">围绕同一个目标</text></g><g class="svg-node node-focal" data-steps="5"><rect class="node-box" x="272" y="364" width="152" height="56" rx="8" style="fill:var(--accent-deep);stroke:var(--accent-deep);stroke-width:1px;vector-effect:non-scaling-stroke"/><text class="node-title" x="348" y="387" text-anchor="middle" style="fill:#ffffff;font-size:18px;font-weight:730">人复核结果</text><text class="node-sub" x="348" y="410" text-anchor="middle" style="fill:#ffffff;font-size:14px">看证据后决定</text></g></g><g class="edge-labels"><g class="edge-label svg-edge" data-steps="1"><rect x="188" y="60" width="72" height="20" rx="4" fill="var(--surface)"/><text x="224" y="74.5" text-anchor="middle" style="fill:var(--ink-3);font-size:13px;font-weight:650">改稿范围</text></g><g class="edge-label svg-edge" data-steps="2"><rect x="272" y="136" width="72" height="20" rx="4" fill="var(--surface)"/><text x="308" y="150.5" text-anchor="middle" style="fill:var(--ink-3);font-size:13px;font-weight:650">现状证据</text></g><g class="edge-label svg-edge" data-steps="3"><rect x="188" y="212" width="72" height="20" rx="4" fill="var(--surface)"/><text x="224" y="226.5" text-anchor="middle" style="fill:var(--accent);font-size:13px;font-weight:650">候选方案</text></g><g class="edge-label svg-edge" data-steps="4"><rect x="104" y="292" width="72" height="20" rx="4" fill="var(--surface)"/><text x="140" y="306.5" text-anchor="middle" style="fill:var(--ink-3);font-size:13px;font-weight:650">已确认方向</text></g><g class="edge-label svg-edge" data-steps="5"><rect x="184" y="368" width="72" height="20" rx="4" fill="var(--surface)"/><text x="220" y="382.5" text-anchor="middle" style="fill:var(--accent);font-size:13px;font-weight:650">改后证据</text></g></g></svg></div></div>
+      <figcaption class="caveat"><span class="tag tag-fact" data-count-ignore>事实</span> 已有页面可从局部点评开始。新建或重设视觉时，先定方向再制作。</figcaption>
+    </figure>
+  <div class="pill-tabs" id="specFilter" role="group" aria-label="规格分类">
+    <button class="pill-tab active" type="button" data-cat="all" aria-pressed="true">全部 7 项</button>
+    <button class="pill-tab" type="button" data-cat="plan" aria-pressed="false">起步与定向</button>
+    <button class="pill-tab" type="button" data-cat="improve" aria-pressed="false">改善与检查</button>
+    <button class="pill-tab" type="button" data-cat="ship" aria-pressed="false">试稿与验收</button>
+  </div>
+  <p id="specEmpty" class="caveat" role="status" hidden>当前分类没有吻合规格。可切换「全部」或清除搜索。</p>
+  <div class="spec-stack" id="specStack">
+    <details id="spec-1" class="spec-card searchable" data-cat="plan" open><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">1. 项目说明、设计规范与单页简报</span><span class="spec-sub">把用户、品牌和页面目的留给下一次任务</span></span><svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h5>操作与反馈</h5><p><span class="tag tag-fact" data-count-ignore>事实</span> 在项目对话里运行 <code>init</code>，先检查已有项目材料，再回答关键缺口。新建项目说明需有确认机会。运行 <code>document</code> 归纳既有配色、排版、组件惯例和用法，另配单页简报描述访客要完成的主任务。</p></div><div class="spec-box"><h5>产出与关键规则</h5><p><span class="tag tag-fact" data-count-ignore>事实</span> 产品说明保留主要用户、任务、业务定位、已确认品牌承诺与证据。设计规范描述现有或获批视觉，单页简报承载本页模式。用户可先看到待确认项。长说明按任务取用。</p></div><div class="spec-box"><h5>范围与例外</h5><p><span class="tag tag-fact" data-count-ignore>事实</span> 有现成说明只修缺项和过时项。上层与当前应用均可能承载规则时先确认写入范围。尚无依据的价格、证言和能力保留待定。视觉方向在后续环节讨论。 <span class="tag tag-infer" data-count-ignore>推断</span> 因此可用「项目共用／仅此页」两个标签让人看出影响范围。</p></div><div class="spec-box"><h5>原型验收</h5><p><span class="tag tag-infer" data-count-ignore>推断</span> 用同一项目分别点评官网和设置页。两处都应复用品牌事实与必须保留的元素，前者突出理解价值和下一步，后者突出状态、效率和恢复。改设置页简报后，重开会话复查官网标准仍按其自身任务。</p></div></div></div></details>
+<details id="spec-2" class="spec-card searchable" data-cat="improve"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">2. 从模糊改稿转成有目标的动作</span><span class="spec-sub">24 项入口按结果分组，含一项兼容旧用法的入口</span></span><svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h5>操作与反馈</h5><p><span class="tag tag-fact" data-count-ignore>事实</span> 在对话中选页面与动作，例如 <code>quieter</code> 降低装饰竞争，<code>typeset</code> 理清字体层级，<code>harden</code> 补极端状态。官网菜单按创建规划、评价、表现、化简加固和系统整理组织。<code>live</code>、<code>generate</code> 负责网页候选预览。</p></div><div class="spec-box"><h5>产出与关键规则</h5><p><span class="tag tag-fact" data-count-ignore>事实</span> 未点名动作时先给建议。未初始化先推荐 <code>init</code>。有界面无设计规范建议 <code>document</code>。根据近期调整、检查记录和预览是否运行给两三条排序建议、理由和完整入口。常用动作可固定为快捷指令。</p></div><div class="spec-box"><h5>范围与例外</h5><p><span class="tag tag-fact" data-count-ignore>事实</span> 局部打磨保留原身份、行为和业务内容。明确要重设视觉时走新方向，用户已经指定的品牌表达优先于「常见套路」提醒。 <span class="tag tag-infer" data-count-ignore>推断</span> 同一块同时要求更大胆又更克制时，可先确认哪一层要突出、哪一层退后。</p></div><div class="spec-box"><h5>原型验收</h5><p><span class="tag tag-infer" data-count-ignore>推断</span> 用「定价页不够好看」打开建议，看到两至三项和用途说明。选择压低装饰只调整定价卡内辅助信息，保留购买动作和真实价格。再试「点名前往该组件」及「只问建议」两种语气，分别得到范围内调整和建议。</p></div></div></div></details>
+<details id="spec-3" class="spec-card searchable" data-cat="plan"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">3. 新视觉方向选择与搭建路线</span><span class="spec-sub">先对齐要证明的事，再决定用不用出稿</span></span><svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h5>操作与反馈</h5><p><span class="tag tag-fact" data-count-ignore>事实</span> 操作或阅读页面首先定义任务。表达类新页根据用户使用场景提出方向。已有绑定方向时可直接以它为准。需要选时，方向卡给出视觉特征、首屏怎么讲、为什么服务用户，以及常规路线。用户可以选、换一批或给出自己的方向。</p></div><div class="spec-box"><h5>产出与关键规则</h5><p><span class="tag tag-fact" data-count-ignore>事实</span> 在支持出图且适合的页面中，可先选视觉稿再搭建，或直接搭建、保留选稿作为评审参考。两种路径都明确要证明的主张、首屏行为、素材角色和适配方式。纯文字方向卡仍保留配色提示、视觉依据与选择。</p></div><div class="spec-box"><h5>范围与例外</h5><p><span class="tag tag-fact" data-count-ignore>事实</span> 已有视觉一致性时，新增页面先按现有惯例扩展。有明确重设请求时才重新定方向。原生、本地不可预览和无图像能力场景会改变展示与复核方式。素材来源与商业事实要区分。缺好证据时将事实标待定。</p></div><div class="spec-box"><h5>原型验收</h5><p><span class="tag tag-infer" data-count-ignore>推断</span> 对同一发布会新页提供三张方向卡，每张都展示首屏内容、主操作和适配想法。用文字也能完成选择。以批准视觉稿搭建时，验收真实标题和按钮可操作、素材来源能追溯、手机没有裁掉主要任务。</p></div></div></div></details>
+<details id="spec-4" class="spec-card searchable" data-cat="improve"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">4. 点评、审计和确定性检查</span><span class="spec-sub">同一处界面能收到三种有边界的证据</span></span><svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h5>操作与反馈</h5><p><span class="tag tag-fact" data-count-ignore>事实</span> <code>critique</code> 评设计和可用性，根据可评分的启发项给分并提优先修订。<code>audit</code> 检查可访问性、主题、响应布局和性能，按 P0 至 P3 列出问题。<code>detect</code> 按固定规则找可定位的表现或规范问题。</p></div><div class="spec-box"><h5>产出与关键规则</h5><p><span class="tag tag-fact" data-count-ignore>事实</span> 网页点评说明如何独立收集设计判断与检查结果，再并列对照。局部标注可叠在被检查页面，点击或悬停找具体问题。结果描述谁受影响、改哪里以及如何复查。决定采纳由人做。支持的安装方式和浏览器条件决定呈现方式。</p></div><div class="spec-box"><h5>范围与例外</h5><p><span class="tag tag-fact" data-count-ignore>事实</span> 单看文件与打开页面是不同覆盖面。小字、对比度或跨屏问题要用适当的页面证据。机构标准和品牌选择可解释某些命中。未能运行、未能二次审读和原生不适用分别交代。</p></div><div class="spec-box"><h5>原型验收</h5><p><span class="tag tag-infer" data-count-ignore>推断</span> 在三件已知问题的样例里标记标题渐变、弱对比和购前信息缺失。看到规则位置、页面证据和设计判断分别出现。关闭可视标注后，报告应显示仍取得的证据及范围，且保留改稿决定。</p></div></div></div></details>
+<details id="spec-5" class="spec-card searchable" data-cat="improve"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">5. 自动设计反馈与项目开关</span><span class="spec-sub">区分何时提醒、为何静默和手动补检</span></span><svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h5>操作与反馈</h5><p><span class="tag tag-fact" data-count-ignore>事实</span> 安装器视客户端给出自动检查选择。Codex 需核对接入信任，Claude Code 与 Codex 支持改动后提醒和回合末深查。Cursor 新接入在改动后提醒，旧项目可能在写入前拦截，更新或修复接入时可迁移。</p></div><div class="spec-box"><h5>产出与关键规则</h5><p><span class="tag tag-fact" data-count-ignore>事实</span> Grok Build 的发现主要在结束时出现。Hermes 启用插件后，改动反馈随对应结果返回，并有收尾检查。Copilot 支持的接入在每次改动检查，VS Code 市场版只装技能。Gemini 支持部分流程提示，逐次设计检查不在其支持面。</p></div><div class="spec-box"><h5>范围与例外</h5><p><span class="tag tag-fact" data-count-ignore>事实</span> 项目可关闭自动反馈或让干净回执保持安静，改动后的检查范围也可调。手动检查仍按项目排除规则运行。未接通时引导手动补检。有本地安装同意且功能已开启时，才可自动修复失效接入。</p></div><div class="spec-box"><h5>原型验收</h5><p><span class="tag tag-infer" data-count-ignore>推断</span> 用同一含明显问题的网页，各试「自动启用并获信任」「安静」「关闭自动」三种设置。预期正常模式出可定位问题，安静时保留实质提醒，关闭后仍可主动查出问题。结束回执要写明覆盖了哪些改动。</p></div></div></div></details>
+<details id="spec-6" class="spec-card searchable" data-cat="ship"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">6. 浏览器试稿、采纳与文案应用</span><span class="spec-sub">把局部改动的决定留在元素旁</span></span><svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h5>操作与反馈</h5><p><span class="tag tag-fact" data-count-ignore>事实</span> 在打开的本地页面进入 <code>live</code>，选元素并指定例如「更醒目」的方向。也可用 <code>generate</code> 从对话直接点名目标。候选稿在页面原位置切换，对比同一内容与上下文，再采纳其中一个。</p></div><div class="spec-box"><h5>产出与关键规则</h5><p><span class="tag tag-fact" data-count-ignore>事实</span> 候选预览供选择，采纳后写回项目。手工文案改动先暂存，再由「应用」交给当前对话或本机工具处理。这个应用动作适合单独告诉用户谁来处理、允许改哪里。</p></div><div class="spec-box"><h5>范围与例外</h5><p><span class="tag tag-fact" data-count-ignore>事实</span> 需要正在运行的本地网页和相应浏览器能力。断连先尝试恢复当前试稿，确实无活动会话时再改为直接编辑。第三方线上页面适合浏览器规则审看，采纳候选写回针对本地项目。</p></div><div class="spec-box"><h5>原型验收</h5><p><span class="tag tag-infer" data-count-ignore>推断</span> 在定价卡上切换原稿与两个候选，检查没点采纳前重载还能看到原稿。采纳后在正常项目预览中重查，保证价格、入口和键盘操作仍有效。暂存一处文案但让当前对话离线时，页面应明确接手者及失败恢复路径。</p></div></div></div></details>
+<details id="spec-7" class="spec-card searchable" data-cat="ship"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">7. 改完复查与交付</span><span class="spec-sub">拿真实使用证明问题已经消除</span></span><svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h5>操作与反馈</h5><p><span class="tag tag-fact" data-count-ignore>事实</span> <code>polish</code> 先看近期仍适用的点评，再亲自走一遍目标。先处理阻塞、数据丢失、误导反馈与不可访问，再补空白、加载、失败、成功与权限状态，最后才处理视觉和动效一致性。</p></div><div class="spec-box"><h5>产出与关键规则</h5><p><span class="tag tag-fact" data-count-ignore>事实</span> 对着同一目标看桌面和手机，检查长内容、交互态和真实比例。视觉稿路线以获批稿逐块比对。能独立复核时交给单独的评审角色，条件不具备时明确复核范围。建立或重设的视觉系统形成新的可读规范。</p></div><div class="spec-box"><h5>范围与例外</h5><p><span class="tag tag-fact" data-count-ignore>事实</span> 点评快照与当前目标对不上时重新评估，并保留历史趋势。是否保留一条规则命中，要有局部理由和可重验证据。网页缺少实际标注时照样可报告所得材料，但要列检查限制。</p></div><div class="spec-box"><h5>原型验收</h5><p><span class="tag tag-infer" data-count-ignore>推断</span> 对「移动端无法确认订阅」留一份改前和改后说明。在 390 与 1440 两种宽度重跑成功、失败、返回三条路径，复查关联问题，给出逐项通过或待补。没有打开手机布局时，把该项留成待验。</p></div></div></div></details>
+<p class="spec-summary" id="specSummary" aria-live="polite" data-count-ignore>显示 7 / 7 项规格</p>
+  </div>
+  <h3 class="sub-heading searchable">自动提醒取决于客户端，先确认回执再完成任务</h3>
+<div class="table-wrap" tabindex="0" role="region" aria-label="不同客户端的自动设计反馈">
+  <table class="rules-table">
+    <thead><tr><th scope="col">安装环境</th><th scope="col">何时看到反馈</th><th scope="col">要确认的前提</th></tr></thead>
+    <tbody>
+      <tr class="searchable"><td><strong>Claude Code、Codex</strong></td><td>改动后先反馈明确问题，回合结束把编辑过的页面补查一次。</td><td><span class="tag tag-fact" data-count-ignore>事实</span> Codex 常规安装后要确认对项目自动检查的信任。更新了接入内容时核对状态。使用 Claude Code 的团队共用设置时，检查是否以团队约定的方式装好。</td></tr>
+      <tr class="searchable"><td><strong>Cursor</strong></td><td>当前接入改动后返回结果，保留在每次编辑的对话中。</td><td><span class="tag tag-fact" data-count-ignore>事实</span> 按当前正式版说明，旧项目可能还沿用写入前拦截。更新后重开并检查能否收到新的反馈。回合末的补查依赖用户主动运行。</td></tr>
+      <tr class="searchable"><td><strong>Grok Build、Hermes</strong></td><td>Grok Build 汇总到结束时。Hermes 可看到逐次写入反馈和收尾结果。</td><td><span class="tag tag-fact" data-count-ignore>事实</span> 分别需要信任接入与启用检查插件。Grok Build 写完当下的静默符合说明。</td></tr>
+      <tr class="searchable"><td><strong>GitHub Copilot、Gemini</strong></td><td>支持的 Copilot 接入逐次改后检查。Gemini 主要提示开始或完成状态。</td><td><span class="tag tag-fact" data-count-ignore>事实</span> Copilot 命令行的项目级接入需纳入主分支。VS Code 市场版包含技能，逐次反馈另行接入。Gemini 的部分流程提示存在系统差异。</td></tr>
+    </tbody>
+  </table>
+</div>
+<p class="body-note searchable"><span class="tag tag-infer" data-count-ignore>推断</span> 对外支持表给三个状态「指导可用」「已收到自动反馈」「可在浏览器复核」。用同一处问题走一遍，就能看出团队卡在接入、提示还是预览。</p>
+
+</section>
+
+<section class="chapter" id="ch4" data-weight="product">
+  <div class="ch-kicker">04 · 隐藏细节与异常规则</div>
+  <h2 class="ch-title searchable">哪一些看似正常的操作会被改道</h2>
+  <div class="ch-verdict searchable"><span class="tag tag-infer" data-count-ignore>推断</span> 反馈要把「页面有问题」「当前检查没跑完」「这是同意保留的设计」传成三个清楚的状态。工程和设计可以从状态直接接手，分别修页面、补复查或保留例外。</div>
+  <div class="grid-2 detail-grid">
+    <article class="card searchable"><h4><span class="tag tag-fact" data-count-ignore>事实</span> 从当前页面推断视觉权威</h4><p>已有页面的设计系统可能存在于实际界面中，即使设计规范尚未整理。小改先找有代表性的页面，判断获批的颜色、排版和组件。明确要换视觉时才走重设方向。如果要更新既有规范，先向人展示需重写或合并的内容。</p></article>
+    <article class="card searchable"><h4><span class="tag tag-fact" data-count-ignore>事实</span> 例外要能被重新检查</h4><p>自动与手动扫描共用项目的排除规则。可小到某文件中某条规则的一项值，并标理由。手动检查能识别已失效的就地例外，团队可以定期清掉。否则今天为旧导出留的豁免，未来可能吞掉同类新问题。</p></article>
+  </div>
+  <div class="grid-2 quality-grid detail-grid">
+    <article class="card card-pos searchable"><h4><span class="tag tag-fact" data-count-ignore>事实</span> 安静模式留住真正的问题</h4><p>团队可减少每次改动后的提示，已经发现的问题仍会打回给 AI。人工扫描可以独立重跑。适合把提醒放进编辑过程又不想让正常操作一直弹消息的团队。</p></article>
+    <article class="card card-accent searchable"><h4><span class="tag tag-fact" data-count-ignore>事实</span> 点评过期就重看当前页面</h4><p>打磨时优先找仍适用的点评。目标变化后重新检查，旧报告留在历史里供比较。设计负责人接到二次改稿时，应从最新页面上看到还没解决的那条任务阻塞。</p></article>
+  </div>
+  <h3 class="sub-heading searchable">八条可直接拿去设计异常状态的规则</h3>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="八条异常规则">
+    <table class="rules-table">
+      <thead><tr><th scope="col">场景</th><th scope="col">容易出现的结果</th><th scope="col">当前行为</th></tr></thead>
+      <tbody>
+        <tr class="searchable"><td><strong>已有页面，尚无设计规范</strong></td><td>误以为是全新界面</td><td><span class="tag tag-fact" data-count-ignore>事实</span> 先看既有视觉是否成体系，再决定保留、扩充或重设。进入局部打磨时也能沿用已一致的惯例。</td></tr>
+        <tr class="searchable"><td><strong>子项目继承上层产品说明</strong></td><td>某个小应用误改全组规则</td><td><span class="tag tag-fact" data-count-ignore>事实</span> 初始化先确认要写在共用范围还是单个应用。已有说明只补缺口或修过时内容。</td></tr>
+        <tr class="searchable"><td><strong>约定字体命中「常用字体」提醒</strong></td><td>误把品牌识别改没</td><td><span class="tag tag-fact" data-count-ignore>事实</span> 显式品牌准则优先。可只豁免这条规则对指定值的命中，并写明原因。尤应保留同时存在的阅读问题。</td></tr>
+        <tr class="searchable"><td><strong>装好了技能却没反馈</strong></td><td>把静默当成通过</td><td><span class="tag tag-fact" data-count-ignore>事实</span> 项目诊断区分未连通、被禁用或缺少客户端支持。网页类任务未接通自动反馈时，在结束前走一次手动检查。旧例外和临时状态也可一并排查。</td></tr>
+        <tr class="searchable"><td><strong>移动端溢出、浏览器局部标注打不开</strong></td><td>用桌面或文字猜小屏表现</td><td><span class="tag tag-fact" data-count-ignore>事实</span> 页面可用时要求真实浏览检查。标注不可用时记录失败步骤和替代证据，保留可执行的手动检查。严格的页面安全设置可能使标注未出现，公开议题给出实例。</td></tr>
+        <tr class="searchable"><td><strong>目标扫描失败</strong></td><td>页面无法打开被误判为零问题</td><td><span class="tag tag-fact" data-count-ignore>事实</span> 结果区分扫描完成无发现、已发现问题和无法完成检查。对不可访问、未启动或超时目标需先恢复预览。只扫本地文件时，报告的覆盖范围随之缩小。</td></tr>
+        <tr class="searchable"><td><strong>新稿在首屏或响应式关口反复失败</strong></td><td>在合成图上局部涂改，留下同类问题</td><td><span class="tag tag-fact" data-count-ignore>事实</span> 视觉稿路线按元素检查来源与呈现。首屏或适配三次失败时可转入人工组件审看，在同一稿件上标出同意或要求修改的部件，再按批准部件组装。</td></tr>
+        <tr class="searchable"><td><strong>把网页检测用在原生移动界面</strong></td><td>获得无意义的「干净」结论</td><td><span class="tag tag-fact" data-count-ignore>事实</span> 网页检查器和浏览器试稿只用于网页。原生目标用平台设计约定、模拟器或设备截图及实际行为评审。未取得真实截图时须说明。</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="chapter" id="ch5" data-weight="product">
+  <div class="ch-kicker">05 · AI 品质防护与效果验证</div>
+  <h2 class="ch-title searchable">把问题发现、设计判断和上线决定分开交付</h2>
+  <div class="ch-verdict searchable"><span class="tag tag-infer" data-count-ignore>推断</span> 模型很容易把「审美偏好」「可复现缺陷」「原本获批的例外」写成同一类命令。最有用的做法是让每条建议带着来源、适用范围和复查方法，最终由人以真实页面的使用结果作决定。</div>
+  <figure class="chart-card searchable">
+      <div class="chart-head"><div><h3 class="chart-title">质检与返工 · 人用两类证据做决定</h3><div class="chart-sub">规则定位问题，点评解释影响，人工验收决定交付</div></div><div class="diagram-legend"><span class="legend-item"><span class="legend-swatch focal"></span>人工判断</span><span class="legend-item"><span class="legend-swatch risk"></span>返工</span></div></div>
+      <svg class="product-diagram" viewBox="0 0 456 568" role="img" aria-labelledby="qualityTitle qualityDesc" style="display:block;width:100%;height:auto;margin-inline:auto;max-width:540px"><title id="qualityTitle">设计质量检查、返工与交付</title><desc id="qualityDesc">工具扫描与 AI 点评各自给证据，人定优先级。AI 改完后由人按同一任务和屏宽复查，再返工或交付。</desc><defs><marker id="quality-neutral" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L7 4 L1 7" fill="var(--ink-3)"/></marker><marker id="quality-accent" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L7 4 L1 7" fill="var(--accent)"/></marker><marker id="quality-return" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L7 4 L1 7" fill="var(--warn)"/></marker></defs><g class="swimlane"><rect x="8" y="8" width="440" height="120" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" stroke-width="1" vector-effect="non-scaling-stroke" stroke-dasharray="4 4"/><text x="24" y="36" style="font-size:14px;font-weight:700;fill:var(--ink-3)">工具与 AI 提供证据</text></g><g class="swimlane"><rect x="8" y="168" width="440" height="112" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="24" y="196" style="font-size:14px;font-weight:700;fill:var(--ink-3)">人定优先级</text></g><g class="swimlane"><rect x="8" y="324" width="440" height="236" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="24" y="352" style="font-size:14px;font-weight:700;fill:var(--ink-3)">执行改动与人工验收</text></g><g class="edges"><path class="svg-edge edge-neutral" d="M96 112 V232 Q96 240 104 240 H144" fill="none" stroke="var(--ink-3)" stroke-width="1" vector-effect="non-scaling-stroke" marker-end="url(#quality-neutral)"/><path class="svg-edge edge-neutral" d="M348 112 V232 Q348 240 340 240 H312" fill="none" stroke="var(--ink-3)" stroke-width="1" vector-effect="non-scaling-stroke" marker-end="url(#quality-neutral)"/><path class="svg-edge edge-neutral" d="M176 268 V292 Q176 300 168 300 H104 Q96 300 96 308 V372" fill="none" stroke="var(--ink-3)" stroke-width="1" vector-effect="non-scaling-stroke" marker-end="url(#quality-neutral)"/><path class="svg-edge edge-accent" d="M168 412 H272" fill="none" stroke="var(--accent)" stroke-width="1" vector-effect="non-scaling-stroke" marker-end="url(#quality-accent)"/><path class="svg-edge edge-neutral" d="M372 428 V492" fill="none" stroke="var(--ink-3)" stroke-width="1" vector-effect="non-scaling-stroke" marker-end="url(#quality-neutral)"/><path class="svg-edge edge-return" d="M280 428 V462 Q280 470 272 470 H104 Q96 470 96 462 V428" fill="none" stroke="var(--warn)" stroke-width="1" vector-effect="non-scaling-stroke" marker-end="url(#quality-return)" stroke-dasharray="5 4"/></g><g class="nodes"><g class="svg-node"><rect class="node-box" x="24" y="56" width="144" height="56" rx="8" style="fill:var(--surface);stroke:var(--border-strong);stroke-width:1px;vector-effect:non-scaling-stroke"/><text class="node-title" x="96" y="79" text-anchor="middle" style="fill:var(--ink);font-size:18px;font-weight:730">确定性检查</text><text class="node-sub" x="96" y="102" text-anchor="middle" style="fill:var(--ink-2);font-size:14px">工具定位命中项</text></g><g class="svg-node"><rect class="node-box" x="272" y="56" width="152" height="56" rx="8" style="fill:var(--surface);stroke:var(--border-strong);stroke-width:1px;vector-effect:non-scaling-stroke"/><text class="node-title" x="348" y="79" text-anchor="middle" style="fill:var(--ink);font-size:18px;font-weight:730">AI 设计点评</text><text class="node-sub" x="348" y="102" text-anchor="middle" style="fill:var(--ink-2);font-size:14px">解释任务与影响</text></g><g class="svg-node node-focal"><rect class="node-box" x="144" y="212" width="168" height="56" rx="8" style="fill:var(--accent-deep);stroke:var(--accent-deep);stroke-width:1px;vector-effect:non-scaling-stroke"/><text class="node-title" x="228" y="235" text-anchor="middle" style="fill:#ffffff;font-size:18px;font-weight:730">人排序与取舍</text><text class="node-sub" x="228" y="258" text-anchor="middle" style="fill:#ffffff;font-size:14px">确认保留与调整</text></g><g class="svg-node"><rect class="node-box" x="24" y="372" width="144" height="56" rx="8" style="fill:var(--surface);stroke:var(--border-strong);stroke-width:1px;vector-effect:non-scaling-stroke"/><text class="node-title" x="96" y="395" text-anchor="middle" style="fill:var(--ink);font-size:18px;font-weight:730">AI 修改</text><text class="node-sub" x="96" y="418" text-anchor="middle" style="fill:var(--ink-2);font-size:14px">从最小范围开始</text></g><g class="svg-node node-focal"><rect class="node-box" x="272" y="372" width="152" height="56" rx="8" style="fill:var(--accent-deep);stroke:var(--accent-deep);stroke-width:1px;vector-effect:non-scaling-stroke"/><text class="node-title" x="348" y="395" text-anchor="middle" style="fill:#ffffff;font-size:18px;font-weight:730">人看复查证据</text><text class="node-sub" x="348" y="418" text-anchor="middle" style="fill:#ffffff;font-size:14px">同任务 · 同屏宽</text></g><g class="svg-node"><rect class="node-box" x="280" y="492" width="144" height="56" rx="8" style="fill:var(--surface);stroke:var(--border-strong);stroke-width:1px;vector-effect:non-scaling-stroke"/><text class="node-title" x="352" y="515" text-anchor="middle" style="fill:var(--ink);font-size:18px;font-weight:730">批准交付</text><text class="node-sub" x="352" y="538" text-anchor="middle" style="fill:var(--ink-2);font-size:14px">记录通过与待补</text></g></g><g class="edge-labels"><g class="edge-label svg-edge"><rect x="104" y="136" width="72" height="20" rx="4" fill="var(--surface)"/><text x="140" y="150.5" text-anchor="middle" style="fill:var(--ink-3);font-size:13px;font-weight:650">问题位置</text></g><g class="edge-label svg-edge"><rect x="268" y="136" width="72" height="20" rx="4" fill="var(--surface)"/><text x="304" y="150.5" text-anchor="middle" style="fill:var(--ink-3);font-size:13px;font-weight:650">体验影响</text></g><g class="edge-label svg-edge"><rect x="184" y="280" width="72" height="20" rx="4" fill="var(--surface)"/><text x="220" y="294.5" text-anchor="middle" style="fill:var(--ink-3);font-size:13px;font-weight:650">改动清单</text></g><g class="edge-label svg-edge"><rect x="184" y="384" width="72" height="20" rx="4" fill="var(--surface)"/><text x="220" y="398.5" text-anchor="middle" style="fill:var(--accent);font-size:13px;font-weight:650">改后页面</text></g><g class="edge-label svg-edge"><rect x="292" y="450" width="72" height="20" rx="4" fill="var(--surface)"/><text x="328" y="464.5" text-anchor="middle" style="fill:var(--ink-3);font-size:13px;font-weight:650">复查通过</text></g><g class="edge-label svg-edge"><rect x="150" y="442" width="72" height="20" rx="4" fill="var(--surface)"/><text x="186" y="456.5" text-anchor="middle" style="fill:var(--warn);font-size:13px;font-weight:650">问题仍在</text></g></g></svg>
+      <figcaption class="caveat"><span class="tag tag-infer" data-count-ignore>推断</span> 固定同一任务和屏宽复查。仍卡住用户时，把证据和受影响范围一起退回。</figcaption>
+    </figure>
+  <div class="grid-2 quality-grid">
+    <article class="card searchable"><h4><span class="tag tag-fact" data-count-ignore>事实</span> 只让当前任务读需要的说明</h4><p>启动时合并产品背景、当前页面对应的设计规范与单页简报。长文档先给结构供按需阅读。明确指令只加载对应做法，写入界面前再读共通制作要求。页面处于营销、操作、阅读或体验模式，会改变该强调什么。</p><p><span class="tag tag-infer" data-count-ignore>推断</span> 严格要求一项修改说出「影响哪个页面、依据哪条决定」，可减少一条全局风格套遍全站的概率。</p></article>
+    <article class="card searchable"><h4><span class="tag tag-fact" data-count-ignore>事实</span> 先报异常，再决定是否改</h4><p>点评将设计评分和检查证据分别收集，之后合并优先级。官网规则目录列出 62 条检测规则及 6 类需设计评审的模式。故意沿用品牌或缺少画面证据时需再判断。点评的默认产物是报告，能保留同一页面的历史记录。</p><p><span class="tag tag-infer" data-count-ignore>推断</span> 让监控大屏的指标读法与展示页的视觉表现用不同标准。把「评分升高」挂到问题假设，与实测任务结果一同判断。</p></article>
+    <article class="card searchable"><h4><span class="tag tag-fact" data-count-ignore>事实</span> 在可见选择之后再写入</h4><p>浏览器试稿先在元素原位置切换候选，人采纳再将选择写进项目。手改文案的「应用」可交给当前 AI 对话，本机接手曾引出权限争议，后续改动让它遵循相应权限。发起云同步前，用户还可看到检查分数、设计规范和截图等授权范围。</p><p><span class="tag tag-infer" data-count-ignore>推断</span> 真实验收应记录这次应用由谁执行、会接触哪些信息、失败后能否人工补救，以及被采纳的内容是否可回看。</p></article>
+    <article class="card searchable"><h4><span class="tag tag-fact" data-count-ignore>事实</span> 用真实交互和截图一起复查</h4><p>网页检查示例覆盖对比度、文本尺寸、布局和可访问性。审计还检查主题、响应大小和性能。打磨要求走完整路径，查看空白、加载、失败、成功等状态。定稿会用桌面和手机截图复核，用已批准视觉稿时按区域比对。</p><p><span class="tag tag-infer" data-count-ignore>推断</span> 同一个页面修改前后，用同一账户角色、任务数据与屏宽重跑一次。优先验「能否走完」和「阻塞问题是否消除」，再记录新增问题和人工采纳率。</p></article>
+  </div>
+  <article class="card card-pos searchable" style="margin-top:14px">
+<h4><span class="tag tag-fact" data-count-ignore>事实</span> 渐变标题的改前改后</h4>
+<p>同一份本地样例检查两次。渐变标题触发同一规则的两条记录，改成纯色后清零。团队可以用这个小样例先确认检查器能报告和消除同一问题，再回到真实页面复查。</p>
+</article>
+  <h3 class="sub-heading searchable">一条定价页任务的复查剧本</h3>
+<div class="journey-list">
+  <article class="journey-step searchable"><div class="journey-stage"><strong>先固定使用条件</strong><span class="journey-time">改前的依据</span></div><div class="journey-body"><p><span class="tag tag-infer" data-count-ignore>推断</span> 假设新访客想确认年付金额并完成购买。在同一测试帐号、同一价格和同一手机宽度下，先记录默认周期、按钮文字、成功与失败表现。锁定颜色和金额，再写要改什么、用什么验。</p></div></article>
+  <article class="journey-step searchable"><div class="journey-stage"><strong>看三个回执</strong><span class="journey-time">改后的证据</span></div><div class="journey-body"><p><span class="tag tag-infer" data-count-ignore>推断</span> 先记录规则前后结果，再重跑「看价格 → 切周期 → 提交」。手机看全、键盘可操作、失败后可恢复，三项都写入回执。最后由人采纳或打回。</p></div></article>
+  <article class="journey-step searchable"><div class="journey-stage"><strong>遇到冲突再取证</strong><span class="journey-time">复看争议发生的位置</span></div><div class="journey-body"><p><span class="tag tag-infer" data-count-ignore>推断</span> 命中品牌字体时先显示所采用的品牌决定。若字体也使数字难辨，保持品牌语气，复查数字、对比度和过程中的反馈。用户找不到「确认」就记为任务阻塞。例外需要注明页面和撤销条件。</p></div></article>
+</div>
+
+</section>
+
+<section class="chapter" id="ch6">
+  <div class="ch-kicker">06 · 社区声音、借鉴与产品机会</div>
+  <div data-weight="market">
+    <h2 class="ch-title searchable">用户为何愿意继续用，哪一步让他们迟疑</h2>
+    <div class="ch-verdict searchable"><span class="tag tag-infer" data-count-ignore>推断</span> 社区推荐最具体的用法是给参考、反复点评、自己挑稿。真正让人迟疑的是看不出稿件差异、标注与画面对不上，以及点击「应用」之后是谁在做。</div>
+    <div class="grid-2">
+      <article class="card card-pos searchable"><h4><span class="tag tag-fact" data-count-ignore>事实</span> 点评和初始化帮助人找到起点</h4><p>11 月 17 日，r/ClaudeCode 用户推荐在 Claude Code 内反复用 Impeccable 点评，同时给设计参考并由自己主导风格。7 月 10 日另一条讨论里，有回复推荐先用初始化提问来整理已有网站的真实背景。</p></article>
+      <article class="card card-neg searchable"><h4><span class="tag tag-fact" data-count-ignore>事实</span> 有人希望差异本身更易读</h4><p>11 月 17 日，同一条讨论里一位评论者表示官网头部案例很难辨认改前改后。5 月 18 日 Flux Academy 将 Impeccable 与另三款设计技能放到一条可观看的操作对比中。两种社区内容分别展示了看对照的摩擦和实际演示的价值。</p></article>
+      <article class="card card-neg searchable"><h4><span class="tag tag-fact" data-count-ignore>事实</span> 屏幕效果与检查结果有时不一致</h4><p>11 月 30 日，议题 #1721 报告区块实际有内部留白却被判拥挤，页脚标题也被算进全页层级。12 月 1 日，#1748 报告对某些页面显示可打开标注，实际没有运行。</p></article>
+      <article class="card card-neg searchable"><h4><span class="tag tag-fact" data-count-ignore>事实</span> 浏览器「应用」能启动本机工具</h4><p>11 月 28 日，#1703 质疑当前对话离线时，应用文案会自动切换到本机工具且权限过宽。后续改动收紧了接手时的权限。另有 #1744 请求在网页直接显示由本机工具接手，说明「应用」过程是否可见仍是用户关心的问题。</p></article>
+    </div>
+    <p class="body-note searchable"><span class="tag tag-infer" data-count-ignore>推断</span> 开始试用靠入口短。愿意采纳靠画面真实、问题有位置、接手的人和权限说得清。</p>
+  </div>
+
+  <div data-weight="product">
+    <h3 class="sub-heading searchable">可以直接放进原型的做法</h3>
+    <article class="borrow-row card-pos searchable"><div class="borrow-head"><h4 class="borrow-title"><span class="tag tag-pos" data-count-ignore>P0 必抄</span>项目约定与单次委托分层 <span class="tag tag-infer" data-count-ignore>推断</span></h4></div><div class="borrow-cols"><div class="borrow-cell"><b>频繁出现的场景</b>用户多次改同一产品时，重复确认品牌和目标容易丢掉有依据的约束。单次目标也容易误写为全局规则。</div><div class="borrow-cell"><b>原型与规则</b>输入区旁露出「本项目采用」和「仅本次采用」两级。给共享准则设确认动作，点击后显示下次会带走哪些内容。单页简报独立打开和修改。</div></div></article>
+<article class="borrow-row card-pos searchable"><div class="borrow-head"><h4 class="borrow-title"><span class="tag tag-pos" data-count-ignore>P0 必抄</span>规则和设计判断分别出具证据 <span class="tag tag-infer" data-count-ignore>推断</span></h4></div><div class="borrow-cols"><div class="borrow-cell"><b>频繁出现的场景</b>重复装饰可由规则指出位置，导航是否看得懂需要单独的任务观察。不同证据适合不同人处理。</div><div class="borrow-cell"><b>原型与规则</b>问题列表支持「规则发现」「人工或 AI 观察」「尚待复核」。每条同时展示页面位置、影响任务、采纳状态和复查动作，阻塞优先。</div></div></article>
+<article class="borrow-row card-accent searchable"><div class="borrow-head"><h4 class="borrow-title"><span class="tag tag-neutral" data-count-ignore>P1 推荐</span>按本轮状态推荐下一步 <span class="tag tag-infer" data-count-ignore>推断</span></h4></div><div class="borrow-cols"><div class="borrow-cell"><b>频繁出现的场景</b>团队常知道哪儿不满意，却难在长菜单里找到准确动作。项目中已有内容可缩小建议范围。</div><div class="borrow-cell"><b>原型与规则</b>输入框未给动作时列两三项带原因的建议，例如「已有旧点评，先看最影响成交的一项」。点选只填入意图，由用户发送。</div></div></article>
+<article class="borrow-row card-accent searchable"><div class="borrow-head"><h4 class="borrow-title"><span class="tag tag-neutral" data-count-ignore>P1 推荐</span>候选稿和原稿原位切换 <span class="tag tag-infer" data-count-ignore>推断</span></h4></div><div class="borrow-cols"><div class="borrow-cell"><b>频繁出现的场景</b>同坐标、同内容的对照容易看清标题和行动是否更醒目。给人看到变化再落定，能保留取舍的证据。</div><div class="borrow-cell"><b>原型与规则</b>局部预览条放「原稿」「上一稿」「下一稿」「采纳」。采纳前可切回原稿，采纳后显示所选版本、目标范围和复查入口。</div></div></article>
+<article class="borrow-row card-neg searchable"><div class="borrow-head"><h4 class="borrow-title"><span class="tag tag-risk" data-count-ignore>避坑</span>用检测命中数给美感评分 <span class="tag tag-infer" data-count-ignore>推断</span></h4></div><div class="borrow-cols"><div class="borrow-cell"><b>频繁出现的场景</b>误报和规则覆盖缺口都可能存在。即使规则通过，用户仍可能找不到关键操作。</div><div class="borrow-cell"><b>原型与规则</b>展示「已扫描范围」和「用户任务结果」两张卡。品牌豁免标具体对象并写理由，缩到最小范围。跳过浏览器验证要显示原因。</div></div></article>
+<article class="borrow-row card-neg searchable"><div class="borrow-head"><h4 class="borrow-title"><span class="tag tag-risk" data-count-ignore>避坑</span>让应用按钮的接手者隐身 <span class="tag tag-infer" data-count-ignore>推断</span></h4></div><div class="borrow-cols"><div class="borrow-cell"><b>频繁出现的场景</b>用户在画面中所见只是一次局部编辑，「应用」可能调用有权限的本机工具。接手变化影响知情与信任。</div><div class="borrow-cell"><b>原型与规则</b>点击前清楚写「当前对话处理」或「需改用本机工具」。回执显示执行方、涉及范围和失败恢复方式。默认让用户继续在已授权的范围内操作。</div></div></article>
+    <h3 class="sub-heading searchable">三个可以小范围验证的新产品</h3>
+    <div class="grid-2 opportunity-grid">
+      <article class="card card-accent searchable"><h4><span class="tag tag-infer" data-count-ignore>推断</span> 已有网页的设计回归助手</h4><p>为每周迭代的产品团队固定三到五条关键路径，打开修改前后页面并列显示变差处、是否可复现和人工同意的例外。首版先选设置、支付或编辑页之一，比较每场评审找到可操作缺陷的比例与花费时间。</p></article>
+      <article class="card card-accent searchable"><h4><span class="tag tag-infer" data-count-ignore>推断</span> 品牌内容的决策记录</h4><p>让品牌、设计和运营在常用创作工具里共享获批表达与可溯源的宣称。每次生成前标出缺少的素材或事实证据，成稿后点选要保留的版本。试点用同一主题的三种渠道文案，量重复人工纠正和无出处断言是否下降。</p></article>
+      <article class="card card-accent searchable"><h4><span class="tag tag-infer" data-count-ignore>推断</span> 一次只审一个关键组件的试稿评审</h4><p>给设计伙伴链接到团队有权共享的局部预览，呈现原稿、候选和选择理由，确认后由项目持有人采纳。首版只做无登录样例的按钮或定价卡，比较各方两轮内能否确认取舍，追踪错用其他项目视觉的案例。</p></article>
+    </div>
+
+    <h3 class="sub-heading searchable">三项长期风险与观察信号</h3>
+    <div class="grid-2 opportunity-grid">
+      <article class="card card-neg searchable"><h4><span class="tag tag-infer" data-count-ignore>推断</span> 趋势一变，反套路也会变套路</h4><p>如果只针对当季流行色、字体和布局建立规则，模型容易换成另一套可预测样式。持续把跨产品视觉相似度和人工例外增速放在一起看，样式差异是否还真由任务驱动。</p></article>
+      <article class="card card-neg searchable"><h4><span class="tag tag-infer" data-count-ignore>推断</span> 兼容范围大于默认能力范围</h4><p>不同客户端的自动提醒、结束复查、标注和专职复核各有前提。客户端升级后反馈可能变静默。看安装完成到第一次真实扫描的到达率，分客户端和安装方式记录，尤其关注同一文档指导下拿到不同回执的情况。</p></article>
+      <article class="card card-neg searchable"><h4><span class="tag tag-infer" data-count-ignore>推断</span> 从本地规则工具转向共享账号的信任</h4><p>设计规范、页面截图和报告对企业可能是内部材料。账号功能越丰富，越需要让人清楚知道哪些内容、何时会被同步。看同步授权页退出率、意外上传反馈与禁用后回执，结合客户端伙伴内置分发的同意流程分别观察。</p></article>
+    </div>
+  </div>
+</section>
+
+
+
+<details class="evidence" id="evidence"><summary>参考来源与原始证据<svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary><div class="evidence-body"><h3>01 · 仓库与星标</h3><p>GitHub 公开接口限流。以下用北京时间 2026-12-01 22:29–22:31 的仓库页和议题页，记录 120,060 星、7,218 次复刻、70 条开放议题、建仓日 2025-11-16。历史采样按图下注。星标衡量关注，渠道权重和六维评分为研报判断。</p><ul><li><a class="source" href="https://github.com/pbakaus/impeccable" target="_blank" rel="noreferrer noopener" data-count-ignore>GitHub 仓库</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/issues?q=is%3Aissue+state%3Aopen" target="_blank" rel="noreferrer noopener" data-count-ignore>开放议题</a></li><li><a class="source" href="https://awesomerepos.com/pbakaus/impeccable#timeline" target="_blank" rel="noreferrer noopener" data-count-ignore>AwesomeRepos 历史口径</a></li><li><a class="source" href="https://gitrank.cc/en/repo/pbakaus/impeccable/" target="_blank" rel="noreferrer noopener" data-count-ignore>GitRank 日期快照</a></li><li><a class="source" href="https://www.a16z.news/p/impeccable-by-design" target="_blank" rel="noreferrer noopener" data-count-ignore>6 月 22 日创始人公告</a></li><li><a class="source" href="https://www.youtube.com/watch?v=jT5YdajTg6I&amp;t=372" target="_blank" rel="noreferrer noopener" data-count-ignore>Flux Academy 独立演示</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/releases" target="_blank" rel="noreferrer noopener" data-count-ignore>发布历史</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/releases/tag/loop-v0.2.0" target="_blank" rel="noreferrer noopener" data-count-ignore>Loop 0.2.0</a></li></ul><h3>02–04 · 安装、制作和异常</h3><p>发布基线为 Skill 4.12.1（11 月 30 日 19:09 UTC）和检查器 0.1.33。11 月 24、26、28、30 日 UTC 分别发出 4.11.0、4.11.1、4.12.0、4.12.1。动作目录有 24 项，包含 1 个保留的旧入口。</p><ul><li><a class="source" href="https://github.com/pbakaus/impeccable/releases/tag/skill-v4.12.1" target="_blank" rel="noreferrer noopener" data-count-ignore>技能 4.12.1</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/releases/tag/engine-v0.1.33" target="_blank" rel="noreferrer noopener" data-count-ignore>检查器 0.1.33</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/blob/skill-v4.12.1/README.md" target="_blank" rel="noreferrer noopener" data-count-ignore>项目正式版说明</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/blob/skill-v4.12.1/README.md#installation" target="_blank" rel="noreferrer noopener" data-count-ignore>正式版安装说明</a></li><li><a class="source" href="https://impeccable.style/docs/" target="_blank" rel="noreferrer noopener" data-count-ignore>官方动作与入口</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/blob/skill-v4.12.1/skill/SKILL.src.md" target="_blank" rel="noreferrer noopener" data-count-ignore>设计原则</a></li><li><a class="source" href="https://impeccable.style/docs/context/" target="_blank" rel="noreferrer noopener" data-count-ignore>项目说明与页面简报</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/blob/skill-v4.12.1/skill/reference/init.md" target="_blank" rel="noreferrer noopener" data-count-ignore>初始化说明</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/blob/skill-v4.12.1/skill/reference/document.md" target="_blank" rel="noreferrer noopener" data-count-ignore>设计规范整理</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/blob/skill-v4.12.1/skill/reference/new-work.md" target="_blank" rel="noreferrer noopener" data-count-ignore>新建流程</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/blob/skill-v4.12.1/skill/reference/new-work-world.md" target="_blank" rel="noreferrer noopener" data-count-ignore>方向选择规则</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/blob/skill-v4.12.1/skill/reference/new-work-comp.md" target="_blank" rel="noreferrer noopener" data-count-ignore>视觉稿验收规则</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/blob/skill-v4.12.1/skill/reference/component-review.md" target="_blank" rel="noreferrer noopener" data-count-ignore>组件审看规则</a></li><li><a class="source" href="https://impeccable.style/docs/improve-design/" target="_blank" rel="noreferrer noopener" data-count-ignore>改善已有设计</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/blob/skill-v4.12.1/skill/reference/routing.md" target="_blank" rel="noreferrer noopener" data-count-ignore>入口推荐规则</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/blob/skill-v4.12.1/skill/reference/craft-floor.md" target="_blank" rel="noreferrer noopener" data-count-ignore>共通制作规范</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/blob/skill-v4.12.1/skill/reference/hooks.md" target="_blank" rel="noreferrer noopener" data-count-ignore>正式版自动反馈规则</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/blob/skill-v4.12.1/docs/HARNESSES.md" target="_blank" rel="noreferrer noopener" data-count-ignore>宿主能力对照</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/blob/skill-v4.12.1/docs/VSCODE-EXTENSION.md" target="_blank" rel="noreferrer noopener" data-count-ignore>VS Code 安装说明</a></li><li><a class="source" href="https://impeccable.style/docs/doctor/" target="_blank" rel="noreferrer noopener" data-count-ignore>诊断说明</a></li><li><a class="source" href="https://impeccable.style/docs/config/" target="_blank" rel="noreferrer noopener" data-count-ignore>设置与排除</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/blob/skill-v4.12.1/skill/reference/audit.native.md" target="_blank" rel="noreferrer noopener" data-count-ignore>原生界面审计</a></li><li><a class="source" href="https://impeccable.style/docs/detector/" target="_blank" rel="noreferrer noopener" data-count-ignore>规则检查手册</a></li></ul><h3>05 · 检查结果与权限</h3><p>0.1.33 的本地对照只验证渐变标题规则（改前两条记录，改后零条）。用户 TTFV、模型效果、留存、客户端自动反馈和账号同步尚未作同条件实测。12 月 1 日主版本随后收紧「应用」的本机接手权限，并调整关闭使用统计后的目录获取与更新行为。</p><ul><li><a class="source" href="https://impeccable.style/slop/" target="_blank" rel="noreferrer noopener" data-count-ignore>规则目录与示例</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/blob/skill-v4.12.1/skill/reference/critique.md" target="_blank" rel="noreferrer noopener" data-count-ignore>点评规则</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/blob/skill-v4.12.1/skill/reference/audit.md" target="_blank" rel="noreferrer noopener" data-count-ignore>审计规则</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/blob/skill-v4.12.1/skill/reference/polish.md" target="_blank" rel="noreferrer noopener" data-count-ignore>交付前打磨</a></li><li><a class="source" href="https://impeccable.style/tutorials/critique-with-overlay/" target="_blank" rel="noreferrer noopener" data-count-ignore>标注检查教程</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/blob/skill-v4.12.1/skill/reference/live.md" target="_blank" rel="noreferrer noopener" data-count-ignore>试稿流程</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/blob/skill-v4.12.1/skill/reference/generate.md" target="_blank" rel="noreferrer noopener" data-count-ignore>点名生成候选</a></li><li><a class="source" href="https://impeccable.style/tutorials/iterate-live/" target="_blank" rel="noreferrer noopener" data-count-ignore>浏览器试稿教程</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/commit/be9e2608003a9eb5248ce021c92789c014fd3360" target="_blank" rel="noreferrer noopener" data-count-ignore>12 月 1 日主版本</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/blob/be9e2608003a9eb5248ce021c92789c014fd3360/README.md#live-mode" target="_blank" rel="noreferrer noopener" data-count-ignore>主版本说明</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/blob/be9e2608003a9eb5248ce021c92789c014fd3360/README.md#project-files-and-git" target="_blank" rel="noreferrer noopener" data-count-ignore>主版本数据说明</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/blob/skill-v4.12.1/README.md#live-mode" target="_blank" rel="noreferrer noopener" data-count-ignore>正式版应用说明</a></li><li><a class="source" href="https://impeccable.style/docs/hooks/" target="_blank" rel="noreferrer noopener" data-count-ignore>官方自动检查教程</a></li><li><a class="source" href="https://impeccable.style/privacy/" target="_blank" rel="noreferrer noopener" data-count-ignore>11 月 27 日隐私说明</a></li></ul><h3>01、06 · 竞品与公开反馈</h3><p>四条路线用同一任务比较。其余资料来自官网、许可证、教程和社区原帖。团队付费档位、合同、收入和转化尚无可核实公开数字。</p><ul><li><a class="source" href="https://raw.githubusercontent.com/anthropics/skills/main/skills/frontend-design/SKILL.md" target="_blank" rel="noreferrer noopener" data-count-ignore>Anthropic 原始技能</a></li><li><a class="source" href="https://github.com/nextlevelbuilder/ui-ux-pro-max-skill#design-system-generator" target="_blank" rel="noreferrer noopener" data-count-ignore>UI UX Pro Max 说明</a></li><li><a class="source" href="https://mobbin.com/explore/mobile/flows" target="_blank" rel="noreferrer noopener" data-count-ignore>Mobbin 真实产品流程</a></li><li><a class="source" href="https://raw.githubusercontent.com/vercel-labs/agent-skills/main/skills/web-design-guidelines/SKILL.md" target="_blank" rel="noreferrer noopener" data-count-ignore>Vercel 原始技能</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/blob/skill-v4.12.1/LICENSE" target="_blank" rel="noreferrer noopener" data-count-ignore>Apache 2.0 原文</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/blob/skill-v4.12.1/README.md#license" target="_blank" rel="noreferrer noopener" data-count-ignore>来源与许可</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/blob/skill-v4.12.1/NOTICE.md" target="_blank" rel="noreferrer noopener" data-count-ignore>第三方许可</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/issues/1703" target="_blank" rel="noreferrer noopener" data-count-ignore>应用权限 #1703</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/issues/1744" target="_blank" rel="noreferrer noopener" data-count-ignore>接手提示 #1744</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/issues/1721" target="_blank" rel="noreferrer noopener" data-count-ignore>扫描误报 #1721</a></li><li><a class="source" href="https://github.com/pbakaus/impeccable/issues/1748" target="_blank" rel="noreferrer noopener" data-count-ignore>标注异常 #1748</a></li><li><a class="source" href="https://www.reddit.com/r/ClaudeCode/comments/1xyp1gd/comment/19ss4xv94m95v/" target="_blank" rel="noreferrer noopener" data-count-ignore>Reddit 点评使用者</a></li><li><a class="source" href="https://www.reddit.com/r/ClaudeCode/comments/1xyp1gd/comment/19ss44wjnhsyr/" target="_blank" rel="noreferrer noopener" data-count-ignore>Reddit 对照反馈</a></li><li><a class="source" href="https://www.reddit.com/r/ClaudeCode/comments/1usa6fz/im_overwhelmed_by_design_options_skills_plugins/" target="_blank" rel="noreferrer noopener" data-count-ignore>Reddit 已有站讨论</a></li></ul><h3>07 · 本地复核</h3><p>正式数据、计费、发布及生图链路留待上线验收。</p><ul><li><a class="source" href="http://127.0.0.1:8660/social-studio" target="_blank" rel="noreferrer noopener" data-count-ignore>社媒工作台本地演示</a></li></ul></div></details><footer class="footer"><p>分析日期 2026-12-01</p></footer>
+</main>
+</div>
+<script>
+
+(() => {
+  'use strict';
+
+  const root = document.documentElement;
+  const mobilePanel = document.querySelector('.mobile-panel');
+  const themeButtons = [...document.querySelectorAll('[data-theme-button]')];
+  const moon = '<path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/>';
+  const sun = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>';
+  let storedTheme;
+  try { storedTheme = localStorage.getItem('impeccable-report-theme'); } catch {}
+
+  function applyTheme(theme) {
+    const dark = theme === 'dark';
+    root.dataset.theme = theme;
+    themeButtons.forEach(button => {
+      button.querySelector('svg').innerHTML = dark ? sun : moon;
+      button.setAttribute('aria-label', dark ? '切换浅色主题' : '切换深色主题');
+    });
+    try { localStorage.setItem('impeccable-report-theme', theme); } catch {}
+  }
+
+  applyTheme(storedTheme === 'dark' ? 'dark' : 'light');
+  themeButtons.forEach(button => button.addEventListener('click', () => {
+    applyTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
+  }));
+
+  const inputs = [...document.querySelectorAll('[data-search-input]')];
+  const searchPanels = [...document.querySelectorAll('[data-search-panel]')];
+  const items = [...document.querySelectorAll('main .searchable')];
+  const specCards = [...document.querySelectorAll('.spec-card')];
+  const filters = [...document.querySelectorAll('#specFilter [data-cat]')];
+  const specEmpty = document.getElementById('specEmpty');
+  const specSummary = document.getElementById('specSummary');
+  const normalOpen = new Set(specCards.filter(card => card.open));
+  const normalize = text => text.normalize('NFKC').toLocaleLowerCase('zh-CN').replace(/\s+/g, ' ').trim();
+  const index = new Map(items.map(item => [item, normalize(item.textContent)]));
+  let category = 'all';
+  let query = '';
+  let hits = [];
+
+  function renderSearch() {
+    const tokens = normalize(query).split(' ').filter(Boolean);
+    const searching = tokens.length > 0;
+    const matches = item => tokens.every(token => index.get(item).includes(token));
+    hits = [];
+    let visibleSpecs = 0;
+    let filteredMatches = 0;
+
+    specCards.forEach(card => {
+      const categoryMatches = category === 'all' || card.dataset.cat === category;
+      const textMatches = !searching || matches(card);
+      card.hidden = !categoryMatches || !textMatches;
+      card.open = searching ? !card.hidden : normalOpen.has(card);
+      if (!card.hidden) visibleSpecs += 1;
+      if (searching && textMatches && !categoryMatches) filteredMatches += 1;
+    });
+
+    items.forEach(item => {
+      const hit = searching && !item.hidden && matches(item);
+      item.classList.toggle('search-hit', hit);
+      if (hit) hits.push(item);
+    });
+
+    specEmpty.hidden = visibleSpecs !== 0;
+    specSummary.textContent = '显示 ' + visibleSpecs + ' / ' + specCards.length + ' 项规格';
+    searchPanels.forEach(panel => {
+      panel.querySelector('[data-search-clear]').hidden = !query;
+      panel.querySelector('[data-search-jump]').hidden = hits.length === 0;
+      const result = hits.length ? '命中 ' + hits.length + ' 处' : '没有匹配内容';
+      const filtered = filteredMatches ? ' · 另 ' + filteredMatches + ' 项在其他分类' : '';
+      panel.querySelector('[data-search-count]').textContent = searching ? result + filtered : '';
+    });
+    updateReading();
+  }
+
+  function setSearch(value) {
+    query = value;
+    inputs.forEach(input => { if (input.value !== query) input.value = query; });
+    renderSearch();
+  }
+
+  function jumpToHit() {
+    const hit = hits[0];
+    if (!hit) return;
+    const target = hit.matches('tr') ? hit.closest('.table-wrap') : hit;
+    if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    const panelHeight = mobilePanel.offsetHeight;
+    const top = window.scrollY + target.getBoundingClientRect().top - (panelHeight ? panelHeight + 16 : 26);
+    window.scrollTo({ top });
+  }
+
+  searchPanels.forEach(panel => {
+    const input = panel.querySelector('[data-search-input]');
+    const clear = () => { setSearch(''); input.focus(); };
+    input.addEventListener('input', event => { if (!event.isComposing) setSearch(input.value); });
+    input.addEventListener('compositionend', () => setSearch(input.value));
+    input.addEventListener('keydown', event => {
+      if (event.isComposing) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        clear();
+      }
+      if (event.key === 'Enter' && hits.length) {
+        event.preventDefault();
+        jumpToHit();
+      }
+    });
+    panel.querySelector('[data-search-clear]').addEventListener('click', clear);
+    panel.querySelector('[data-search-jump]').addEventListener('click', jumpToHit);
+  });
+
+  specCards.forEach(card => {
+    card.querySelector('summary').addEventListener('click', () => {
+      if (normalize(query)) return;
+      if (card.open) normalOpen.delete(card);
+      else normalOpen.add(card);
+    });
+  });
+
+  filters.forEach(button => button.addEventListener('click', () => {
+    category = button.dataset.cat;
+    filters.forEach(filter => {
+      const selected = filter === button;
+      filter.classList.toggle('active', selected);
+      filter.setAttribute('aria-pressed', String(selected));
+    });
+    renderSearch();
+  }));
+
+  const canvas = document.getElementById('stepCanvas');
+  const stepButtons = [...document.querySelectorAll('#stepNav [data-step]')];
+  const diagramParts = [...canvas.querySelectorAll('[data-steps]')];
+  let focusedStep = '';
+
+  function showStep(id) {
+    focusedStep = id;
+    canvas.classList.toggle('has-focus', Boolean(id));
+    diagramParts.forEach(part => part.classList.toggle('lit', Boolean(id) && part.dataset.steps.split(',').includes(id)));
+    stepButtons.forEach(button => {
+      const active = button.dataset.step === id;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    document.getElementById('stepStatus').textContent = id ? '已聚焦第 ' + id + ' 步' : '已显示全图';
+  }
+
+  stepButtons.forEach(button => button.addEventListener('click', () => {
+    showStep(focusedStep === button.dataset.step ? '' : button.dataset.step);
+  }));
+  document.getElementById('resetStepDiagram').addEventListener('click', () => showStep(''));
+
+  const bar = document.getElementById('progressBar');
+  const tocLinks = [...document.querySelectorAll('.toc a, .mobile-toc-strip a')];
+  const chapters = [...document.querySelectorAll('.chapter')];
+
+  function updateReading() {
+    const max = root.scrollHeight - window.innerHeight;
+    const progress = max > 0 ? Math.min(100, window.scrollY / max * 100) : 0;
+    bar.style.width = progress + '%';
+    bar.setAttribute('aria-valuenow', String(Math.round(progress)));
+    const cutoff = mobilePanel.offsetHeight + 72;
+    const current = [...chapters].reverse().find(chapter => chapter.getBoundingClientRect().top <= cutoff) || chapters[0];
+    tocLinks.forEach(link => {
+      const active = link.hash === '#' + current.id;
+      link.classList.toggle('active', active);
+      if (active) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+  }
+
+  function updateOffsets() {
+    root.style.setProperty('--mobile-jump', (mobilePanel.offsetHeight + 16) + 'px');
+    updateReading();
+  }
+
+  window.addEventListener('scroll', updateReading, { passive: true });
+  window.addEventListener('resize', updateOffsets, { passive: true });
+  if ('ResizeObserver' in window) {
+    const observer = new ResizeObserver(updateOffsets);
+    observer.observe(mobilePanel);
+    observer.observe(document.querySelector('main'));
+  }
+  renderSearch();
+  updateOffsets();
+})();
+
+
+</script>
+
+<nav class="panda-portal-pill" aria-label="Panda AI 站点导航">
+  <a href="/" title="返回 Panda AI 研报目录"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span>全部 13 份研报</span></a>
+  <span class="sep" aria-hidden="true"></span>
+  <a href="https://github.com/Builder-Vic/pm-repo-teardown" target="_blank" rel="noopener noreferrer" title="开源 Skill 与完整仓库"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.41-5.27 5.69.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg><span>GitHub Skill</span></a>
+</nav>
+
+</body>
+</html>
