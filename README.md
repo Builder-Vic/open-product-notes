@@ -1,6 +1,6 @@
 <div align="center">
 
-# `pm-repo-teardown`
+# `open-product-notes`
 
 **An open-source Agent Skill & learning library to help Product Managers and indie builders read GitHub AI repositories in plain product language.**
 
@@ -63,8 +63,8 @@ Read online at **[https://pandaai.me/](https://pandaai.me/)** or open `public/re
 
 ```bash
 # 1. Clone this repository
-git clone https://github.com/Builder-Vic/pm-repo-teardown.git
-cd pm-repo-teardown
+git clone https://github.com/Builder-Vic/open-product-notes.git
+cd open-product-notes
 
 # 2. Install the skill for OpenAI Codex / Claude Code
 mkdir -p ~/.codex/skills ~/.claude/skills
@@ -84,9 +84,9 @@ You can also invoke it directly in Claude Code, Codex, Cursor, or Antigravity:
 ## Repository Structure
 
 ```text
-pm-repo-teardown/
+open-product-notes/
 ├── skills/
-│   └── pm-repo-teardown/
+│   └── open-product-notes/
 │       ├── SKILL.md                      # PM teardown guide & prompt rules
 │       └── references/
 │           └── pm-diagram-system.md      # Clean SVG diagram guidelines for PMs
@@ -109,7 +109,7 @@ pm-repo-teardown/
 
 ## Panda AI Companion Sites
 
-- **Main Site (PM Repo Teardown)**: [https://pandaai.me](https://pandaai.me/)
+- **Main Site (Open Product Notes)**: [https://pandaai.me](https://pandaai.me/)
 - **AI Coding Showcase & Model Arena**: [https://showcase.pandaai.me](https://showcase.pandaai.me/)
 - **Design Styles Hub**: [https://styles.pandaai.me](https://styles.pandaai.me/)
 - **Prompt Vault**: [https://prompts.pandaai.me](https://prompts.pandaai.me/)
@@ -122,7 +122,7 @@ pm-repo-teardown/
 - **Educational & Non-Commercial Purpose**: All teardown notes in this repository are independent, non-commercial learning summaries created from publicly accessible repository documentation, releases, and community discussions. They reflect personal study notes and do not represent the official views of any analyzed project.
 - **Respect for Original Authors**: All project names, trademarks, and original source code belong entirely to their respective authors and open-source communities. No third-party source code is redistributed here, and every note links directly back to the original GitHub repository.
 - **Point-in-Time Snapshots**: Metrics (such as GitHub Stars, versions, and features) reflect the date noted inside each report and may change as upstream projects evolve.
-- **Corrections & Removal Requests**: If you are a maintainer or contributor and spot any inaccuracy—or prefer that your project not be included—please open an [Issue](https://github.com/Builder-Vic/pm-repo-teardown/issues) and we will promptly update or remove it.
+- **Corrections & Removal Requests**: If you are a maintainer or contributor and spot any inaccuracy—or prefer that your project not be included—please open an [Issue](https://github.com/Builder-Vic/open-product-notes/issues) and we will promptly update or remove it.
 
 ---
 

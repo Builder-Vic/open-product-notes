@@ -1,12 +1,12 @@
-# Panda AI — PM Repo Teardown
+# Panda AI — Open Product Notes
 
 > A practical open-source Agent Skill (`pm-repo-teardown`) and 13 independent product learning notes (566k+ GitHub Stars covered) to help Product Managers and indie builders understand open-source AI repositories in plain product language.
 > All notes are non-commercial educational teardowns referencing public repository docs and community discussions; all trademarks and source code belong to their respective open-source authors.
 
 ## Main Links
 - Official Hub: https://pandaai.me/
-- Open-Source GitHub Repository: https://github.com/Builder-Vic/pm-repo-teardown
-- SKILL.md Specification: https://github.com/Builder-Vic/pm-repo-teardown/blob/main/skills/pm-repo-teardown/SKILL.md
+- Open-Source GitHub Repository: https://github.com/Builder-Vic/open-product-notes
+- SKILL.md Specification: https://github.com/Builder-Vic/open-product-notes/blob/main/skills/pm-repo-teardown/SKILL.md
 - Migrated AI Coding Showcase & Model Arena: https://showcase.pandaai.me/
 
 ## Product Learning Notes (13)

@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = dirname(fileURLToPath(new URL('.', import.meta.url)));
 const PUBLIC_DIR = join(ROOT, 'public');
 const SITE_ORIGIN = 'https://pandaai.me';
-const GITHUB_REPO = 'https://github.com/Builder-Vic/pm-repo-teardown';
+const GITHUB_REPO = 'https://github.com/Builder-Vic/open-product-notes';
 const SHOWCASE_URL = 'https://showcase.pandaai.me/';
 
 const esc = (v) =>
@@ -99,7 +99,7 @@ function buildStructuredData(reports, totalStarsK) {
           '@type': 'WebSite',
           '@id': siteId,
           url: `${SITE_ORIGIN}/`,
-          name: 'Panda AI — PM Repo Teardown',
+          name: 'Panda AI — Open Product Notes',
           alternateName: 'Panda AI 开源产品拆解学习笔记',
           description: `An open-source PM learning skill (pm-repo-teardown) and ${reports.length} independent product teardown notes (${totalStarsK}k+ GitHub Stars covered) to help PMs and indie builders understand open-source AI products.`,
           inLanguage: ['zh-CN', 'en'],
@@ -147,7 +147,7 @@ function renderIndex(catalog) {
     return acc;
   }, {});
 
-  const title = 'Panda AI — PM Repo Teardown · 帮产品经理看懂开源 AI 项目的拆解笔记与 Skill';
+  const title = 'Panda AI — Open Product Notes · 帮产品经理看懂开源 AI 项目的拆解笔记与 Skill';
   const desc = `一套自用并开源分享的 pm-repo-teardown Skill 与 ${reports.length} 份开源 AI 项目产品拆解笔记（涵盖 ${totalStarsK}k+ GitHub Stars）：用产品经理听得懂的语言整理功能旅程、隐性防呆与增长脉络，希望能帮产品同学和独立开发者少走弯路。`;
   const keywords =
     'pm-repo-teardown, 开源项目产品拆解, AI产品经理, 产品学习笔记, 反向PRD, GitHub开源分析, Codex Skill, Claude Code Skill, T3 Code, Claude Mem, Impeccable, Multica, CLI-Anything, Panda AI';
@@ -802,7 +802,7 @@ function renderIndex(catalog) {
       <a class="brand" href="/">
         <img src="/brand/panda-keycap-icon.png" alt="Panda AI Logo" width="28" height="28" />
         <span>Panda AI</span>
-        <span class="brand-sub">PM Repo Teardown</span>
+        <span class="brand-sub">Open Product Notes</span>
       </a>
       <nav class="nav-links" aria-label="主导航">
         <a href="#reports">拆解笔记 (${reports.length})</a>
@@ -973,7 +973,7 @@ function renderIndex(catalog) {
             </div>
             <pre id="install-cmd"><span class="code-comment"># 1. 克隆仓库（含 Skill、辅助脚本与已整理笔记）</span>
 git clone ${GITHUB_REPO}.git
-cd pm-repo-teardown
+cd open-product-notes
 
 <span class="code-comment"># 2. 安装 pm-repo-teardown Skill 到 Codex / Claude Code</span>
 mkdir -p ~/.codex/skills ~/.claude/skills
@@ -1088,7 +1088,7 @@ cp -R skills/pm-repo-teardown ~/.claude/skills/pm-repo-teardown
       copyBtn.addEventListener('click', async () => {
         const raw = [
           'git clone ${GITHUB_REPO}.git',
-          'cd pm-repo-teardown',
+          'cd open-product-notes',
           'mkdir -p ~/.codex/skills ~/.claude/skills',
           'cp -R skills/pm-repo-teardown ~/.codex/skills/pm-repo-teardown',
           'cp -R skills/pm-repo-teardown ~/.claude/skills/pm-repo-teardown',
@@ -1115,7 +1115,7 @@ function render404() {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>页面未找到 — Panda AI · PM Repo Teardown</title>
+  <title>页面未找到 — Panda AI · Open Product Notes</title>
   <meta name="robots" content="noindex, follow" />
   <link rel="icon" href="/brand/favicon.ico" />
   <style>
@@ -1134,7 +1134,7 @@ function render404() {
     <h1>404 · 页面不存在</h1>
     <p>如果你在寻找原 pandaai.me 的 AI Coding Showcase / Model Arena 作品页，它已完整迁移至独立子域 showcase.pandaai.me。</p>
     <div class="btns">
-      <a class="p" href="/">返回 PM Repo Teardown 主站</a>
+      <a class="p" href="/">返回 Open Product Notes 主站</a>
       <a class="s" href="${SHOWCASE_URL}">前往 showcase.pandaai.me</a>
     </div>
   </div>
@@ -1160,7 +1160,7 @@ function renderRobots() {
 }
 
 function renderLlms(reports, totalStarsK) {
-  return `# Panda AI — PM Repo Teardown
+  return `# Panda AI — Open Product Notes
 
 > A practical open-source Agent Skill (\`pm-repo-teardown\`) and ${reports.length} independent product learning notes (${totalStarsK}k+ GitHub Stars covered) to help Product Managers and indie builders understand open-source AI repositories in plain product language.
 > All notes are non-commercial educational teardowns referencing public repository docs and community discussions; all trademarks and source code belong to their respective open-source authors.

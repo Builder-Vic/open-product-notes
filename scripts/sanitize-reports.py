@@ -16,7 +16,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 SRC_DIR = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT_DIR / "raw-reports"
 OUT_DIR = ROOT_DIR / "public" / "reports"
 SITE_ORIGIN = "https://pandaai.me"
-GITHUB_REPO = "https://github.com/Builder-Vic/pm-repo-teardown"
+GITHUB_REPO = "https://github.com/Builder-Vic/open-product-notes"
 
 REPORTS = [
     {

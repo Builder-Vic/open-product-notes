@@ -1,6 +1,6 @@
 <div align="center">
 
-# `pm-repo-teardown`
+# `open-product-notes`
 
 **一套自用并开源分享的产品经理视角拆解 Skill 与学习笔记，希望能帮助产品同学、设计师和独立开发者更轻松地看懂优秀开源 AI 项目。**
 
@@ -63,8 +63,8 @@
 
 ```bash
 # 1. 克隆本仓库
-git clone https://github.com/Builder-Vic/pm-repo-teardown.git
-cd pm-repo-teardown
+git clone https://github.com/Builder-Vic/open-product-notes.git
+cd open-product-notes
 
 # 2. 安装 Skill 到 Codex / Claude Code
 mkdir -p ~/.codex/skills ~/.claude/skills
@@ -92,7 +92,7 @@ cp -R skills/pm-repo-teardown ~/.claude/skills/pm-repo-teardown
 - **学习交流性质**：本仓库全部拆解笔记均为非商业性质的个人学习与研究整理，基于各项目在快照日期的公开文档、发版说明与社区公开讨论完成，仅代表个人学习观点，不代表原项目官方立场。
 - **尊重原作者权益**：所有被分析项目的名称、商标、图标及原始代码版权均归各自作者与开源社区所有；本仓库不搬运任何第三方项目源码，且每篇笔记均清晰标注并链接至原 GitHub 仓库。
 - **时效性提示**：星标数、版本号与功能细节均为分析当日快照，随上游项目迭代可能发生变化，请以原仓库最新信息为准。
-- **勘误与下架通道**：如果原作者或社区朋友发现任何不准确之处，或不希望项目出现在本笔记库中，请随时提交 [Issue](https://github.com/Builder-Vic/pm-repo-teardown/issues)，我们会在看到后第一时间更正或移除。
+- **勘误与下架通道**：如果原作者或社区朋友发现任何不准确之处，或不希望项目出现在本笔记库中，请随时提交 [Issue](https://github.com/Builder-Vic/open-product-notes/issues)，我们会在看到后第一时间更正或移除。
 
 ---
 
