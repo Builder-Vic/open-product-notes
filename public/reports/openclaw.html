@@ -1,0 +1,1363 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenClaw 产品拆解笔记 — 在常用聊天里，交给自己的 AI 去办 | Panda AI</title><style>
+    /* ==========================================================================
+       Executive Editorial Brief Design Tokens (v6)
+       深色聚焦封面 × 清晰三级语义色阶 × 高对比重点锚点 × 克制研报呼吸感
+       ========================================================================== */
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-subtle: #f1f3f6;
+      --surface-hover: #eaedf2;
+
+      /* 深色封面与强焦点墨色 */
+      --hero-bg: linear-gradient(135deg, #0f172a 0%, #172554 58%, #1e3a8a 100%);
+      --hero-card: rgba(255, 255, 255, 0.08);
+      --hero-card-border: rgba(255, 255, 255, 0.14);
+
+      --border: #e2e6ee;
+      --border-strong: #c8d0de;
+
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --ink-3: #64748b;
+
+      --accent: #2563eb;
+      --accent-deep: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+
+      --pos: #047857;
+      --pos-soft: #ecfdf5;
+      --pos-border: #a7f3d0;
+
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --warn-border: #fcd34d;
+
+      --neg: #be123c;
+      --neg-soft: #fff1f2;
+      --neg-border: #fecdd3;
+
+      --radius-sm: 6px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.03);
+      --shadow-hero: 0 14px 36px rgba(15, 23, 42, 0.16);
+
+      --font: "Inter", "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+      --sidebar-w: 248px;
+      --content-max: 910px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --surface-subtle: #191f2e;
+      --surface-hover: #21293c;
+
+      --hero-bg: linear-gradient(135deg, #111827 0%, #1e293b 55%, #172554 100%);
+      --hero-card: rgba(255, 255, 255, 0.07);
+      --hero-card-border: rgba(255, 255, 255, 0.14);
+
+      --border: #232b3d;
+      --border-strong: #36425c;
+
+      --ink: #f8fafc;
+      --ink-2: #cbd5e1;
+      --ink-3: #94a3b8;
+
+      --accent: #60a5fa;
+      --accent-deep: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --accent-border: rgba(96, 165, 250, 0.34);
+
+      --pos: #34d399;
+      --pos-soft: rgba(52, 211, 153, 0.12);
+      --pos-border: rgba(52, 211, 153, 0.3);
+
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.12);
+      --warn-border: rgba(251, 191, 36, 0.3);
+
+      --neg: #fb7185;
+      --neg-soft: rgba(251, 113, 133, 0.12);
+      --neg-border: rgba(251, 113, 133, 0.3);
+
+      --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.25);
+      --shadow-hero: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .ico {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* ================= 顶部阅读进度条 ================= */
+    .progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2.5px;
+      width: 0%;
+      background: var(--accent);
+      z-index: 100;
+      transition: width 80ms linear;
+    }
+
+    /* ================= 主体双栏骨架（左侧吸顶目录 + 右侧研报正文） ================= */
+    .shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 28px;
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      gap: 44px;
+      align-items: start;
+    }
+
+    /* 左侧目录 */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 28px 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      overflow-y: auto;
+    }
+
+    .side-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .side-brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .side-brand-sub {
+      font-size: 12px;
+      color: var(--ink-3);
+      margin-top: 2px;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: border-color 140ms var(--ease);
+    }
+
+    .icon-btn:hover { border-color: var(--border-strong); color: var(--ink); }
+
+    .side-search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .side-search:focus-within { border-color: var(--accent); }
+
+    .side-search input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font-size: 13px;
+      font-family: var(--font);
+    }
+
+    .side-search input::placeholder { color: var(--ink-3); }
+
+    .search-count {
+      font-size: 11.5px;
+      color: var(--ink-3);
+      min-height: 18px;
+      margin-top: -12px;
+    }
+
+    .toc-group-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-3);
+      margin: 4px 0 6px 10px;
+      letter-spacing: 0.02em;
+    }
+
+    .toc {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .toc a {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      color: var(--ink-2);
+      transition: background 140ms var(--ease), color 140ms var(--ease);
+    }
+
+    .toc a:hover {
+      background: var(--surface-hover);
+      color: var(--ink);
+    }
+
+    .toc a.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .toc-num {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      opacity: 0.7;
+      width: 18px;
+    }
+
+    .side-ratio {
+      margin-top: auto;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--ink-3);
+      line-height: 1.55;
+    }
+
+    .ratio-bar {
+      height: 6px;
+      border-radius: 99px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      display: flex;
+      margin: 8px 0 6px;
+    }
+
+    .ratio-a { width: 65%; background: var(--accent); }
+    .ratio-b { width: 35%; background: var(--border-strong); }
+
+    /* 移动端顶栏 */
+    .mobile-bar {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mobile-toc-strip {
+      display: none;
+      overflow-x: auto;
+      white-space: nowrap;
+      padding: 8px 16px;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .mobile-toc-strip a {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 12.5px;
+      color: var(--ink-2);
+      background: var(--surface-subtle);
+      margin-right: 6px;
+    }
+
+    /* ================= 主阅读区 ================= */
+    .main {
+      max-width: var(--content-max);
+      padding: 36px 0 96px;
+      min-width: 0;
+    }
+
+    /* 报告封面头：深邃墨蓝 Hero 卡片，一眼建立视觉重心 */
+    .report-header {
+      background: var(--hero-bg);
+      color: #f8fafc;
+      border-radius: 20px;
+      padding: 32px 34px 28px;
+      margin-bottom: 40px;
+      box-shadow: var(--shadow-hero);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .report-header::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(600px circle at 92% 8%, rgba(96, 165, 250, 0.24), transparent 55%);
+      pointer-events: none;
+    }
+
+    .report-header > * { position: relative; z-index: 1; }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      font-size: 12.5px;
+      color: rgba(226, 232, 240, 0.78);
+      margin-bottom: 16px;
+    }
+
+    .meta-strip a {
+      color: #93c5fd;
+      font-weight: 600;
+    }
+
+    .meta-strip a:hover { text-decoration: underline; }
+
+    .report-title {
+      margin: 0 0 12px;
+      font-size: clamp(26px, 3.4vw, 36px);
+      font-weight: 800;
+      line-height: 1.24;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+      color: #ffffff;
+    }
+
+    .report-lead {
+      margin: 0 0 24px;
+      font-size: 15.5px;
+      line-height: 1.68;
+      color: rgba(226, 232, 240, 0.9);
+      max-width: 780px;
+    }
+
+    /* 关键数据条（深色封面上的高对比半透明仪表卡） */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat-card {
+      background: var(--hero-card);
+      border: 1px solid var(--hero-card-border);
+      border-radius: var(--radius-md);
+      padding: 14px 15px;
+      backdrop-filter: blur(8px);
+    }
+
+    .stat-card:first-child {
+      background: rgba(59, 130, 246, 0.24);
+      border-color: rgba(147, 197, 253, 0.45);
+    }
+
+    .stat-label {
+      font-size: 11.5px;
+      color: rgba(203, 213, 225, 0.82);
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+
+    .stat-val {
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: #ffffff;
+    }
+
+    .stat-card:first-child .stat-val { color: #fde68a; }
+
+    .stat-hint {
+      font-size: 11.5px;
+      color: rgba(203, 213, 225, 0.72);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    /* 章节排版 */
+    .chapter {
+      padding-top: 48px;
+      margin-top: 48px;
+      border-top: 1px solid var(--border);
+      scroll-margin-top: 24px;
+    }
+
+    .chapter:first-of-type {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .ch-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .ch-weight {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 1px 8px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .ch-title {
+      margin: 0 0 10px;
+      font-size: 24px;
+      font-weight: 750;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+    }
+
+    .ch-verdict {
+      margin: 0 0 24px;
+      padding: 16px 20px;
+      border-left: 4px solid var(--accent);
+      background: linear-gradient(90deg, var(--accent-soft) 0%, var(--surface) 65%);
+      border-top: 1px solid var(--accent-border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      font-size: 15.2px;
+      color: var(--ink);
+      line-height: 1.7;
+      box-shadow: var(--shadow-card);
+    }
+
+    .sub-heading {
+      margin: 30px 0 14px;
+      font-size: 17px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 证据置信度标签 */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 8px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .tag-fact { background: var(--pos-soft); color: var(--pos); border-color: var(--pos-border); }
+    .tag-infer { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+    .tag-risk { background: var(--neg-soft); color: var(--neg); border-color: var(--neg-border); }
+    .tag-warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-border); }
+    .tag-neutral { background: var(--surface-subtle); color: var(--ink-2); border-color: var(--border); }
+
+    /* 结论要点清单 */
+    .takeaway-list {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .takeaway-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 18px;
+      display: grid;
+      grid-template-columns: 30px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      box-shadow: var(--shadow-card);
+    }
+
+    .takeaway-idx {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      margin-top: 1px;
+    }
+
+    .takeaway-item:last-child .takeaway-idx {
+      background: var(--neg);
+    }
+
+    .takeaway-item strong { color: var(--ink); }
+    .takeaway-item p { margin: 0; color: var(--ink-2); font-size: 14.5px; }
+
+    /* 六维评分条 */
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .score-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .score-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+
+    .score-dim { font-size: 13.5px; font-weight: 700; }
+    .score-num { font-size: 15px; font-weight: 750; color: var(--accent); }
+
+    .score-track {
+      height: 5px;
+      border-radius: 99px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .score-fill { height: 100%; background: var(--accent); border-radius: 99px; }
+    .score-reason { font-size: 12.5px; color: var(--ink-3); line-height: 1.5; }
+
+    /* 图表容器 */
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      margin-bottom: 20px;
+    }
+
+    .chart-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .chart-title { font-size: 15.5px; font-weight: 700; margin: 0; }
+    .chart-sub { font-size: 12.5px; color: var(--ink-3); }
+
+    .caveat {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      font-size: 12.5px;
+      color: var(--ink-3);
+      line-height: 1.55;
+    }
+
+    /* 驱动因素条 */
+    .driver-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .driver-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+    }
+
+    .driver-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .driver-name { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .driver-desc { font-size: 14px; color: var(--ink-2); margin: 0; }
+
+    .dots {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .dot.on { background: var(--accent); border-color: var(--accent); }
+
+    /* 时间线阶段卡片 */
+    .phase-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .phase-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .phase-card.risk-border { border-color: var(--neg-border); background: color-mix(in srgb, var(--neg-soft) 45%, var(--surface)); }
+
+    .phase-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-3);
+    }
+
+    .phase-card h4 { margin: 0; font-size: 15.5px; font-weight: 700; }
+    .phase-card p { margin: 0; font-size: 13.8px; color: var(--ink-2); line-height: 1.62; }
+    .phase-lesson {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    /* 通用表格 */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      margin-bottom: 18px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.8px;
+      line-height: 1.58;
+    }
+
+    th {
+      text-align: left;
+      padding: 11px 14px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      color: var(--ink-2);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr.self-row td { background: var(--accent-soft); color: var(--ink); }
+    td strong { color: var(--ink); }
+
+    /* 产品架构图与 Archify 步骤联动图样式（融合 diagram-design + archify） */
+    .diagram-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--ink-3);
+      align-items: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+    }
+
+    .legend-swatch.focal { background: var(--accent-deep); border-color: var(--accent-deep); border-width: 1.5px; }
+    .legend-swatch.risk { background: var(--warn-soft); border-color: var(--warn); }
+    .legend-swatch.bg { background: var(--surface-subtle); border-style: dashed; }
+
+    .step-diagram-split {
+      display: grid;
+      grid-template-columns: 272px minmax(0, 1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .step-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .step-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      transition: border-color 140ms var(--ease), background 140ms var(--ease);
+    }
+
+    .step-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+    }
+
+    .step-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .step-btn-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    .step-btn-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink-2);
+    }
+
+    .step-btn.active .step-btn-num {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .step-btn-desc {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--ink-3);
+    }
+
+    .step-canvas {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    .svg-node, .svg-edge {
+      transition: opacity 180ms var(--ease);
+    }
+
+    .step-canvas.has-focus .svg-node:not(.lit),
+    .step-canvas.has-focus .svg-edge:not(.lit) {
+      opacity: 0.24;
+    }
+
+    .step-canvas.has-focus .svg-node.lit rect.node-box {
+      stroke: var(--accent);
+      stroke-width: 2;
+    }
+
+    /* 用户旅程横条 */
+    .journey-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .journey-step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: 126px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .journey-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .journey-stage strong { font-size: 14.5px; }
+    .journey-time { font-size: 12px; color: var(--ink-3); font-family: var(--font-mono); }
+
+    .journey-body { font-size: 14px; color: var(--ink-2); }
+    .journey-body p { margin: 0 0 6px; }
+    .journey-body p:last-child { margin-bottom: 0; }
+    .journey-note { font-size: 13.5px; color: var(--ink); background: var(--surface-subtle); padding: 8px 12px; border-radius: var(--radius-sm); margin-top: 8px; }
+
+    /* 杀手功能：交互式反向 PRD 规格卡（可展开/筛选） */
+    .pill-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .pill-tab {
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      transition: all 140ms var(--ease);
+    }
+
+    .pill-tab:hover { border-color: var(--border-strong); color: var(--ink); }
+    .pill-tab.active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+    .spec-stack {
+      display: grid;
+      gap: 14px;
+    }
+
+    .spec-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .spec-trigger {
+      width: 100%;
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: left;
+      transition: background 140ms var(--ease);
+    }
+
+    .spec-trigger:hover { background: var(--surface-hover); }
+
+    .spec-head-left { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .spec-title { font-size: 16.5px; font-weight: 750; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .spec-sub { font-size: 13.5px; color: var(--ink-3); }
+
+    .chev { transition: transform 180ms var(--ease); color: var(--ink-3); }
+    .spec-card.open .chev { transform: rotate(180deg); color: var(--ink); }
+
+    .spec-body {
+      display: none;
+      padding: 0 22px 22px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .spec-card.open .spec-body { display: block; }
+
+    .spec-grid {
+      padding-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .spec-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 17px;
+    }
+
+    .spec-box h5 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-3);
+    }
+
+    .spec-box ul {
+      margin: 0;
+      padding-left: 17px;
+      font-size: 13.8px;
+      color: var(--ink-2);
+      line-height: 1.65;
+    }
+
+    .spec-box li + li { margin-top: 6px; }
+    .spec-box strong { color: var(--ink); }
+
+    /* 双栏卡片 */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+
+    .card h4 { margin: 0 0 8px; font-size: 15.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .card p { margin: 0; font-size: 14px; color: var(--ink-2); line-height: 1.65; }
+    .card ul { margin: 8px 0 0; padding-left: 18px; font-size: 13.8px; color: var(--ink-2); line-height: 1.65; }
+    .card li + li { margin-top: 5px; }
+    .card strong { color: var(--ink); }
+
+    /* 借鉴卡：按 P0 / P1 / 避坑拉出清晰语义顶边色条 */
+    .borrow-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .borrow-row:has(.tag-fact) { border-top-color: var(--pos); }
+    .borrow-row:has(.tag-risk) {
+      border-top-color: var(--neg);
+      background: color-mix(in srgb, var(--neg-soft) 40%, var(--surface));
+    }
+
+    .chart-card, .spec-card, .card, .phase-card, .driver-row, .score-card {
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-pos { border-top: 3px solid var(--pos); }
+    .card-neg { border-top: 3px solid var(--neg); }
+    .card-warn { border-top: 3px solid var(--warn); }
+    .card-accent { border-top: 3px solid var(--accent); }
+
+    .borrow-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .borrow-title { font-size: 16px; font-weight: 750; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .borrow-cols {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .borrow-cell {
+      background: var(--surface-subtle);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      font-size: 13.5px;
+      color: var(--ink-2);
+      line-height: 1.6;
+    }
+
+    .borrow-cell b { display: block; font-size: 12px; color: var(--ink-3); margin-bottom: 3px; }
+
+    /* 搜索高亮 */
+    .search-hit { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .search-dim { opacity: 0.28; }
+
+    .footer {
+      margin-top: 56px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--ink-3);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* ================= 响应式 ================= */
+    @media (max-width: 1024px) {
+      .shell { grid-template-columns: 1fr; gap: 0; padding: 0 20px; }
+      .sidebar { display: none; }
+      .mobile-bar { display: flex; }
+      .mobile-toc-strip { display: block; }
+      .main { padding-top: 24px; }
+      .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .step-diagram-split { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .shell { padding: 0 16px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .score-grid, .phase-grid, .spec-grid, .grid-2, .borrow-cols { grid-template-columns: 1fr; }
+      .journey-step { grid-template-columns: 1fr; gap: 8px; }
+      .chart-card { padding: 16px; }
+      .spec-trigger { padding: 15px 16px; }
+      .spec-body { padding: 0 16px 16px; }
+    }
+  
+[hidden]{display:none!important}
+:root[data-theme="dark"]{--accent-deep:#1d4ed8}
+html{overflow-x:clip}
+.shell{max-width:1280px}
+.report-header{padding:36px 34px 30px}
+.report-title{font-size:clamp(31px,4vw,46px);max-width:730px}
+.hero-name{display:block;font-size:1.3em;letter-spacing:-.04em}
+.stat-card:first-child{background:rgba(255,216,137,.12);border-color:rgba(255,216,137,.4)}
+.stat-label{min-height:20px}
+.chapter{margin-top:39px;padding-top:40px;scroll-margin-top:24px}
+.report-header + .chapter{border-top:0;margin-top:0;padding-top:0}
+.tag{vertical-align:baseline}
+.tag + strong{margin-left:.35em}
+.chart-card{margin-inline:0}
+.chart-scroll,.step-canvas{overflow-x:auto;display:block}
+.chart-scroll svg,.step-canvas svg{display:block;width:100%;height:auto}
+.chart-scroll svg{min-width:642px}
+.step-canvas svg{min-width:0}
+.table-wrap table{min-width:640px}
+.step-diagram-split{grid-template-columns:272px minmax(0,1fr);align-items:start}
+.step-btn{min-width:260px}
+.spec-trigger .chev{display:inline-block;width:12px;height:12px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);flex:none;margin-right:3px}
+.spec-card[open] .chev{transform:rotate(225deg)}
+.spec-card .spec-trigger{list-style:none;cursor:pointer}
+.spec-card .spec-trigger::-webkit-details-marker{display:none}
+.spec-card[open] .spec-body{display:block}
+.spec-box p{margin:0;font-size:14px;color:var(--ink-2)}
+.spec-box p+p{margin-top:8px}
+.driver-list{margin-bottom:22px}
+.phase-meta{gap:9px}
+.card+p,.grid-2+.grid-2{margin-top:14px}
+.chapter p strong{color:var(--ink)}
+.sources{margin-top:42px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:15px 18px}
+.sources summary{font-weight:750;cursor:pointer}
+.sources a{text-decoration:underline;text-underline-offset:3px}
+.sources h3{font-size:15px;margin:20px 0 5px}
+.sources li{color:var(--ink-2);overflow-wrap:anywhere}
+.sources p,.sources li{font-size:13px}
+.footer{margin-top:25px}
+.mobile-mast{display:none}
+.search-clear{font-size:12px;padding:0;color:var(--accent);flex:none}
+.search-count:empty{min-height:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.map-svg .lane{fill:var(--surface-subtle);stroke:var(--border);stroke-width:1}
+.map-svg .lane.front{fill:var(--surface)}
+.map-svg .lane-name{font-weight:750;fill:var(--ink-3)}
+.map-svg .edge-line{fill:none;stroke:var(--ink-3);stroke-width:1.3}
+.map-svg .edge-line.back,.map-svg .node-box.external{stroke-dasharray:4 3}
+.map-svg .edge-bg{fill:var(--surface)}
+.map-svg .edge-label{fill:var(--ink-2);font-weight:700}
+.map-svg .node-box{fill:var(--surface);stroke:var(--border-strong);stroke-width:1}
+.map-svg .node-box.focal{fill:var(--accent-deep);stroke:var(--accent-deep)}
+.map-svg .node-box.warn{fill:var(--warn-soft);stroke:var(--warn)}
+.map-svg .node-title{fill:var(--ink);font-weight:750}
+.map-svg .node-sub{fill:var(--ink-3)}
+.map-svg .on-blue{fill:#fff}
+.step-canvas.has-focus .svg-edge.lit .edge-line{stroke:var(--accent);stroke-width:2}
+.axis{fill:var(--ink-3)}
+.axis-value{fill:var(--ink);font-weight:750}
+.flow-caption{font-size:12px;color:var(--ink-3);margin:10px 0 0}
+@media(max-width:1024px){
+  .shell{max-width:950px;margin:auto}
+  .mobile-mast{display:block;position:sticky;top:0;z-index:55;background:var(--bg);border-bottom:1px solid var(--border)}
+  .mobile-mast .mobile-bar{position:static;max-width:910px;margin:auto;padding:9px 16px;border:0}
+  .mobile-mast .side-search{flex:1;max-width:520px}
+  .mobile-mast .search-count{padding:0 16px;margin:0}
+  .mobile-mast .mobile-toc-strip{border:0;padding:0 16px 8px;scrollbar-width:thin}
+  .mobile-toc-strip a.active{background:var(--accent-soft);color:var(--accent)}
+  .chapter{scroll-margin-top:105px}
+}
+@media(max-width:840px){.step-diagram-split{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:680px){
+  .report-header{padding:23px 20px;margin-bottom:27px}
+  .report-title{font-size:27px}
+  .report-lead{font-size:14.5px}
+  .stat-card{padding:10px 12px}
+  .stat-card:first-child{grid-column:span 2}
+  .stat-val{font-size:20px}
+  .stat-card:first-child .stat-val{font-size:29px}
+  .ch-title{font-size:22px}
+  .chapter{margin-top:34px;padding-top:32px}
+  .step-diagram-split{grid-template-columns:minmax(0,1fr)}
+  .step-canvas{padding:8px}
+  .chart-card{padding:14px}
+  .chart-scroll::after,.table-wrap::after{content:"可横向滑动查看";position:sticky;left:0;display:block;padding:5px 8px;font-size:11px;color:var(--ink-3)}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+
+.theme-glyph{display:block;width:14px;height:14px;border-radius:50%;border:1.7px solid currentColor;box-shadow:inset 4px -3px 0 currentColor}
+[data-theme=dark] .theme-glyph{box-shadow:0 0 0 2px var(--surface),0 0 0 3px currentColor;width:10px;height:10px}
+</style>
+<!-- pandaai-teardown-seo:start -->
+<meta name="description" content="用户从 WhatsApp、Telegram 等熟悉入口发起任务，由自己管理的助手读取所需资料、调用工具、持续跟进，再把结果送回聊天。第一次有用的回执，比接通更多频道更重要。" />
+<meta name="keywords" content="OpenClaw, openclaw/openclaw, 开源产品拆解, AI产品经理, 反向PRD, open-product-notes, Panda AI" />
+<link rel="canonical" href="https://pandaai.me/reports/openclaw.html" />
+<link rel="icon" href="/brand/favicon.ico" />
+<link rel="apple-touch-icon" href="/brand/panda-keycap-icon.png" />
+<meta property="og:site_name" content="Panda AI" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="OpenClaw 产品拆解笔记 — 在常用聊天里，交给自己的 AI 去办 | Panda AI" />
+<meta property="og:description" content="用户从 WhatsApp、Telegram 等熟悉入口发起任务，由自己管理的助手读取所需资料、调用工具、持续跟进，再把结果送回聊天。第一次有用的回执，比接通更多频道更重要。" />
+<meta property="og:url" content="https://pandaai.me/reports/openclaw.html" />
+<meta property="og:image" content="https://pandaai.me/brand/og-cover.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="OpenClaw 产品拆解笔记 — 在常用聊天里，交给自己的 AI 去办 | Panda AI" />
+<meta name="twitter:description" content="用户从 WhatsApp、Telegram 等熟悉入口发起任务，由自己管理的助手读取所需资料、调用工具、持续跟进，再把结果送回聊天。第一次有用的回执，比接通更多频道更重要。" />
+<meta name="twitter:image" content="https://pandaai.me/brand/og-cover.png" />
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "OpenClaw：在常用聊天里，交给自己的 AI 去办", "description": "用户从 WhatsApp、Telegram 等熟悉入口发起任务，由自己管理的助手读取所需资料、调用工具、持续跟进，再把结果送回聊天。第一次有用的回执，比接通更多频道更重要。", "url": "https://pandaai.me/reports/openclaw.html", "image": "https://pandaai.me/brand/og-cover.png", "datePublished": "2026-12-02", "dateModified": "2026-12-02", "inLanguage": "zh-CN", "author": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me"}, "publisher": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me", "logo": {"@type": "ImageObject", "url": "https://pandaai.me/brand/panda-keycap-icon.png"}}, "about": {"@type": "SoftwareApplication", "name": "OpenClaw", "codeRepository": "https://github.com/openclaw/openclaw"}, "isPartOf": {"@type": "WebSite", "name": "Panda AI — Open Product Notes", "url": "https://pandaai.me"}}</script>
+<script id="pandaai-ga4" data-measurement-id="G-YMZTP6SZQZ">
+(() => {
+  const id = document.currentScript.dataset.measurementId;
+  if (location.hostname !== 'pandaai.me' || !/^G-[A-Z0-9]+$/.test(id)) return;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function(){ window.dataLayer.push(arguments); };
+  window.gtag('js', new Date());
+  window.gtag('config', id);
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+  document.head.appendChild(s);
+})();
+</script>
+<style id="pandaai-portal-bar-css">
+.panda-portal-pill{position:fixed;right:18px;bottom:18px;z-index:9999;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(18,18,18,.92);color:#f5f5f5;border:1px solid rgba(198,255,74,.32);box-shadow:0 14px 32px rgba(0,0,0,.35);backdrop-filter:blur(12px);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Inter",sans-serif;font-size:12px;font-weight:600;line-height:1}
+.panda-portal-pill a{color:#f5f5f5 !important;text-decoration:none !important;display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:999px;transition:background .15s ease,color .15s ease}
+.panda-portal-pill a:hover{background:rgba(198,255,74,.16);color:#C6FF4A !important}
+.panda-portal-pill .sep{width:1px;height:12px;background:rgba(255,255,255,.2)}
+@media print{.panda-portal-pill{display:none !important}}
+</style>
+<!-- pandaai-teardown-seo:end -->
+
+</head><body>
+<div class="progress-bar" id="progressBar" aria-hidden="true"></div>
+<header class="mobile-mast"><div class="mobile-bar"><div class="side-search"><input id="search-mobile" type="search" aria-label="搜索报告" placeholder="搜索功能、规则、痛点" autocomplete="off"><button type="button" class="search-clear" hidden>清除</button></div><button class="icon-btn theme-toggle" type="button" aria-label="切换深浅主题" aria-pressed="false"><span class="theme-glyph" aria-hidden="true"></span></button></div><div class="search-count" aria-live="polite"></div><nav class="mobile-toc-strip" aria-label="移动章节目录"><a href="#ch0"><span class="toc-num">00</span>结论与评分</a><a href="#ch1"><span class="toc-num">01</span>市场与增长</a><a href="#ch2"><span class="toc-num">02</span>产品全景与旅程</a><a href="#ch3"><span class="toc-num">03</span>七项功能规格</a><a href="#ch4"><span class="toc-num">04</span>异常与恢复</a><a href="#ch5"><span class="toc-num">05</span>AI 质检与权限</a><a href="#ch6"><span class="toc-num">06</span>社区与借鉴</a></nav></header>
+<div class="shell"><aside class="sidebar">
+<div class="side-brand"><div><div class="side-brand-title">OpenClaw 产品拆解</div><div class="side-brand-sub">AI 产品经理研报 · 2026.12.02</div></div><button class="icon-btn theme-toggle" type="button" aria-label="切换深浅主题" aria-pressed="false"><span class="theme-glyph" aria-hidden="true"></span></button></div>
+<div class="side-search"><input id="search-desktop" type="search" aria-label="搜索报告" placeholder="搜索功能、规则、痛点" autocomplete="off"><button type="button" class="search-clear" hidden>清除</button></div><div class="search-count" aria-live="polite"></div>
+<nav class="toc" aria-label="章节目录"><a href="#ch0"><span class="toc-num">00</span>结论与评分</a><a href="#ch1"><span class="toc-num">01</span>市场与增长</a><a href="#ch2"><span class="toc-num">02</span>产品全景与旅程</a><a href="#ch3"><span class="toc-num">03</span>七项功能规格</a><a href="#ch4"><span class="toc-num">04</span>异常与恢复</a><a href="#ch5"><span class="toc-num">05</span>AI 质检与权限</a><a href="#ch6"><span class="toc-num">06</span>社区与借鉴</a></nav>
+<div class="side-ratio"><strong>阅读结构</strong><div class="ratio-bar" aria-hidden="true"><i class="ratio-a"></i><i class="ratio-b"></i></div>65% 产品机制与体验<br>35% 市场与增长</div></aside>
+<main class="main"><header class="report-header"><div class="meta-strip"><span>AI 产品经理深度拆解</span><a href="https://github.com/openclaw/openclaw" target="_blank" rel="noreferrer">openclaw/openclaw</a></div>
+<h1 class="report-title"><span class="hero-name">OpenClaw</span>在常用聊天里，交给自己的 AI 去办</h1>
+<p class="report-lead">用户从 WhatsApp、Telegram 等熟悉入口发起任务，由自己管理的助手读取所需资料、调用工具、持续跟进，再把结果送回聊天。第一次有用的回执，比接通更多频道更重要。</p>
+<div class="stats-grid tabular"><div class="stat-card"><div class="stat-label">GitHub Stars</div><div class="stat-val">39.55 万</div><div class="stat-hint">仓库关注规模</div></div><div class="stat-card"><div class="stat-label">GitHub Forks</div><div class="stat-val">8.30 万</div><div class="stat-hint">仓库分叉规模</div></div><div class="stat-card"><div class="stat-label">核心许可</div><div class="stat-val">MIT</div><div class="stat-hint">可自托管与二次开发</div></div><div class="stat-card"><div class="stat-label">常驻方式</div><div class="stat-val">自托管</div><div class="stat-hint">常开电脑或自管服务器</div></div><div class="stat-card"><div class="stat-label">主要入口</div><div class="stat-val">聊天渠道</div><div class="stat-hint">Telegram、WhatsApp、飞书等</div></div></div></header><section class="chapter" id="ch0"><div class="ch-kicker">00 · 执行摘要</div><h2 class="ch-title">把助手放到用户已经在用的地方</h2><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> OpenClaw 的强项是把入口、记忆、执行和回执串在一起。复用这套设计时，优先让用户看见这次任务在哪个空间运行、能调用什么、成果送到哪里。</div><div class="takeaway-list"><div class="takeaway-item searchable"><span class="takeaway-idx">1</span><p><span class="tag tag-fact">事实</span> <strong>熟悉入口承担好奇心到使用的转换</strong><br>通过聊天渠道联系自托管助手。控制台负责配置和诊断，渠道承担日常请求和结果。</p></div><div class="takeaway-item searchable"><span class="takeaway-idx">2</span><p><span class="tag tag-fact">事实</span> <strong>同一个人可以连续聊，不同人和项目要显式分流</strong><br>默认私聊可汇到同一个主会话。共享给不同发件人时，需要改变私聊分流策略。不同项目可分配独立助手、工作目录和记录。</p></div><div class="takeaway-item searchable"><span class="takeaway-idx">3</span><p><span class="tag tag-infer">推断</span> <strong>到点唤醒和长期记忆解决的是两件事</strong><br>前者让工作跨过当轮对话，后者让交接时能找回偏好、文件和历史。把两者组合起来，才适合每周重复发生的事。</p></div><div class="takeaway-item searchable"><span class="takeaway-idx">4</span><p><span class="tag tag-fact">事实</span> <strong>开放许可降低试错门槛，运维责任由操作者承担</strong><br>本体以 MIT 开源。运行主机、模型用量、外部服务和各频道接入是分开的成本。基金会公布依靠捐赠。</p></div><div class="takeaway-item searchable"><span class="takeaway-idx">5</span><p><span class="tag tag-infer">推断</span> <strong>最大风险在于一次误选扩大了权限范围</strong><br>熟人获准发私聊、设备获准连入、某个动作获准在主机执行，各自需要明确授权。共享主会话、扩大工具能力和自动投递叠加时，错误更难收回。</p></div></div><h3 class="sub-heading">六维产品评分 · 5 分制</h3><div class="score-grid"><div class="score-card searchable"><div class="score-top"><span class="score-dim">定位与差异化</span><span class="score-num">4.8 / 5</span></div><div class="score-track"><div class="score-fill" style="width:96.0%"></div></div><div class="score-reason">聊天入口和自管执行组合清楚，个人用途上手后容易复用。</div></div><div class="score-card searchable"><div class="score-top"><span class="score-dim">产品机制</span><span class="score-num">4.5 / 5</span></div><div class="score-track"><div class="score-fill" style="width:90.0%"></div></div><div class="score-reason">项目路由、记忆、调度、回执具备独立设置。</div></div><div class="score-card searchable"><div class="score-top"><span class="score-dim">增长与生态</span><span class="score-num">4.9 / 5</span></div><div class="score-track"><div class="score-fill" style="width:98.0%"></div></div><div class="score-reason">数十万星和八万级 Fork，加上公开扩展目录。</div></div><div class="score-card searchable"><div class="score-top"><span class="score-dim">首次上手</span><span class="score-num">3.2 / 5</span></div><div class="score-track"><div class="score-fill" style="width:64.0%"></div></div><div class="score-reason">能先用网页试聊。跨渠道首次成功还依赖账户、凭据和常驻服务。</div></div><div class="score-card searchable"><div class="score-top"><span class="score-dim">权限与恢复</span><span class="score-num">3.5 / 5</span></div><div class="score-track"><div class="score-fill" style="width:70.0%"></div></div><div class="score-reason">有审批、工具范围和隔离，默认与选配间的差异要求操作者理解。</div></div><div class="score-card searchable"><div class="score-top"><span class="score-dim">PM 可借鉴度</span><span class="score-num">4.8 / 5</span></div><div class="score-track"><div class="score-fill" style="width:96.0%"></div></div><div class="score-reason">连接校验、任务分流和交付状态可分别迁入现有产品。</div></div></div><p class="flow-caption">推断 · 分值来自产品机制与可观察摩擦，以当前自托管路线为评价对象。</p></section><section class="chapter" id="ch1"><div class="ch-kicker">01 · 市场与增长</div><h2 class="ch-title">第一波传播靠「在聊天里办成一件事」</h2><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 把跨端控制、个人数据和自动执行压成一段手机演示，降低了理解成本。后续扩展市场和自托管社区给用户补上适配动机，治理与维护成本也随能力边界上升。</div><figure class="chart-card searchable"><div class="chart-head"><h3 class="chart-title">GitHub Star 公开里程碑</h3><span class="chart-sub">实线连接有出处的读数 · 下方是事件轴</span></div><div class="chart-scroll" tabindex="0" aria-label="图表，可横向滚动"><svg viewBox="0 0 800 273" role="img" aria-label="从 2025 年 11 月至 2026 年 12 月的 GitHub Star 公开里程碑，早期缺口为虚线">
+    <defs><linearGradient id="star-area" x2="0" y2="1"><stop stop-color="var(--accent)" stop-opacity=".23"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".015"/></linearGradient></defs>
+    <path d="M58 184.00H766" stroke="var(--border)"/><text class="axis" x="48" y="188.00" font-size="12" text-anchor="end">0 万</text><path d="M58 147.57H766" stroke="var(--border)"/><text class="axis" x="48" y="151.57" font-size="12" text-anchor="end">10 万</text><path d="M58 111.14H766" stroke="var(--border)"/><text class="axis" x="48" y="115.14" font-size="12" text-anchor="end">20 万</text><path d="M58 74.71H766" stroke="var(--border)"/><text class="axis" x="48" y="78.71" font-size="12" text-anchor="end">30 万</text><path d="M58 38.29H766" stroke="var(--border)"/><text class="axis" x="48" y="42.29" font-size="12" text-anchor="end">40 万</text><polygon points="183.28,147.57 244.02,92.93 579.98,42.66 766.00,39.92 766,184 183.28,184" fill="url(#star-area)"/>
+    <path d="M58 184L183.28 147.57" stroke="var(--accent)" stroke-dasharray="5 5" opacity=".62" stroke-width="2" fill="none"/>
+    <polyline points="183.28,147.57 244.02,92.93 579.98,42.66 766.00,39.92" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="183.28" cy="147.57" r="4.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/><text class="axis-value" x="174.28" y="137.57" text-anchor="end" font-size="13">10 万+</text><circle cx="244.02" cy="92.93" r="4.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/><text class="axis-value" x="253.02" y="82.93" text-anchor="start" font-size="13">25 万+</text><circle cx="579.98" cy="42.66" r="4.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/><text class="axis-value" x="588.98" y="32.66" text-anchor="start" font-size="13">约 38.8 万</text><circle cx="766.00" cy="39.92" r="4.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/><text class="axis-value" x="757.00" y="29.92" text-anchor="end" font-size="13">39.55 万</text>
+    <text x="64" y="200" class="axis" font-size="11">起步期缺历史星数</text><path d="M58 215H766" stroke="var(--border-strong)"/><path d="M58.00 215v6" stroke="var(--ink-3)"/><text class="axis" x="58.00" y="240" text-anchor="start" font-size="12">11.24 起步</text><path d="M183.28 215v6" stroke="var(--ink-3)"/><text class="axis" x="183.28" y="258" text-anchor="middle" font-size="12">01.29 定名</text><path d="M244.02 215v6" stroke="var(--ink-3)"/><text class="axis" x="244.02" y="240" text-anchor="middle" font-size="12">03.02 星标里程碑</text><path d="M587.58 215v6" stroke="var(--ink-3)"/><text class="axis" x="587.58" y="240" text-anchor="middle" font-size="12">08.30 发布 2.0</text><path d="M750.82 215v6" stroke="var(--ink-3)"/><text class="axis" x="750.82" y="258" text-anchor="end" font-size="12">11.24 项目周年</text><path d="M766.00 215v6" stroke="var(--ink-3)"/><text class="axis" x="766.00" y="240" text-anchor="end" font-size="12">12.02 快照</text></svg></div><figcaption class=caveat>建图从 2025-11-24 项目起步开始。早段虚线只表示采样缺口，起步日没有 Star 数据点。1 月和 3 月为公开阈值，8 月为 GitHub 公布约数。12 月 2 日取自GitHub 仓库页面的精确计数，395,502 Stars、83,048 Forks。折线仅连接采样日期。</figcaption></figure><h3 class="sub-heading">四个转折点</h3><div class="phase-grid"><article class="phase-card searchable"><div class="phase-meta"><span>2025.11 · 自用起步</span><span class="tag tag-infer">推断</span></div><h4>从手机转发到已有聊天</h4><p>创始人把想在手机上联系手边工具的需求做成 WhatsApp Relay。起步任务很具体，手机发一句话，电脑接到并处理。</p><div class="phase-lesson">入口沿用既有习惯，新用户容易复述产品价值。</div></article><article class="phase-card searchable"><div class="phase-meta"><span>2026.01–03 · 传播转折</span><span class="tag tag-fact">事实</span></div><h4>定名 OpenClaw，关注从十万升至二十五万级</h4><p>1 月 29 日项目宣布定名时已过十万星。2 月创始人宣布加入 OpenAI，项目转向独立基金会。3 月出现二十五万级公开快照。</p><div class="phase-lesson">名字变化是事件锚点。增长归因看渠道演示与使用动机。</div></article><article class="phase-card searchable"><div class="phase-meta"><span>2026.08 · 维护转折</span><span class="tag tag-fact">事实</span></div><h4>GitHub 把聚光灯转向维护与安全</h4><p>8 月 26 日 GitHub 记录约 38.8 万星、8.1 万 Fork，并专访维护团队。8 月 30 日发布 2.0，简化起步并重做网页入口。</p><div class="phase-lesson">从可演示到可依赖，用户开始追问扩展来源、操作者信任和升级。</div></article><article class="phase-card searchable"><div class="phase-meta"><span>2026.11–12 · 运营常态</span><span class="tag tag-fact">事实</span></div><h4>周年回顾与正式、预览线路并行</h4><p>周年文章回顾社区与多人协作实践。以 11 月 24 日至 12 月 1 日 UTC 的 Releases 为窗口，共 7 个正式发布条目，另有 12 月系列 Beta。</p><div class="phase-lesson">版本选择进入用户流程。安装指南应把正式、预览与回退入口说清。</div></article></div><h3 class="sub-heading">增长驱动 · 5 格判断权重</h3><div class="driver-list"><article class="driver-row searchable"><div class="driver-top"><div class="driver-name">已有聊天渠道，演示和使用是同一条路 <span class="tag tag-infer">推断</span></div><div class="dots" aria-label="5 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span></div></div><p class="driver-desc">一个视频就能展示发起、执行和原处收件。WhatsApp Relay 的起源与后来以聊天渠道做入口的设计一致。</p></article><article class="driver-row searchable"><div class="driver-top"><div class="driver-name">自托管和多模型选择给迁移留空间 <span class="tag tag-infer">推断</span></div><div class="dots" aria-label="5 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span></div></div><p class="driver-desc">已有主机或模型账户的用户只需验证少数环节。对想控制文件、记忆与模型选择的人，这比换一整套办公入口的动机强。</p></article><article class="driver-row searchable"><div class="driver-top"><div class="driver-name">常驻执行把一次试用变成回访理由 <span class="tag tag-infer">推断</span></div><div class="dots" aria-label="4 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot "></span></div></div><p class="driver-desc">定时任务、周期检查和后台委派把聊天外的时间用起来。收到下一次日报、监测变化或完成通知，才有机会变成习惯。</p></article><article class="driver-row searchable"><div class="driver-top"><div class="driver-name">扩展目录与 Fork 吸引二次开发 <span class="tag tag-infer">推断</span></div><div class="dots" aria-label="4 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot "></span></div></div><p class="driver-desc">技能、工具和频道扩展覆盖长尾需求。约八万 Fork 提供改装兴趣的直接迹象，每一类扩展的活跃度要再看维护与安装情况。</p></article><article class="driver-row searchable"><div class="driver-top"><div class="driver-name">创始人叙事、线下社区与 GitHub 放大传播 <span class="tag tag-infer">推断</span></div><div class="dots" aria-label="4 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot "></span></div></div><p class="driver-desc">更名、OpenAI 人事消息、ClawCon 与 GitHub 专访提供多次公开触点。讨论把它从个人脚本带进个人 AI 助手的品类竞争。</p></article></div><h3 class="sub-heading">同一个需求，四条替代路线</h3><div class="table-wrap searchable" tabindex="0" aria-label="对比表，可横向滚动"><table><thead><tr><th scope="col">产品范式</th><th scope="col">入口与运行位置</th><th scope="col">用户付出的配置</th><th scope="col">最适场景</th></tr></thead><tbody><tr><td><strong>OpenClaw · 自托管聊天助手</strong></td><td>已有聊天频道发起，自管主机编排工作，同一管理台查看会话和任务。</td><td>操作者管理助手上下文、模型账户、渠道准入、主机与投递。</td><td>个人的项目资料、生活提醒和跨设备轻量任务集中在一个助手。</td></tr><tr><td><strong>Hermes Agent · 可成长的自托管助手</strong></td><td>命令行和多渠道聊天入口，带可学习、复用的技能与定时投递。</td><td>选择模型、部署与渠道，维护画像与技能。</td><td>高频重复的操作希望沉淀为可复用技能，候选替代与 OpenClaw 最近。</td></tr><tr><td><strong>ChatGPT agent · 托管通用助手</strong></td><td>ChatGPT 发起，托管浏览器与连接应用执行，支持接管浏览器和计划。</td><td>使用满足权益的账户，按任务登录、连接资料及给出确认。</td><td>临时跨网页任务、已有 ChatGPT 使用习惯、追求轻前置配置。</td></tr><tr><td><strong>Claude Cowork · 文件与项目工作区</strong></td><td>在 Claude 委派工作，按项目选资料。连到桌面端可访问授权的本地文件夹。</td><td>需要符合权益的账户。使用本地文件与应用时，按设备连接条件运行。</td><td>围绕文档、表格和项目文件做多步交付，适合文件与上下文已在桌面的用户。</td></tr><tr><td><strong>n8n · 工作流编排</strong></td><td>编排页面确定触发、步骤和输出，可定时执行，高风险工具可接人工批准。</td><td>维护工作流、节点授权、执行路径与失败处理。</td><td>固定业务流程、多系统数据联动、重视固定执行路径与维护交接。</td></tr></tbody></table></div><div class="grid-2"><article class="card searchable card-accent"><h4>本体、基金会和外部成本 <span class="tag tag-fact">事实</span></h4><p>OpenClaw 核心仓库为 MIT。复制或再分发时保留许可及版权声明。基金会在 FAQ 说明依靠捐赠，暂无自营付费档和官方托管产品。模型、外部搜索或应用服务以及主机可能另行计费。</p></article><article class="card searchable card-pos"><h4>谁会设为常用助手 <span class="tag tag-infer">推断</span></h4><p>已有愿意长期运行的主机、愿意管理权限、并且至少有一项高频重复任务的人最容易用起来。按固定步骤跑业务时，工作流产品更容易交接。偶发查资料的人会优先衡量安装和连接的时间成本。</p></article></div></section><section class="chapter" id="ch2"><div class="ch-kicker">02 · 产品全景与旅程</div><h2 class="ch-title">从管理台起步，在自己的聊天里验收</h2><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 第一次有用交付的验收事件，是同一个人从计划使用的聊天渠道提出真实的小任务，并在目标会话看到正确结果。单独记录网页首答，方便判断卡在模型还是卡在接入。</div><figure class="chart-card searchable"><div class="chart-head"><h3 class="chart-title">产品服务蓝图</h3><span class="chart-sub">同一网关负责接入、分流、执行协调与投递</span></div><div class="chart-scroll" tabindex="0" aria-label="图表，可横向滚动"><svg class="map-svg" viewBox="0 0 800 330" role="img" aria-label="产品服务蓝图，外部数据接入、用户可见界面与自管助手"><defs><marker id="blue-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8Z" fill="var(--ink-3)"/></marker></defs><rect class="lane front" x="8" y="8" width="784" height="104" rx="8" /><text class="lane-name" x="20" y="27" font-size="13">用户看得见 · 聊天与控制台</text><rect class="lane " x="8" y="156" width="784" height="100" rx="8" /><text class="lane-name" x="136" y="175" font-size="13">自管主机 · 助手、工作目录和执行</text><rect class="lane " x="8" y="268" width="784" height="56" rx="8" /><text class="lane-name" x="20" y="287" font-size="13">外部服务 · 依授权与工具接入</text><path d="M8 144H792" fill="none" stroke="var(--border-strong)" stroke-dasharray="5 4"/><text x="21" y="138" class="lane-name" font-size="11">可见性分界线</text><g class="edges"><g class="svg-edge" data-steps=""><path class="edge-line " d="M112 92V192" marker-end="url(#blue-arrow)"/><rect class="edge-bg" x="81.0" y="116" width="62" height="16" rx="3"/><text class="edge-label" x="112" y="124" font-size="12" text-anchor="middle" dominant-baseline="central">聊天请求</text></g><g class="svg-edge" data-steps=""><path class="edge-line " d="M396 92V192" marker-end="url(#blue-arrow)"/><rect class="edge-bg" x="359.0" y="116" width="74" height="16" rx="3"/><text class="edge-label" x="396" y="124" font-size="12" text-anchor="middle" dominant-baseline="central">配置与查验</text></g><g class="svg-edge" data-steps=""><path class="edge-line " d="M184 216H312" marker-end="url(#blue-arrow)"/><rect class="edge-bg" x="211.0" y="208" width="74" height="16" rx="3"/><text class="edge-label" x="248" y="216" font-size="12" text-anchor="middle" dominant-baseline="central">核准的来源</text></g><g class="svg-edge" data-steps=""><path class="edge-line " d="M480 216H608" marker-end="url(#blue-arrow)"/><rect class="edge-bg" x="507.0" y="208" width="74" height="16" rx="3"/><text class="edge-label" x="544" y="216" font-size="12" text-anchor="middle" dominant-baseline="central">任务与范围</text></g><g class="svg-edge" data-steps=""><path class="edge-line " d="M684 192V92" marker-end="url(#blue-arrow)"/><rect class="edge-bg" x="653.0" y="116" width="62" height="16" rx="3"/><text class="edge-label" x="684" y="124" font-size="12" text-anchor="middle" dominant-baseline="central">渠道回执</text></g><g class="svg-edge" data-steps=""><path class="edge-line back" d="M684 240V302H476" marker-end="url(#blue-arrow)"/><rect class="edge-bg" x="542.0" y="294" width="62" height="16" rx="3"/><text class="edge-label" x="573" y="302" font-size="12" text-anchor="middle" dominant-baseline="central">外部调用</text></g></g><g class="nodes"><g class="svg-node" data-steps=""><rect class="node-box external" x="36" y="44" width="148" height="48" rx="6"/><text class="node-title " x="48" y="65" font-size="14">已有聊天渠道</text><text class="node-sub " x="48" y="83" font-size="12">私聊或指定群聊</text></g><g class="svg-node" data-steps=""><rect class="node-box " x="312" y="44" width="168" height="48" rx="6"/><text class="node-title " x="324" y="65" font-size="14">控制台</text><text class="node-sub " x="324" y="83" font-size="12">连接与任务记录</text></g><g class="svg-node" data-steps=""><rect class="node-box focal" x="608" y="44" width="148" height="48" rx="6"/><text class="node-title on-blue" x="620" y="65" font-size="14">原处收件</text><text class="node-sub on-blue" x="620" y="83" font-size="12">文本与可用附件</text></g><g class="svg-node" data-steps=""><rect class="node-box " x="36" y="192" width="148" height="48" rx="6"/><text class="node-title " x="48" y="213" font-size="14">渠道和身份校验</text><text class="node-sub " x="48" y="231" font-size="12">配对 · 名单 · 群规则</text></g><g class="svg-node" data-steps=""><rect class="node-box focal" x="312" y="192" width="168" height="48" rx="6"/><text class="node-title on-blue" x="324" y="213" font-size="14">指定助手及记忆</text><text class="node-sub on-blue" x="324" y="231" font-size="12">会话 · 项目工作目录</text></g><g class="svg-node" data-steps=""><rect class="node-box " x="608" y="192" width="148" height="48" rx="6"/><text class="node-title " x="620" y="213" font-size="14">工具执行与投递</text><text class="node-sub " x="620" y="231" font-size="12">工具范围 · 模型调用</text></g><g class="svg-node"><rect class="node-box external" x="304" y="276" width="172" height="40" rx="6"/><text class="node-title" font-size="14" x="316" y="301">模型、网站与连接应用</text></g></g></svg></div><figcaption class=caveat>部署在自己的电脑或自管云主机都属于自托管。本地工作目录和聊天历史留在部署环境。使用远端模型、外部工具或渠道时，相应请求和投递内容进入这些服务。</figcaption></figure><div class="journey-list"><article class="journey-step searchable"><div class="journey-stage"><strong>1. 安装与模型</strong><span class="journey-time">建立网页基线</span></div><div class="journey-body"><p>用 Quick start 选择可用模型连接，完成一次真实推理检查，再选是否在后台运行。打开控制台发一条低风险请求。记录第一条模型可用回复的时点。</p><div class="journey-note">最大流失点 · 缺模型凭据、额度或常驻环境时，用户甚至到不了第一条可解释回执。</div></div></article><article class="journey-step searchable"><div class="journey-stage"><strong>2. 接上首个渠道</strong><span class="journey-time">完成连接和准入</span></div><div class="journey-body"><p>选自己天天用的一个频道。WhatsApp 常见流程用关联设备扫码，Telegram 常见流程用 BotFather 创建机器人的凭据。再按该渠道策略处理发件人准入。</p><div class="journey-note">成功观察点 · 控制台显示连接正常，允许的发件人能在自己的对话收到回复。</div></div></article><article class="journey-step searchable"><div class="journey-stage"><strong>3. 做成一件小事</strong><span class="journey-time">定义首次价值时间</span></div><div class="journey-body"><p>从渠道发「读我为这个助手准备的测试资料，回传三条摘要」。用已知内容比对，记下任务从提交到收到可用结果的耗时，并把安装开始到该时点作为 TTFV。</p><div class="journey-note">验收口径 · 记录同一会话、输出能用、渠道回执三个事件。依首装或已有模型环境分别统计，避免承诺统一分钟数。</div></div></article><article class="journey-step searchable"><div class="journey-stage"><strong>4. 变成常用任务</strong><span class="journey-time">进阶到项目和定时</span></div><div class="journey-body"><p>开始需要长期相关性时配置助手、会话范围、可调用工具和保存位置。需要次日复用时设时间、时区、输出目标，先用一次立即运行检查。</p><div class="journey-note">复用观察点 · 看同一任务能否在约定时间产生可验证结果，回错频道、附件丢失和重复通知都作为单独失败。</div></div></article></div></section><section class="chapter" id="ch3"><div class="ch-kicker">03 · 功能规格</div><h2 class="ch-title">七项规格，从连接到结果回原处</h2><div class="ch-verdict searchable"><span class="tag tag-fact">事实</span> 接入用身份确认，记忆用会话范围，执行用工具和审批策略，交付用目标会话。四类设置各有可独立观察的失败点。</div><figure class="chart-card searchable"><div class="chart-head"><div><h3 class="chart-title">一条请求如何走到交付</h3><span class="chart-sub">选择步骤查看对应节点与流转线</span></div><button class="pill-tab" id="resetDiagram" type="button">显示全图</button></div><div class="step-diagram-split"><div class="step-nav"><button class="step-btn" type="button" data-step="1" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">01</span>接收请求</span><span class="step-btn-desc">核准联系人与消息来源。</span></button><button class="step-btn" type="button" data-step="2" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">02</span>接续助手</span><span class="step-btn-desc">按渠道和会话分流，取所需记忆。</span></button><button class="step-btn" type="button" data-step="3" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">03</span>判断是否需批</span><span class="step-btn-desc">策略命中时，交给获准的人处理。</span></button><button class="step-btn" type="button" data-step="4" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">04</span>按决定执行</span><span class="step-btn-desc">允许后运行，拒绝时保留中断结果。</span></button><button class="step-btn" type="button" data-step="5" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">05</span>投递与核对</span><span class="step-btn-desc">交回指定聊天，核对成果与回执。</span></button></div><div class="step-canvas" tabindex="0" aria-label="联动图，可横向滚动"><svg class="map-svg" viewBox="0 0 412 412" role="img" aria-label="请求到交付，包含工具审批往返"><defs><marker id="handoff-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8Z" fill="var(--ink-3)"/></marker></defs><rect class="lane front" x="4" y="4" width="404" height="100" rx="8" /><text class="lane-name" x="16" y="23" font-size="12">渠道 · 用户和投递结果</text><rect class="lane " x="4" y="112" width="404" height="168" rx="8" /><text class="lane-name" x="150" y="131" font-size="12">助手 · 任务隔离和执行</text><rect class="lane front" x="4" y="288" width="404" height="120" rx="8" /><text class="lane-name" x="16" y="307" font-size="12">人和政策 · 命令审批</text><g class="edges"><g class="svg-edge" data-steps="1"><path class="edge-line " d="M94 88V152" marker-end="url(#handoff-arrow)"/><rect class="edge-bg" x="54.0" y="96" width="80" height="16" rx="3"/><text class="edge-label" x="94" y="104" font-size="11" text-anchor="middle" dominant-baseline="central">发件人与请求</text></g><g class="svg-edge" data-steps="2"><path class="edge-line " d="M164 176H248" marker-end="url(#handoff-arrow)"/><rect class="edge-bg" x="166.0" y="168" width="80" height="16" rx="3"/><text class="edge-label" x="206" y="176" font-size="11" text-anchor="middle" dominant-baseline="central">任务与上下文</text></g><g class="svg-edge" data-steps="3"><path class="edge-line back" d="M248 190H216Q208 190 208 198V344Q208 352 200 352H172" marker-end="url(#handoff-arrow)"/><rect class="edge-bg" x="179.0" y="248" width="58" height="16" rx="3"/><text class="edge-label" x="208" y="256" font-size="11" text-anchor="middle" dominant-baseline="central">待批动作</text></g><g class="svg-edge" data-steps="4"><path class="edge-line back" d="M172 372H288Q296 372 296 364V226Q296 218 304 218H310Q318 218 318 210V200" marker-end="url(#handoff-arrow)"/><rect class="edge-bg" x="267.0" y="304" width="58" height="16" rx="3"/><text class="edge-label" x="296" y="312" font-size="11" text-anchor="middle" dominant-baseline="central">批复结果</text></g><g class="svg-edge" data-steps="5"><path class="edge-line " d="M318 152V88" marker-end="url(#handoff-arrow)"/><rect class="edge-bg" x="283.5" y="110" width="69" height="16" rx="3"/><text class="edge-label" x="318" y="118" font-size="11" text-anchor="middle" dominant-baseline="central">成果与回执</text></g></g><g class="nodes"><g class="svg-node" data-steps="1"><rect class="node-box " x="24" y="40" width="140" height="48" rx="6"/><text class="node-title " x="36" y="61" font-size="13">原会话</text><text class="node-sub " x="36" y="79" font-size="11">发起请求</text></g><g class="svg-node" data-steps="5"><rect class="node-box focal" x="248" y="40" width="140" height="48" rx="6"/><text class="node-title on-blue" x="260" y="61" font-size="13">目标会话</text><text class="node-sub on-blue" x="260" y="79" font-size="11">检查回执</text></g><g class="svg-node" data-steps="1,2"><rect class="node-box " x="24" y="152" width="140" height="48" rx="6"/><text class="node-title " x="36" y="173" font-size="13">分配任务</text><text class="node-sub " x="36" y="191" font-size="11">匹配助手和范围</text></g><g class="svg-node" data-steps="2,3,4,5"><rect class="node-box focal" x="248" y="152" width="140" height="48" rx="6"/><text class="node-title on-blue" x="260" y="173" font-size="13">工具与任务</text><text class="node-sub on-blue" x="260" y="191" font-size="11">按权限执行</text></g><g class="svg-node" data-steps="3,4"><rect class="node-box warn" x="24" y="336" width="148" height="48" rx="6"/><text class="node-title " x="36" y="357" font-size="13">审批决定</text><text class="node-sub " x="36" y="375" font-size="11">一次、长期或拒绝</text></g></g></svg></div></div><figcaption class="flow-caption">图中审批为按执行策略触发的可选支路。定时或后台任务同样需要可用的投递去向。</figcaption></figure><div class="pill-tabs" role="group" aria-label="筛选功能规格"><button type="button" class="pill-tab" data-filter="all" aria-pressed="true">全部 7 项</button><button type="button" class="pill-tab" data-filter="connect" aria-pressed="false">接入与信任</button><button type="button" class="pill-tab" data-filter="context" aria-pressed="false">会话与记忆</button><button type="button" class="pill-tab" data-filter="run" aria-pressed="false">执行与交付</button></div><div class="spec-stack"><details class="spec-card searchable" data-category="connect"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">01 · 渠道接入和联系人准入 <span class="tag tag-fact">事实</span></span><span class="spec-sub">先接一个日常入口，再验一个发件人</span></span><span class="chev" aria-hidden="true"></span></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h5>解决什么</h5><p>人已在 WhatsApp、Telegram、Discord 或 Slack。工作价值出现在原来的聊天里，熟悉入口减少开新产品的次数。</p></div><div class="spec-box"><h5>怎么操作</h5><p>网页控制台可先试聊。WhatsApp 绑定关联设备，Telegram 配机器人凭据，Discord、Slack 要给目标服务器或工作区的应用相应权限。飞书可配应用凭据或扫码创建机器人，扫码流程默认只放行扫码者的私聊。</p></div><div class="spec-box"><h5>关键规则</h5><p>启用通用配对的渠道，陌生发件人先拿到 8 位码，有效 1 小时。管理员在「设置 → 渠道 → 私聊访问请求」按频道和账号核对。联系人准入和群聊准入独立。</p></div><div class="spec-box"><h5>界面边界</h5><p>微信由外部插件接入，稳定版文档记录的插件版本未接通通用配对列表。Telegram 群消息还受隐私模式影响，Discord 需给机器人消息内容读取权限。</p></div></div></div></details><details class="spec-card searchable" data-category="context"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">02 · 把人、话题和项目分开 <span class="tag tag-fact">事实</span></span><span class="spec-sub">同一助手可以服务多个入口，分流规则决定记忆是否串线</span></span><span class="chev" aria-hidden="true"></span></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h5>解决什么</h5><p>个人需要换手机续聊。给伴侣或同事开入口后，需要让各自的话题和项目资料保持清楚。</p></div><div class="spec-box"><h5>怎么操作</h5><p>先选择私聊隔离范围，再给业务项目建独立助手或为渠道、账号、联系人按需绑定。为可共享上下文明确指定范围。</p></div><div class="spec-box"><h5>关键规则</h5><p>默认主会话可能汇合多个私聊。群聊及支持的话题有各自会话。不同助手各自有工作目录和会话，绑定规则先选助手，再由会话范围决定读哪段历史。</p></div><div class="spec-box"><h5>界面边界</h5><p>工作目录是日常工作起点。涉及多人互信和主机文件访问的边界还由部署、工具范围和执行隔离决定。</p></div></div></div></details><details class="spec-card searchable" data-category="context"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">03 · 可编辑的记忆和恢复入口 <span class="tag tag-fact">事实</span></span><span class="spec-sub">把反复有用的信息写成可阅读资料</span></span><span class="chev" aria-hidden="true"></span></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h5>解决什么</h5><p>长对话装不下所有历史。用户仍希望下次记得审批人、项目偏好和之前的约定。</p></div><div class="spec-box"><h5>怎么操作</h5><p>让助手记住明确偏好或检查工作目录下的每日笔记与长期记忆。需要换话题时开启新会话。配置适合自己的记忆检索方式。</p></div><div class="spec-box"><h5>关键规则</h5><p>长期记忆和每日笔记是工作目录里的 Markdown。长期记忆常用于主私聊。对话压缩留摘要，记忆写入和检索各有配置。外部向量服务与本地检索的数据路径不同。</p></div><div class="spec-box"><h5>界面边界</h5><p>新会话可以重置会话记录入口，同时按配置继续读取已写入的记忆。修改旧偏好时校对持久笔记和搜索结果。</p></div></div></div></details><details class="spec-card searchable" data-category="connect"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">04 · 设备信任与动作审批 <span class="tag tag-fact">事实</span></span><span class="spec-sub">能发消息、能接入设备、能运行命令是三次不同的授权</span></span><span class="chev" aria-hidden="true"></span></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h5>解决什么</h5><p>手机和电脑可连接同一助手。能聊的人与能在某台主机运行操作的人需要不同权力。</p></div><div class="spec-box"><h5>怎么操作</h5><p>网页端选择配对浏览器，由主机侧确认。控制台「设置 → 设备」可给手机创建配对码，按需授予完整或有限范围。命令需要批准时选择仅本次、长期允许或拒绝。</p></div><div class="spec-box"><h5>关键规则</h5><p>执行位置上的策略决定命令通常直接运行，还是要求批准。正式版的宿主基础设置可直接运行许多命令。工具范围、执行隔离与批准要求需要由操作者逐项核对。</p></div><div class="spec-box"><h5>界面边界</h5><p>对话里的审批可在控制台等已连端处理，聊天侧原生审批受频道、设置与审批人约束。首位联系人批准可能初始化命令所有者，管理台会显式提示该选择。</p></div></div></div></details><details class="spec-card searchable" data-category="run"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">05 · 工具、技能和后台委派 <span class="tag tag-fact">事实</span></span><span class="spec-sub">持续推进和决定下一步可以分开</span></span><span class="chev" aria-hidden="true"></span></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h5>解决什么</h5><p>读文件、查网页、交给子助手完成子工作各有耗时。后台工作需要让用户知道谁在负责和去了哪里。</p></div><div class="spec-box"><h5>怎么操作</h5><p>先给助手开放所需工具，再选与任务相关的技能指导。可将较长工作交由后台或子助手，随后从会话、控制台或原有交付位置查结果。</p></div><div class="spec-box"><h5>关键规则</h5><p>技能给操作指导，工具提供实际动作，插件可扩展能力。后台任务继承或带入哪些上下文取决于类型和配置。访问外部服务仍需要连接与授权。</p></div><div class="spec-box"><h5>界面边界</h5><p>后台任务的完成消息跟随来源可用的投递路径。用户需核对结果、本轮产物位置及剩余工作。</p></div></div></div></details><details class="spec-card searchable" data-category="run"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">06 · 计划任务和日常检查 <span class="tag tag-fact">事实</span></span><span class="spec-sub">固定时间与周期巡查各有入口</span></span><span class="chev" aria-hidden="true"></span></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h5>解决什么</h5><p>每天九点发单与隔一阵看看有没有新变化，对时间精度及消息频率的要求不同。</p></div><div class="spec-box"><h5>怎么操作</h5><p>在计划任务设置写明触发时间与时区，选运行会话、助手和需要的目标。周期检查可沿主会话上下文按策略唤醒，适合轻量清单。</p></div><div class="spec-box"><h5>关键规则</h5><p>计划由网关保存和触发。可在主会话唤醒事件，或在独立会话执行，让结果走公告、回调或静默。具备管理权限的人也可创建直接执行命令的计划，授权入口单独管理。</p></div><div class="spec-box"><h5>界面边界</h5><p>网关主机上的定时助手若需命令审批，只向已连接的审批客户端送卡片。只有 Telegram 或 Slack 在线时这类申请无法批，无可用审批客户端会被拒绝。任务级长期批准可随任务关键设置变更失效。</p></div></div></div></details><details class="spec-card searchable" data-category="run"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">07 · 原会话回传与附件 <span class="tag tag-fact">事实</span></span><span class="spec-sub">一句结论、一个文件和一条已送达状态分别验收</span></span><span class="chev" aria-hidden="true"></span></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h5>解决什么</h5><p>用户发消息后可离开。回来时既要读到结论，也要能打开文件，知道是否发给了正确收件人。</p></div><div class="spec-box"><h5>怎么操作</h5><p>即时回复检查原会话及话题。定时或后台动作确认显式投递目标。要求文件时同时给短摘要和可交付的文件，核对聊天客户端实际可见。</p></div><div class="spec-box"><h5>关键规则</h5><p>文件先出现在执行环境。控制台能预览或下载部分文件，外部渠道还要走平台上传和权限校验。Slack 文件可发到线程，Telegram 的媒体和文档走不同发送方式，WhatsApp 另有媒体限制。</p></div><div class="spec-box"><h5>界面边界</h5><p>文字中的路径只说明路径已发出。运行历史还可能显示投递状态未知。以目标会话里的文件可打开为准，明确区分公告、主动发消息和后台任务通知。</p></div></div></div></details></div></section><section class="chapter" id="ch4"><div class="ch-kicker">04 · 异常与恢复</div><h2 class="ch-title">一次失败，最好能定位到一个环节</h2><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 先看消息有没有进入，再看有没有选中正确助手。接着看运行有无完成，最后单独看目标地址和送达状态。重复执行前，查清已经发生的外部动作。</div><div class="grid-2"><article class="card searchable card-pos"><h4>群里安静可能是正确行为 <span class="tag tag-fact">事实</span></h4><p>群聊有单独的许可规则，部分渠道会要求明确提及助手。先检验机器人在群内有权接收消息，再看群规则。</p></article><article class="card searchable "><h4>新会话和清除记忆分开 <span class="tag tag-fact">事实</span></h4><p>开始新会话会换对话上下文。已写进项目工作目录的长期记忆可继续影响后续会话，修改时去找对应笔记。</p></article><article class="card searchable "><h4>主机在线和模型可用分别检查 <span class="tag tag-infer">推断</span></h4><p>聊天入口显示在线时，模型认证、用量、执行环境或外部服务仍可能失败。控制台先做一条低风险请求来定位。</p></article><article class="card searchable card-neg"><h4>能力多的设备需要收紧默认范围 <span class="tag tag-infer">推断</span></h4><p>设备可以提供主机执行或其他能力。设备连上之后，按设备、动作和场景复核可用工具，主动减少对项目无用的能力。</p></article></div><h3 class="sub-heading">八种失败如何定位和恢复</h3><div class="table-wrap searchable" tabindex="0" aria-label="对比表，可横向滚动"><table><thead><tr><th scope="col">用户看到什么</th><th scope="col">产品边界</th><th scope="col">恢复步骤</th></tr></thead><tbody><tr><td><strong>私聊发了消息，收到配对提示或没回</strong></td><td>机器人已在线，发件人可能还在准入范围外。渠道的送达和联系策略分别生效。</td><td>从已授权设备看待处理的联系人，核对渠道、账号和发送者后批准或调整允许名单，再在同一私聊验证。</td></tr><tr><td><strong>管理员打开控制台，新浏览器进不去</strong></td><td>网关认证与设备信任各有检查，远端连接常遇到新设备确认。</td><td>先确认访问的是预期网关和认证方式，再到已信任端处理设备请求。</td></tr><tr><td><strong>群里可以看到机器人，问了没答</strong></td><td>安装、群准入、发送者与提及条件可能各自拦截。</td><td>在指定群用明确提及试一次，按渠道诊断逐项核对，保持原群边界。</td></tr><tr><td><strong>助手提到另一人的偏好</strong></td><td>默认主私聊的会话范围可能合并多个发件人。独立助手仍要配好路由。</td><td>核对消息落在哪个助手和会话，分开私聊范围，再检查长期记忆是否混入。</td></tr><tr><td><strong>命令卡着等批准，操作者不在线</strong></td><td>命令审批与工具和执行位置关联。批准超时后采用该位置已配置的回退策略。</td><td>交互任务检查当前对话或控制台。定时任务检查网关的审批客户端连接记录。选择具备权限的端处理，或调整本轮需要的动作。</td></tr><tr><td><strong>到了时间，计划历史里没有这一轮</strong></td><td>计划依赖网关可用、启用状态和时区。</td><td>按计划设置核对下一次运行和网关状态，恢复后做一次无副作用的立即运行。</td></tr><tr><td><strong>计划跑完，聊天里没有结果</strong></td><td>运行与投递分别有记录。公告、静默、回调对应不同交付预期。</td><td>查看该轮投递记录、频道账号及收件地址，检查消息权限。对可能已产生外部动作的任务，先确认结果再考虑重跑。</td></tr><tr><td><strong>消息到了，附件打不开或根本没有</strong></td><td>文件可读性、大小、媒体支持和发送许可由交付路径决定。</td><td>在已授权范围核对文件存在、类型与权限，用合适格式或显式投递动作，并以收件端能打开为准。</td></tr></tbody></table></div></section><section class="chapter" id="ch5"><div class="ch-kicker">05 · AI 质检与权限</div><h2 class="ch-title">模型负责做事，授权和成功由别的信号证明</h2><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 模型可以提出执行请求。工具权限、执行位置、必要的人工批准，以及收件端可观察结果分别提供约束。</div><figure class="chart-card searchable"><div class="chart-head"><h3 class="chart-title">质检门禁与可观察结果</h3><span class="chart-sub">人工审批为按策略触发的支路</span></div><div class="chart-scroll" tabindex="0" aria-label="图表，可横向滚动"><svg class="map-svg" viewBox="0 0 800 304" role="img" aria-label="模型产生动作后经过工具范围和批准规则，最后复核收件结果"><defs><marker id="quality-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8Z" fill="var(--ink-3)"/></marker></defs><rect class="lane front" x="8" y="8" width="784" height="92" rx="8" /><text class="lane-name" x="20" y="27" font-size="13">模型 · 接收指令与第三方资料</text><rect class="lane " x="8" y="112" width="784" height="92" rx="8" /><text class="lane-name" x="20" y="131" font-size="13">执行 · 决定允许、待批或拦截</text><rect class="lane front" x="8" y="216" width="784" height="80" rx="8" /><text class="lane-name" x="20" y="235" font-size="13">收件 · 查成果和投递状态</text><g class="edges"><g class="svg-edge" data-steps=""><path class="edge-line " d="M192 64H312" marker-end="url(#quality-arrow)"/><rect class="edge-bg" x="221.0" y="56" width="62" height="16" rx="3"/><text class="edge-label" x="252" y="64" font-size="12" text-anchor="middle" dominant-baseline="central">用户指令</text></g><g class="svg-edge" data-steps=""><path class="edge-line back" d="M608 64H476" marker-end="url(#quality-arrow)"/><rect class="edge-bg" x="511.0" y="56" width="62" height="16" rx="3"/><text class="edge-label" x="542" y="64" font-size="12" text-anchor="middle" dominant-baseline="central">外部资料</text></g><g class="svg-edge" data-steps=""><path class="edge-line " d="M394 88V148" marker-end="url(#quality-arrow)"/><rect class="edge-bg" x="357.0" y="109" width="74" height="16" rx="3"/><text class="edge-label" x="394" y="117" font-size="12" text-anchor="middle" dominant-baseline="central">拟执行动作</text></g><g class="svg-edge" data-steps=""><path class="edge-line back" d="M312 172H192" marker-end="url(#quality-arrow)"/><rect class="edge-bg" x="219.0" y="164" width="62" height="16" rx="3"/><text class="edge-label" x="250" y="172" font-size="12" text-anchor="middle" dominant-baseline="central">待批请求</text></g><g class="svg-edge" data-steps=""><path class="edge-line back" d="M112 196V200Q112 208 120 208H384Q392 208 392 200V196" marker-end="url(#quality-arrow)"/><rect class="edge-bg" x="219.0" y="200" width="62" height="16" rx="3"/><text class="edge-label" x="250" y="208" font-size="12" text-anchor="middle" dominant-baseline="central">批复结果</text></g><g class="svg-edge" data-steps=""><path class="edge-line " d="M476 172H608" marker-end="url(#quality-arrow)"/><rect class="edge-bg" x="505.0" y="164" width="74" height="16" rx="3"/><text class="edge-label" x="542" y="172" font-size="12" text-anchor="middle" dominant-baseline="central">允许的动作</text></g><g class="svg-edge" data-steps=""><path class="edge-line " d="M684 196V244" marker-end="url(#quality-arrow)"/><rect class="edge-bg" x="647.0" y="212" width="74" height="16" rx="3"/><text class="edge-label" x="684" y="220" font-size="12" text-anchor="middle" dominant-baseline="central">结果与投递</text></g></g><g class="nodes"><g class="svg-node" data-steps=""><rect class="node-box " x="36" y="40" width="156" height="48" rx="6"/><text class="node-title " x="48" y="61" font-size="14">用户的任务</text><text class="node-sub " x="48" y="79" font-size="12">权威指令入口</text></g><g class="svg-node" data-steps=""><rect class="node-box external" x="608" y="40" width="152" height="48" rx="6"/><text class="node-title " x="620" y="61" font-size="14">外部内容</text><text class="node-sub " x="620" y="79" font-size="12">网页 · 文件 · 聊天</text></g><g class="svg-node" data-steps=""><rect class="node-box " x="312" y="40" width="164" height="48" rx="6"/><text class="node-title " x="324" y="61" font-size="14">拟定工作</text><text class="node-sub " x="324" y="79" font-size="12">提取所需信息</text></g><g class="svg-node" data-steps=""><rect class="node-box focal" x="312" y="148" width="164" height="48" rx="6"/><text class="node-title on-blue" x="324" y="169" font-size="14">权限与执行位置</text><text class="node-sub on-blue" x="324" y="187" font-size="12">工具范围 · 隔离</text></g><g class="svg-node" data-steps=""><rect class="node-box warn" x="36" y="148" width="156" height="48" rx="6"/><text class="node-title " x="48" y="169" font-size="14">人工处理门槛</text><text class="node-sub " x="48" y="187" font-size="12">依策略批准或停止</text></g><g class="svg-node" data-steps=""><rect class="node-box " x="608" y="148" width="152" height="48" rx="6"/><text class="node-title " x="620" y="169" font-size="14">执行后的结果</text><text class="node-sub " x="620" y="187" font-size="12">内容 · 文件 · 状态</text></g><g class="svg-node" data-steps=""><rect class="node-box focal" x="608" y="244" width="152" height="44" rx="6"/><text class="node-title on-blue" x="620" y="265" font-size="14">送达后检查</text><text class="node-sub on-blue" x="620" y="283" font-size="12">目标会话可见</text></g></g></svg></div><figcaption class=caveat>流程概念图。需批准时，批准会决定动作是否继续，拒绝或过期时按配置处理。图中的送达检查是产品验收建议。</figcaption></figure><div class="grid-2"><article class="card searchable card-pos"><h4>控制数据经过的地方 <span class="tag tag-fact">事实</span></h4><p>本地文件和对话历史位于部署环境。选择远端模型时，所需上下文会发给该模型。调用浏览、检索或外部应用时会再产生外部交互。</p><p>把保存位置、模型位置、执行主机和发往哪里同时展示，用户可以在动作发生前核对。</p></article><article class="card searchable "><h4>给长会话留可取回的上下文 <span class="tag tag-fact">事实</span></h4><p>会话压缩用短摘要承接前文。长期信息可写进可编辑的记忆文件，检索补充被摘要省掉的细节。</p><p>验收时设置一个容易混淆的旧偏好，改成新值，再开新会话检查旧值是否继续被引用。</p></article><article class="card searchable card-neg"><h4>外部内容按资料处理 <span class="tag tag-fact">事实</span></h4><p>网页、附件和扩展技能会影响模型判断。用工具范围、执行隔离和批准策略约束可做动作，让不可信资料的读取环境只拥有所需能力。</p><p>基金会的 ClawHub 安全研究记录过不同扫描信号意见不一致。修补方向是将多类检测信号带进发布门槛与详情，并保留最小权限。</p></article><article class="card searchable card-accent"><h4>用结果检查消除「看起来做完」 <span class="tag tag-infer">推断</span></h4><p>曾有用户报告旧版计划执行后 Telegram 公告未到。用计划运行历史、目标地址和聊天客户端分别复查，能指出失败发生在运行还是投递。</p><p>验收把可打开、数据吻合、投递目标正确和只送达一次设成四条独立条件。</p></article></div></section><section class="chapter" id="ch6"><div class="ch-kicker">06 · 社区与借鉴</div><h2 class="ch-title">最值得迁移的是可核对的任务交付</h2><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 聊天里收到周期成果构成复用动机。接入或投递出错时，用户最需要一个能回答「进行到哪、谁能处理」的地方。</div><div class="grid-2"><article class="card searchable card-pos"><h4>真实声音 · 反复做的事渐渐交给助手 <span class="tag tag-fact">事实</span></h4><p>周年文章里，维护者描述用多人协作让成员与受邀贡献者共同推进 OpenClaw。Hacker News 讨论中，也有用户展示设备巡检、用电和家用设备监测等反复任务。</p><p>这两类用法都依赖运行后有结果或异常可看。</p></article><article class="card searchable card-neg"><h4>真实声音 · 运行成功也可能卡在回执 <span class="tag tag-fact">事实</span></h4><p>GitHub #63274 记录旧版 Telegram 的计划投递故障。#50303 记录另一条用户路径，从管理命令创建可用，在 Telegram 或 WebChat 对话里创建的计划没有出现。Hacker News 也集中讨论运行权限和信任。</p><p>把「已保存」和「在正确地方收件」作为两个明确检查点。</p></article></div><h3 class="sub-heading">排进 PRD 的五条需求</h3><article class="borrow-row searchable card-pos"><div class="borrow-head"><h4 class="borrow-title">P0 必做 · 首任务三联状态 <span class="tag tag-infer">推断</span></h4></div><div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>同一次开通可以卡在模型、渠道或发件人准入。分开显示能让操作者在原页面修复。</div><div class="borrow-cell"><b>页面与规则</b>连接页放「模型可答 / 渠道已连 / 目标发件人验证」三项及各自重试按钮。最后展示该会话回执。</div></div></article><article class="borrow-row searchable card-pos"><div class="borrow-head"><h4 class="borrow-title">P0 必做 · 审批标清动作和影响范围 <span class="tag tag-infer">推断</span></h4></div><div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>和聊天机器人能说话，只能提供身份信息。动作发到哪里及批准有效期需要独立判断。</div><div class="borrow-cell"><b>页面与规则</b>审批卡首行展示动作和目标，展开显示参数、数据去向和有效期。一次批准、拒绝和去设置撤销长期许可各有入口。</div></div></article><article class="borrow-row searchable card-pos"><div class="borrow-head"><h4 class="borrow-title">P0 必做 · 交付拆清执行和投递 <span class="tag tag-infer">推断</span></h4></div><div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>任务产物可能已经生成。重新运行整个任务会重复产生费用或外部副作用。</div><div class="borrow-cell"><b>页面与规则</b>结果卡分别显示运行、产物和投递状态。允许仅重试失败的交付步骤，对外动作先核对历史。</div></div></article><article class="borrow-row searchable card-accent"><div class="borrow-head"><h4 class="borrow-title">P1 推荐 · 调度启用前跑一轮 <span class="tag tag-infer">推断</span></h4></div><div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>计划、时区、工具和目标地址是几套条件。立即运行能让用户提前发现错误和费用。</div><div class="borrow-cell"><b>页面与规则</b>计划表单显示下次触发时间和接收人。提供只生成预览的立即运行，通过后再启用周期执行。</div></div></article><article class="borrow-row searchable card-neg"><div class="borrow-head"><h4 class="borrow-title">避坑 · 默认私聊记忆跨人承接 <span class="tag tag-infer">推断</span></h4></div><div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>单人的连贯性会在多人使用时变成误引用或暴露私聊内容。</div><div class="borrow-cell"><b>页面与规则</b>外部新联系人或新的项目第一次使用时显示所属工作空间，创建隔离会话。跨范围引用要求用户主动确认。</div></div></article><h3 class="sub-heading">三个机会与三项长期风险</h3><div class="grid-2"><article class="card searchable card-accent"><h4>可做成独立产品的机会 <span class="tag tag-infer">推断</span></h4><ul><li><strong>轻量团队任务收件箱</strong> · 汇聚计划执行、待批和回执，对接现有群聊。</li><li><strong>个人多入口工作目录</strong> · 明示每条记忆归属，支持纠错、跨入口续聊和项目分流。</li><li><strong>运营例行检查模板</strong> · 针对评论、竞品和素材变化生成可查来源的简报草稿。</li></ul></article><article class="card searchable card-neg"><h4>长期风险 <span class="tag tag-infer">推断</span></h4><ul><li><strong>经营依赖</strong> · 聊天平台接口、账号政策和媒体限制会变化，先影响消息及附件送达。</li><li><strong>权限累积</strong> · 逐步新增设备、技能和长期批准，维护者容易忘记谁可触达什么。</li><li><strong>运维门槛</strong> · 版本、模型成本和配额变化，使交接与回退成为长期使用成本。</li></ul></article></div></section><details class="sources"><summary>参考来源与原始证据</summary><h3>版本与使用口径</h3><ul><li>正式版 v2026.11.13，GitHub 发布于 2026-12-01 01:34 UTC。 <a href="https://api.github.com/repos/openclaw/openclaw/releases/latest" target="_blank" rel="noreferrer">GitHub 当前正式版</a></li><li>独立复核时 latest 同为 2026.11.13，beta 为 2026.12.1-beta.4，extended-stable 为 2026.10.34。 <a href="https://registry.npmjs.org/-/package/openclaw/dist-tags" target="_blank" rel="noreferrer">npm 发行渠道</a></li><li>软件行为以正式发行资料为基础，在线文档补足交互路径。在线文档滚动更新。 <a href="https://docs.openclaw.ai/releases/2026.11.13" target="_blank" rel="noreferrer">正式版说明</a></li><li>发布统计按 UTC 发布时戳，正式条目包含同期发出的其他版本分支。 <a href="https://github.com/openclaw/openclaw/releases" target="_blank" rel="noreferrer">GitHub Releases</a></li><li>正式版 README、许可及产品文档对照入口。 <a href="https://github.com/openclaw/openclaw/tree/v2026.11.13" target="_blank" rel="noreferrer">v2026.11.13 标签</a></li><li>核心仓库的许可范围。 <a href="https://github.com/openclaw/openclaw/blob/v2026.11.13/LICENSE" target="_blank" rel="noreferrer">MIT 许可</a></li></ul><h3>市场、治理与竞品</h3><ul><li>12 月 2 日桌面采集 395,502 Stars 与 83,048 Forks。数值会变动。 <a href="https://github.com/openclaw/openclaw" target="_blank" rel="noreferrer">GitHub 仓库页面</a></li><li>2026-01-29 创始人公开发布。 <a href="https://openclaw.ai/blog/introducing-openclaw" target="_blank" rel="noreferrer">项目定名与十万星</a></li><li>2026-03-02 二十五万星阈值，使用阈值绘制。 <a href="https://metricnexus.ai/blog/openclaw-github-stars-react" target="_blank" rel="noreferrer">3 月份公开星标里程碑</a></li><li>2026-08-26 约 388,000 Stars，约 81,000 Forks。 <a href="https://github.blog/open-source/maintainers/openclaw-went-viral-meet-the-maintainers-building-and-securing-it/" target="_blank" rel="noreferrer">GitHub 专访与 8 月数据</a></li><li>2026-02-14 宣布加入 OpenAI 及基金会方向。 <a href="https://steipete.me/posts/2026/openclaw" target="_blank" rel="noreferrer">创始人的基金会说明</a></li><li>2026-08-30，安装和网页入口改版。 <a href="https://openclaw.ai/blog/openclaw-2-accidentally" target="_blank" rel="noreferrer">OpenClaw 2.0 官方发布文章</a></li><li>2026-11-24，源起和社区团队工作。 <a href="https://openclaw.ai/blog/a-year-of-the-claw" target="_blank" rel="noreferrer">官方周年回顾</a></li><li>基金会治理、自营收费范围与更新统计。 <a href="https://docs.openclaw.ai/help/faq/what-is-openclaw" target="_blank" rel="noreferrer">基金会和资金 FAQ</a></li><li>公开生态与扩展目录。 <a href="https://openclaw.ai/ecosystem" target="_blank" rel="noreferrer">生态目录与 ClawHub</a></li><li>消息入口、技能与计划任务。 <a href="https://hermes-agent.nousresearch.com/docs" target="_blank" rel="noreferrer">Hermes Agent</a></li><li>云端、人接管和重复运行。 <a href="https://help.openai.com/en/articles/11752874-chatgpt-agent" target="_blank" rel="noreferrer">ChatGPT agent</a></li><li>项目和授权目录，云端任务与本地桌面连接条件。 <a href="https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork" target="_blank" rel="noreferrer">Claude Cowork</a></li><li>工作流与定时执行。 <a href="https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.scheduletrigger/" target="_blank" rel="noreferrer">n8n 的计划触发</a></li><li>需人工批准的工具。 <a href="https://docs.n8n.io/advanced-ai/human-in-the-loop-tools/" target="_blank" rel="noreferrer">n8n 的人工批准</a></li></ul><h3>产品路径和数据边界</h3><ul><li>网关、引导和控制台试聊。 <a href="https://docs.openclaw.ai/start/getting-started" target="_blank" rel="noreferrer">安装与起步</a></li><li>消息发件人和设备分别取得信任。 <a href="https://docs.openclaw.ai/channels/pairing" target="_blank" rel="noreferrer">渠道配对</a></li><li>扫码、允许名单、私聊与群聊。 <a href="https://docs.openclaw.ai/channels/whatsapp" target="_blank" rel="noreferrer">WhatsApp</a></li><li>机器人、群与话题、权限和交付。 <a href="https://docs.openclaw.ai/channels/telegram" target="_blank" rel="noreferrer">Telegram</a></li><li>频道与服务器安装、账号与权限。 <a href="https://docs.openclaw.ai/channels/discord" target="_blank" rel="noreferrer">Discord</a></li><li>应用连接和适用权限。 <a href="https://docs.openclaw.ai/channels/slack" target="_blank" rel="noreferrer">Slack</a></li><li>控制界面和设备信任。 <a href="https://docs.openclaw.ai/web/control-ui" target="_blank" rel="noreferrer">控制台</a></li><li>主私聊、分流和原会话。 <a href="https://docs.openclaw.ai/concepts/session" target="_blank" rel="noreferrer">会话</a></li><li>不同角色工作目录和账号分流。 <a href="https://docs.openclaw.ai/concepts/multi-agent" target="_blank" rel="noreferrer">多助手路由</a></li><li>可编辑记忆和检索数据路径。 <a href="https://docs.openclaw.ai/concepts/memory" target="_blank" rel="noreferrer">记忆</a></li><li>摘要与上下文管理。 <a href="https://docs.openclaw.ai/concepts/compaction" target="_blank" rel="noreferrer">对话压缩</a></li><li>执行位置、审批策略与回退。 <a href="https://docs.openclaw.ai/tools/exec-approvals" target="_blank" rel="noreferrer">命令审批</a></li><li>隔离模式与工作空间访问范围。 <a href="https://docs.openclaw.ai/gateway/sandboxing" target="_blank" rel="noreferrer">执行隔离与工具限制</a></li><li>委派范围及结果公告。 <a href="https://docs.openclaw.ai/tools/subagents" target="_blank" rel="noreferrer">后台子助手</a></li><li>执行会话、时间、失败记录和公告。 <a href="https://docs.openclaw.ai/automation/cron-jobs" target="_blank" rel="noreferrer">计划任务</a></li><li>周期性唤醒与静默。 <a href="https://docs.openclaw.ai/gateway/heartbeat" target="_blank" rel="noreferrer">周期检查</a></li><li>公告、回调、静默与投递未知状态。 <a href="https://github.com/openclaw/openclaw/blob/v2026.11.13/docs/automation/cron-jobs/delivery.md" target="_blank" rel="noreferrer">稳定版结果投递与状态</a></li><li>无审批客户端时的处理和任务级长期批准。 <a href="https://github.com/openclaw/openclaw/blob/v2026.11.13/docs/tools/exec-approvals.md#standing-grants-for-automations" target="_blank" rel="noreferrer">稳定版自动任务审批</a></li><li>新浏览器鉴权和主机确认。 <a href="https://github.com/openclaw/openclaw/blob/v2026.11.13/docs/web/control-ui/connect-and-pair.md" target="_blank" rel="noreferrer">稳定版浏览器配对</a></li><li>应用配置、扫码连接和默认私聊范围。 <a href="https://github.com/openclaw/openclaw/blob/v2026.11.13/docs/channels/feishu/setup.md" target="_blank" rel="noreferrer">稳定版飞书插件</a></li><li>依插件版本决定是否出现在通用配对列表。 <a href="https://github.com/openclaw/openclaw/blob/v2026.11.13/docs/channels/wechat.md#access-control" target="_blank" rel="noreferrer">稳定版微信插件</a></li><li>出站媒体来源和工具权限。 <a href="https://github.com/openclaw/openclaw/blob/v2026.11.13/docs/tools/index.md" target="_blank" rel="noreferrer">稳定版媒体工具</a></li><li>文件上传与线程。 <a href="https://github.com/openclaw/openclaw/blob/v2026.11.13/docs/channels/slack/media.md" target="_blank" rel="noreferrer">稳定版 Slack 文件</a></li><li>照片和文件发送格式。 <a href="https://github.com/openclaw/openclaw/blob/v2026.11.13/docs/channels/telegram/media.md" target="_blank" rel="noreferrer">稳定版 Telegram 媒体</a></li><li>基金会研究多种扩展安全检测给出不同信号的案例。 <a href="https://openclaw.ai/publications/clawhub-security-signals.pdf" target="_blank" rel="noreferrer">ClawHub 扫描研究</a></li></ul><h3>公开用户反馈</h3><ul><li>用户和参与者的公开讨论。 <a href="https://news.ycombinator.com/item?id=47479962" target="_blank" rel="noreferrer">Hacker News · 自托管使用与安全讨论</a></li><li>旧版计划任务 Telegram 投递报告。 <a href="https://github.com/openclaw/openclaw/issues/63274" target="_blank" rel="noreferrer">GitHub #63274</a></li><li>旧版对话创建计划与命令入口行为差异的用户报告。 <a href="https://github.com/openclaw/openclaw/issues/50303" target="_blank" rel="noreferrer">GitHub #50303</a></li></ul>
+<ul>
+<li>会话工作区 · <code>src/router.tsx</code>、<code>src/pages/WorkspaceEntryPage.tsx</code>、<code>src/pages/workbench/WorkbenchPage.tsx</code> 和 <code>src/pages/workbench/WorkbenchSessionPane.tsx</code>。</li>
+<li>作品资产库 · <code>src/modules/assets/features/index/feature.ts</code>、该功能的页面、收纳入口和 <code>locales/zh-CN.json</code>。</li>
+<li>社媒工作台 · <code>src/modules/social/features/studio/feature.ts</code>、<code>pages/SocialStudioPage.tsx</code>、<code>components/MonitorView.tsx</code> 及 <code>src/lib/social-studio/store.tsx</code>。</li>
+</ul>
+<h3>使用条件与验证范围</h3><p>版本、图表和产品规则使用公开资料。真实账号配对与撤销、跨渠道命令审批、定时实际触发、消息发送和附件回执为后续实机验收项。首次有用交付时间以观察事件定义。并行子 Agent 独立对照 GitHub 发布、npm 标记和稳定标签文档，复核设备、联系人、命令审批和附件回传。</p></details>
+<footer class="footer"><span>资料来源 · GitHub、OpenClaw 官方文档和社区</span><time datetime="2026-12-02">2026-12-02</time></footer></main></div><script>
+const root = document.documentElement;
+const themeButtons = [...document.querySelectorAll('.theme-toggle')];
+const themeKey = 'openclaw-report-theme';
+function setTheme(theme, persist) {
+  root.dataset.theme = theme;
+  for (const button of themeButtons) button.setAttribute('aria-pressed', String(theme === 'dark'));
+  if (persist) {
+    try { localStorage.setItem(themeKey, theme); } catch {}
+  }
+}
+let savedTheme;
+try { savedTheme = localStorage.getItem(themeKey); } catch {}
+setTheme(savedTheme === 'dark' ? 'dark' : 'light', false);
+for (const button of themeButtons) button.addEventListener('click', () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark', true));
+
+const filterButtons = [...document.querySelectorAll('[data-filter]')];
+const specs = [...document.querySelectorAll('.spec-card')];
+const searchInputs = [...document.querySelectorAll('input[type=search]')];
+const searchCount = [...document.querySelectorAll('.search-count')];
+const blocks = [...document.querySelectorAll('.searchable')];
+let filter = 'all';
+let query = '';
+function applyFilter() {
+  for (const button of filterButtons) button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
+  for (const spec of specs) {
+    spec.hidden = filter !== 'all' && spec.dataset.category !== filter && !(query && spec.classList.contains('search-hit'));
+  }
+  refreshProgress();
+}
+for (const button of filterButtons) button.addEventListener('click', () => {
+  filter = button.dataset.filter;
+  applyFilter();
+});
+let openBeforeSearch = new Set();
+function applySearch(raw) {
+  const oldQuery = query;
+  query = raw.trim().toLocaleLowerCase();
+  if (query && !oldQuery) openBeforeSearch = new Set(specs.filter(spec => spec.open));
+  if (oldQuery && !query) for (const spec of specs) spec.open = openBeforeSearch.has(spec);
+  let hits = 0;
+  for (const block of blocks) {
+    const match = !!query && block.textContent.toLocaleLowerCase().includes(query);
+    block.classList.toggle('search-hit', match);
+    if (match) {
+      hits++;
+      if (block.matches('.spec-card')) block.open = true;
+    }
+  }
+  for (const input of searchInputs) {
+    if (input.value !== raw) input.value = raw;
+    input.nextElementSibling.hidden = !raw;
+  }
+  for (const status of searchCount) status.textContent = query ? (hits ? '命中 ' + hits + ' 处 · 按回车查看' : '未找到匹配内容') : '';
+  applyFilter();
+}
+for (const input of searchInputs) {
+  input.addEventListener('input', () => applySearch(input.value));
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Escape') applySearch('');
+    if (event.key === 'Enter') document.querySelector('.search-hit:not([hidden])')?.scrollIntoView({block:'center'});
+  });
+  input.nextElementSibling.addEventListener('click', () => {
+    applySearch('');
+    input.focus();
+  });
+}
+const canvas = document.querySelector('.step-canvas');
+const stepButtons = [...document.querySelectorAll('[data-step]')];
+let activeStep = '';
+function setStep(step) {
+  activeStep = step;
+  canvas.classList.toggle('has-focus', !!step);
+  for (const button of stepButtons) {
+    const active = !!step && step === button.dataset.step;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  }
+  for (const region of canvas.querySelectorAll('[data-steps]')) region.classList.toggle('lit', !!step && region.dataset.steps.split(',').includes(step));
+}
+for (const button of stepButtons) button.addEventListener('click', () => setStep(activeStep === button.dataset.step ? '' : button.dataset.step));
+document.getElementById('resetDiagram').addEventListener('click', () => setStep(''));
+const progressBar = document.getElementById('progressBar');
+const chapters = [...document.querySelectorAll('.chapter')];
+const tocLinks = [...document.querySelectorAll('nav a')];
+function refreshProgress() {
+  const scrollRange = root.scrollHeight - innerHeight;
+  progressBar.style.width = (scrollRange > 0 ? Math.min(100, scrollY / scrollRange * 100) : 0) + '%';
+  let current = chapters[0];
+  for (const chapter of chapters) if (chapter.getBoundingClientRect().top <= 135) current = chapter;
+  for (const link of tocLinks) {
+    const active = link.hash === '#' + current.id;
+    link.classList.toggle('active', active);
+    if (active) link.setAttribute('aria-current','location');
+    else link.removeAttribute('aria-current');
+  }
+}
+addEventListener('scroll', refreshProgress, {passive:true});
+addEventListener('resize', refreshProgress);
+new ResizeObserver(refreshProgress).observe(document.querySelector('main'));
+refreshProgress();
+</script>
+<nav class="panda-portal-pill" aria-label="Panda AI 站点导航">
+  <a href="/#discover" title="返回 Panda AI 拆解目录"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span>全部 48 份笔记</span></a>
+  <span class="sep" aria-hidden="true"></span>
+  <a href="https://github.com/Builder-Vic/open-product-notes" target="_blank" rel="noopener noreferrer" title="GitHub 开源仓库"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.41-5.27 5.69.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg><span>GitHub</span></a>
+</nav>
+
+</body></html>

@@ -1,0 +1,1649 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PM Skills 产品拆解笔记 — 用一套方法库把产品问题做成可评审的决策 | Panda AI</title><style>
+    /* ==========================================================================
+       Executive Editorial Brief Design Tokens (v6)
+       深色聚焦封面 × 清晰三级语义色阶 × 高对比重点锚点 × 克制研报呼吸感
+       ========================================================================== */
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-subtle: #f1f3f6;
+      --surface-hover: #eaedf2;
+
+      /* 深色封面与强焦点墨色 */
+      --hero-bg: linear-gradient(135deg, #0f172a 0%, #172554 58%, #1e3a8a 100%);
+      --hero-card: rgba(255, 255, 255, 0.08);
+      --hero-card-border: rgba(255, 255, 255, 0.14);
+
+      --border: #e2e6ee;
+      --border-strong: #c8d0de;
+
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --ink-3: #64748b;
+
+      --accent: #2563eb;
+      --accent-deep: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+
+      --pos: #047857;
+      --pos-soft: #ecfdf5;
+      --pos-border: #a7f3d0;
+
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --warn-border: #fcd34d;
+
+      --neg: #be123c;
+      --neg-soft: #fff1f2;
+      --neg-border: #fecdd3;
+
+      --radius-sm: 6px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.03);
+      --shadow-hero: 0 14px 36px rgba(15, 23, 42, 0.16);
+
+      --font: "Inter", "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+      --sidebar-w: 248px;
+      --content-max: 910px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --surface-subtle: #191f2e;
+      --surface-hover: #21293c;
+
+      --hero-bg: linear-gradient(135deg, #111827 0%, #1e293b 55%, #172554 100%);
+      --hero-card: rgba(255, 255, 255, 0.07);
+      --hero-card-border: rgba(255, 255, 255, 0.14);
+
+      --border: #232b3d;
+      --border-strong: #36425c;
+
+      --ink: #f8fafc;
+      --ink-2: #cbd5e1;
+      --ink-3: #94a3b8;
+
+      --accent: #60a5fa;
+      --accent-deep: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --accent-border: rgba(96, 165, 250, 0.34);
+
+      --pos: #34d399;
+      --pos-soft: rgba(52, 211, 153, 0.12);
+      --pos-border: rgba(52, 211, 153, 0.3);
+
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.12);
+      --warn-border: rgba(251, 191, 36, 0.3);
+
+      --neg: #fb7185;
+      --neg-soft: rgba(251, 113, 133, 0.12);
+      --neg-border: rgba(251, 113, 133, 0.3);
+
+      --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.25);
+      --shadow-hero: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .ico {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* ================= 顶部阅读进度条 ================= */
+    .progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2.5px;
+      width: 0%;
+      background: var(--accent);
+      z-index: 100;
+      transition: width 80ms linear;
+    }
+
+    /* ================= 主体双栏骨架（左侧吸顶目录 + 右侧研报正文） ================= */
+    .shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 28px;
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      gap: 44px;
+      align-items: start;
+    }
+
+    /* 左侧目录 */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 28px 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      overflow-y: auto;
+    }
+
+    .side-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .side-brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .side-brand-sub {
+      font-size: 12px;
+      color: var(--ink-3);
+      margin-top: 2px;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: border-color 140ms var(--ease);
+    }
+
+    .icon-btn:hover { border-color: var(--border-strong); color: var(--ink); }
+
+    .side-search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .side-search:focus-within { border-color: var(--accent); }
+
+    .side-search input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font-size: 13px;
+      font-family: var(--font);
+    }
+
+    .side-search input::placeholder { color: var(--ink-3); }
+
+    .search-count {
+      font-size: 11.5px;
+      color: var(--ink-3);
+      min-height: 18px;
+      margin-top: -12px;
+    }
+
+    .toc-group-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-3);
+      margin: 4px 0 6px 10px;
+      letter-spacing: 0.02em;
+    }
+
+    .toc {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .toc a {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      color: var(--ink-2);
+      transition: background 140ms var(--ease), color 140ms var(--ease);
+    }
+
+    .toc a:hover {
+      background: var(--surface-hover);
+      color: var(--ink);
+    }
+
+    .toc a.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .toc-num {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      opacity: 0.7;
+      width: 18px;
+    }
+
+    .side-ratio {
+      margin-top: auto;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--ink-3);
+      line-height: 1.55;
+    }
+
+    .ratio-bar {
+      height: 6px;
+      border-radius: 99px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      display: flex;
+      margin: 8px 0 6px;
+    }
+
+    .ratio-a { width: 65%; background: var(--accent); }
+    .ratio-b { width: 35%; background: var(--border-strong); }
+
+    /* 移动端顶栏 */
+    .mobile-bar {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mobile-toc-strip {
+      display: none;
+      overflow-x: auto;
+      white-space: nowrap;
+      padding: 8px 16px;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .mobile-toc-strip a {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 12.5px;
+      color: var(--ink-2);
+      background: var(--surface-subtle);
+      margin-right: 6px;
+    }
+
+    /* ================= 主阅读区 ================= */
+    .main {
+      max-width: var(--content-max);
+      padding: 36px 0 96px;
+      min-width: 0;
+    }
+
+    /* 报告封面头：深邃墨蓝 Hero 卡片，一眼建立视觉重心 */
+    .report-header {
+      background: var(--hero-bg);
+      color: #f8fafc;
+      border-radius: 20px;
+      padding: 32px 34px 28px;
+      margin-bottom: 40px;
+      box-shadow: var(--shadow-hero);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .report-header::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(600px circle at 92% 8%, rgba(96, 165, 250, 0.24), transparent 55%);
+      pointer-events: none;
+    }
+
+    .report-header > * { position: relative; z-index: 1; }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      font-size: 12.5px;
+      color: rgba(226, 232, 240, 0.78);
+      margin-bottom: 16px;
+    }
+
+    .meta-strip a {
+      color: #93c5fd;
+      font-weight: 600;
+    }
+
+    .meta-strip a:hover { text-decoration: underline; }
+
+    .report-title {
+      margin: 0 0 12px;
+      font-size: clamp(26px, 3.4vw, 36px);
+      font-weight: 800;
+      line-height: 1.24;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+      color: #ffffff;
+    }
+
+    .report-lead {
+      margin: 0 0 24px;
+      font-size: 15.5px;
+      line-height: 1.68;
+      color: rgba(226, 232, 240, 0.9);
+      max-width: 780px;
+    }
+
+    /* 关键数据条（深色封面上的高对比半透明仪表卡） */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat-card {
+      background: var(--hero-card);
+      border: 1px solid var(--hero-card-border);
+      border-radius: var(--radius-md);
+      padding: 14px 15px;
+      backdrop-filter: blur(8px);
+    }
+
+    .stat-card:first-child {
+      background: rgba(59, 130, 246, 0.24);
+      border-color: rgba(147, 197, 253, 0.45);
+    }
+
+    .stat-label {
+      font-size: 11.5px;
+      color: rgba(203, 213, 225, 0.82);
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+
+    .stat-val {
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: #ffffff;
+    }
+
+    .stat-card:first-child .stat-val { color: #fde68a; }
+
+    .stat-hint {
+      font-size: 11.5px;
+      color: rgba(203, 213, 225, 0.72);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    /* 章节排版 */
+    .chapter {
+      padding-top: 48px;
+      margin-top: 48px;
+      border-top: 1px solid var(--border);
+      scroll-margin-top: 24px;
+    }
+
+    .chapter:first-of-type {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .ch-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .ch-weight {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 1px 8px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .ch-title {
+      margin: 0 0 10px;
+      font-size: 24px;
+      font-weight: 750;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+    }
+
+    .ch-verdict {
+      margin: 0 0 24px;
+      padding: 16px 20px;
+      border-left: 4px solid var(--accent);
+      background: linear-gradient(90deg, var(--accent-soft) 0%, var(--surface) 65%);
+      border-top: 1px solid var(--accent-border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      font-size: 15.2px;
+      color: var(--ink);
+      line-height: 1.7;
+      box-shadow: var(--shadow-card);
+    }
+
+    .sub-heading {
+      margin: 30px 0 14px;
+      font-size: 17px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 证据置信度标签 */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 8px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .tag-fact { background: var(--pos-soft); color: var(--pos); border-color: var(--pos-border); }
+    .tag-infer { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+    .tag-risk { background: var(--neg-soft); color: var(--neg); border-color: var(--neg-border); }
+    .tag-warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-border); }
+    .tag-neutral { background: var(--surface-subtle); color: var(--ink-2); border-color: var(--border); }
+
+    /* 结论要点清单 */
+    .takeaway-list {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .takeaway-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 18px;
+      display: grid;
+      grid-template-columns: 30px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      box-shadow: var(--shadow-card);
+    }
+
+    .takeaway-idx {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      margin-top: 1px;
+    }
+
+    .takeaway-item:last-child .takeaway-idx {
+      background: var(--neg);
+    }
+
+    .takeaway-item strong { color: var(--ink); }
+    .takeaway-item p { margin: 0; color: var(--ink-2); font-size: 14.5px; }
+
+    /* 六维评分条 */
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .score-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .score-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+
+    .score-dim { font-size: 13.5px; font-weight: 700; }
+    .score-num { font-size: 15px; font-weight: 750; color: var(--accent); }
+
+    .score-track {
+      height: 5px;
+      border-radius: 99px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .score-fill { height: 100%; background: var(--accent); border-radius: 99px; }
+    .score-reason { font-size: 12.5px; color: var(--ink-3); line-height: 1.5; }
+
+    /* 图表容器 */
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      margin-bottom: 20px;
+    }
+
+    .chart-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .chart-title { font-size: 15.5px; font-weight: 700; margin: 0; }
+    .chart-sub { font-size: 12.5px; color: var(--ink-3); }
+
+    .caveat {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      font-size: 12.5px;
+      color: var(--ink-3);
+      line-height: 1.55;
+    }
+
+    /* 驱动因素条 */
+    .driver-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .driver-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+    }
+
+    .driver-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .driver-name { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .driver-desc { font-size: 14px; color: var(--ink-2); margin: 0; }
+
+    .dots {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .dot.on { background: var(--accent); border-color: var(--accent); }
+
+    /* 时间线阶段卡片 */
+    .phase-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .phase-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .phase-card.risk-border { border-color: var(--neg-border); background: color-mix(in srgb, var(--neg-soft) 45%, var(--surface)); }
+
+    .phase-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-3);
+    }
+
+    .phase-card h4 { margin: 0; font-size: 15.5px; font-weight: 700; }
+    .phase-card p { margin: 0; font-size: 13.8px; color: var(--ink-2); line-height: 1.62; }
+    .phase-lesson {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    /* 通用表格 */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      margin-bottom: 18px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.8px;
+      line-height: 1.58;
+    }
+
+    th {
+      text-align: left;
+      padding: 11px 14px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      color: var(--ink-2);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr.self-row td { background: var(--accent-soft); color: var(--ink); }
+    td strong { color: var(--ink); }
+
+    /* 产品架构图与 Archify 步骤联动图样式（融合 diagram-design + archify） */
+    .diagram-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--ink-3);
+      align-items: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+    }
+
+    .legend-swatch.focal { background: var(--accent-deep); border-color: var(--accent-deep); border-width: 1.5px; }
+    .legend-swatch.risk { background: var(--warn-soft); border-color: var(--warn); }
+    .legend-swatch.bg { background: var(--surface-subtle); border-style: dashed; }
+
+    .step-diagram-split {
+      display: grid;
+      grid-template-columns: 272px minmax(0, 1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .step-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .step-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      transition: border-color 140ms var(--ease), background 140ms var(--ease);
+    }
+
+    .step-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+    }
+
+    .step-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .step-btn-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    .step-btn-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink-2);
+    }
+
+    .step-btn.active .step-btn-num {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .step-btn-desc {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--ink-3);
+    }
+
+    .step-canvas {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    .svg-node, .svg-edge {
+      transition: opacity 180ms var(--ease);
+    }
+
+    .step-canvas.has-focus .svg-node:not(.lit),
+    .step-canvas.has-focus .svg-edge:not(.lit) {
+      opacity: 0.24;
+    }
+
+    .step-canvas.has-focus .svg-node.lit rect.node-box {
+      stroke: var(--accent);
+      stroke-width: 2;
+    }
+
+    /* 用户旅程横条 */
+    .journey-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .journey-step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: 126px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .journey-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .journey-stage strong { font-size: 14.5px; }
+    .journey-time { font-size: 12px; color: var(--ink-3); font-family: var(--font-mono); }
+
+    .journey-body { font-size: 14px; color: var(--ink-2); }
+    .journey-body p { margin: 0 0 6px; }
+    .journey-body p:last-child { margin-bottom: 0; }
+    .journey-note { font-size: 13.5px; color: var(--ink); background: var(--surface-subtle); padding: 8px 12px; border-radius: var(--radius-sm); margin-top: 8px; }
+
+    /* 杀手功能：交互式反向 PRD 规格卡（可展开/筛选） */
+    .pill-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .pill-tab {
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      transition: all 140ms var(--ease);
+    }
+
+    .pill-tab:hover { border-color: var(--border-strong); color: var(--ink); }
+    .pill-tab.active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+    .spec-stack {
+      display: grid;
+      gap: 14px;
+    }
+
+    .spec-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .spec-trigger {
+      width: 100%;
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: left;
+      transition: background 140ms var(--ease);
+    }
+
+    .spec-trigger:hover { background: var(--surface-hover); }
+
+    .spec-head-left { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .spec-title { font-size: 16.5px; font-weight: 750; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .spec-sub { font-size: 13.5px; color: var(--ink-3); }
+
+    .chev { transition: transform 180ms var(--ease); color: var(--ink-3); }
+    .spec-card.open .chev { transform: rotate(180deg); color: var(--ink); }
+
+    .spec-body {
+      display: none;
+      padding: 0 22px 22px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .spec-card.open .spec-body { display: block; }
+
+    .spec-grid {
+      padding-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .spec-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 17px;
+    }
+
+    .spec-box h5 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-3);
+    }
+
+    .spec-box ul {
+      margin: 0;
+      padding-left: 17px;
+      font-size: 13.8px;
+      color: var(--ink-2);
+      line-height: 1.65;
+    }
+
+    .spec-box li + li { margin-top: 6px; }
+    .spec-box strong { color: var(--ink); }
+
+    /* 双栏卡片 */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+
+    .card h4 { margin: 0 0 8px; font-size: 15.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .card p { margin: 0; font-size: 14px; color: var(--ink-2); line-height: 1.65; }
+    .card ul { margin: 8px 0 0; padding-left: 18px; font-size: 13.8px; color: var(--ink-2); line-height: 1.65; }
+    .card li + li { margin-top: 5px; }
+    .card strong { color: var(--ink); }
+
+    /* 借鉴卡：按 P0 / P1 / 避坑拉出清晰语义顶边色条 */
+    .borrow-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .borrow-row:has(.tag-fact) { border-top-color: var(--pos); }
+    .borrow-row:has(.tag-risk) {
+      border-top-color: var(--neg);
+      background: color-mix(in srgb, var(--neg-soft) 40%, var(--surface));
+    }
+
+    .chart-card, .spec-card, .card, .phase-card, .driver-row, .score-card {
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-pos { border-top: 3px solid var(--pos); }
+    .card-neg { border-top: 3px solid var(--neg); }
+    .card-warn { border-top: 3px solid var(--warn); }
+    .card-accent { border-top: 3px solid var(--accent); }
+
+    .borrow-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .borrow-title { font-size: 16px; font-weight: 750; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .borrow-cols {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .borrow-cell {
+      background: var(--surface-subtle);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      font-size: 13.5px;
+      color: var(--ink-2);
+      line-height: 1.6;
+    }
+
+    .borrow-cell b { display: block; font-size: 12px; color: var(--ink-3); margin-bottom: 3px; }
+
+    /* 搜索高亮 */
+    .search-hit { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .search-dim { opacity: 0.28; }
+
+    .footer {
+      margin-top: 56px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--ink-3);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* ================= 响应式 ================= */
+    @media (max-width: 1024px) {
+      .shell { grid-template-columns: 1fr; gap: 0; padding: 0 20px; }
+      .sidebar { display: none; }
+      .mobile-bar { display: flex; }
+      .mobile-toc-strip { display: block; }
+      .main { padding-top: 24px; }
+      .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .step-diagram-split { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .shell { padding: 0 16px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .score-grid, .phase-grid, .spec-grid, .grid-2, .borrow-cols { grid-template-columns: 1fr; }
+      .journey-step { grid-template-columns: 1fr; gap: 8px; }
+      .chart-card { padding: 16px; }
+      .spec-trigger { padding: 15px 16px; }
+      .spec-body { padding: 0 16px 16px; }
+    }
+  :root { --neg:#a83d31; --neg-soft:#fff1ed; --neg-border:#e9b9ae; --plot-edge:var(--ink-3); }
+:root[data-theme="dark"] { color-scheme:dark; --neg:#f19886; --neg-soft:#352420; --neg-border:#78473f; }
+:root[data-theme="dark"] .takeaway-item:last-child .takeaway-idx { background:#a83d31; }
+html { overflow-x:visible; }
+[hidden] { display:none !important; }
+:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+.ch-verdict .tag { margin-right:5px; }
+.stat-card:first-child { background:rgba(251,191,36,.13); border-color:rgba(253,230,138,.52); }
+.sidebar { gap:17px; }
+.search-area { min-width:0; }
+.search-count { margin:4px 0 0; }
+.search-glyph { width:12px;height:12px;border:1.5px solid var(--ink-3);border-radius:50%;position:relative;margin-right:4px; flex-shrink:0; }
+.search-glyph::after { content:"";position:absolute;width:5px;height:1.5px;background:var(--ink-3);transform:rotate(45deg);right:-4px;bottom:-2px; }
+.theme-glyph { width:15px;height:15px;border:1.5px solid currentColor;display:block;border-radius:50%;box-shadow:inset -3px -2px 0 currentColor; }
+:root[data-theme="dark"] .theme-glyph { border-style:dashed;box-shadow:inset 0 0 0 2px var(--surface);background:#fce7a1; }
+.card p + p, .spec-box p + p { margin-top:8px; }
+figure.chart-card { margin-inline:0; }
+.table-wrap table { min-width:640px; }
+.table-wrap td:first-child { min-width:124px; }
+.table-wrap td { overflow-wrap:break-word; }
+.grid-2 + .grid-2 { margin-top:14px; }
+.spec-body { display:block; }
+.spec-trigger { list-style:none; user-select:none; cursor:pointer; }
+.spec-trigger::-webkit-details-marker { display:none; }
+.spec-box p { font-size:14px;line-height:1.62;color:var(--ink-2);margin:0; }
+.chevron { flex:0 0 9px;height:9px;border-right:1.7px solid var(--ink-3);border-bottom:1.7px solid var(--ink-3);transform:rotate(45deg);transition:transform .15s; }
+.spec-card[open] .chevron { transform:rotate(225deg); }
+.track-note { font-size:13px;color:var(--ink-3);margin:0 0 9px; }
+.source-box { background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);margin-top:32px;overflow:hidden; }
+.source-box summary { cursor:pointer;padding:15px 18px;font-weight:750; }
+.source-content { padding:0 18px 18px;color:var(--ink-2); }
+.source-content a { color:var(--accent);text-decoration:underline;text-underline-offset:3px; }
+.source-content li { margin:6px 0;overflow-wrap:anywhere; }
+.source-content h3 { font-size:15px; }
+.source-content ol,.source-content ul { padding-left:20px; }
+.svg-frame { overflow-x:auto;min-width:0;max-width:100%; }
+.svg-frame svg { display:block;width:100%;height:auto;min-width:590px; }
+.step-canvas.svg-frame { display:block;align-content:center;padding:0; }
+.step-canvas.svg-frame svg { min-width:448px; }
+.step-diagram-split { grid-template-columns:272px minmax(0,1fr); }
+.step-btn { min-height:61px; }
+.step-btn-head,.step-btn-desc { display:block; }
+.step-btn-num { margin-right:7px; }
+.step-canvas.has-focus .svg-edge.lit path,.step-canvas.has-focus .svg-edge.lit line { stroke:var(--accent);stroke-width:1.5; }
+.growth-grid,.growth-events { stroke:var(--border-strong);stroke-width:1; }
+.growth-grid text,.growth-events text,.growth-values { stroke:none;fill:var(--ink-2);font-family:var(--font-mono);font-size:12px; }
+.growth-grid text { text-anchor:end; }
+.growth-events text { text-anchor:middle; }
+.growth-events text:first-of-type { text-anchor:start; }
+.growth-values { font-weight:700; }
+.key-values { display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:12px; }
+.key-values span { background:var(--surface-subtle);border-radius:5px;padding:5px 8px;font-size:12px;color:var(--ink-2);white-space:nowrap; }
+.reading-case { border:1px solid var(--accent-border);border-radius:var(--radius-md);padding:15px 18px;background:var(--accent-soft);margin:0 0 16px; }
+.reading-case p { margin:0;color:var(--ink-2); }
+.reading-case p + p { margin-top:7px; }
+.review-stack { display:grid;gap:14px; }
+.review-stack .borrow-cols { margin-top:12px; }
+.quote { padding-inline-start:12px;border-left:2px solid var(--border-strong); }
+.footer a { text-decoration:underline; }
+@media (max-width:1024px) {
+  .shell { display:block;max-width:910px; }
+  .sidebar { display:flex;position:relative;height:auto;overflow:visible;padding:16px 0 0;gap:5px; }
+  .side-brand { padding-bottom:10px;margin-bottom:3px; }
+  .toc { flex-direction:row;overflow-x:auto;white-space:nowrap;gap:2px;padding:3px 1px; }
+  .toc a { flex:0 0 auto; }
+  .side-ratio { display:none; }
+  .step-diagram-split { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width:680px) {
+  .report-header { padding:23px 18px 18px; }
+  .report-title { text-wrap:initial; }
+  .chapter { margin-top:36px;padding-top:35px; }
+  .ch-title { font-size:22px; }
+  .ch-verdict { padding-left:14px;padding-right:12px; }
+  .stat-card { padding:10px 11px; }
+  .key-values { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .key-values span { white-space:normal; }
+}
+@media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important;transition:none !important; } }
+:root { --diagram-focus:#1d4ed8; }
+.growth-grid line:not(:first-child) { stroke-dasharray:3 4; }
+.step-canvas.has-focus .svg-edge.lit path { marker-end:url(#pm-steps-arrow-lit); }
+.figure-scroll-note { display:none; }
+@media (max-width:680px) {
+  .figure-scroll-note { display:block;margin:0 0 8px;color:var(--ink-3);font-size:12px; }
+}
+</style>
+<!-- pandaai-teardown-seo:start -->
+<meta name="description" content="同一份客户反馈，可以用来找真实需求、给候选方案排序，也可以写成开发与验收草案。PM Skills 把这些任务拆成独立 Skill 和可串联的流程，结果的可信度取决于材料与人工判断。" />
+<meta name="keywords" content="PM Skills, phuryn/pm-skills, 开源产品拆解, AI产品经理, 反向PRD, open-product-notes, Panda AI" />
+<link rel="canonical" href="https://pandaai.me/reports/pm-skills.html" />
+<link rel="icon" href="/brand/favicon.ico" />
+<link rel="apple-touch-icon" href="/brand/panda-keycap-icon.png" />
+<meta property="og:site_name" content="Panda AI" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="PM Skills 产品拆解笔记 — 用一套方法库把产品问题做成可评审的决策 | Panda AI" />
+<meta property="og:description" content="同一份客户反馈，可以用来找真实需求、给候选方案排序，也可以写成开发与验收草案。PM Skills 把这些任务拆成独立 Skill 和可串联的流程，结果的可信度取决于材料与人工判断。" />
+<meta property="og:url" content="https://pandaai.me/reports/pm-skills.html" />
+<meta property="og:image" content="https://pandaai.me/brand/og-cover.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="PM Skills 产品拆解笔记 — 用一套方法库把产品问题做成可评审的决策 | Panda AI" />
+<meta name="twitter:description" content="同一份客户反馈，可以用来找真实需求、给候选方案排序，也可以写成开发与验收草案。PM Skills 把这些任务拆成独立 Skill 和可串联的流程，结果的可信度取决于材料与人工判断。" />
+<meta name="twitter:image" content="https://pandaai.me/brand/og-cover.png" />
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "PM Skills：用一套方法库把产品问题做成可评审的决策", "description": "同一份客户反馈，可以用来找真实需求、给候选方案排序，也可以写成开发与验收草案。PM Skills 把这些任务拆成独立 Skill 和可串联的流程，结果的可信度取决于材料与人工判断。", "url": "https://pandaai.me/reports/pm-skills.html", "image": "https://pandaai.me/brand/og-cover.png", "datePublished": "2026-12-02", "dateModified": "2026-12-02", "inLanguage": "zh-CN", "author": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me"}, "publisher": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me", "logo": {"@type": "ImageObject", "url": "https://pandaai.me/brand/panda-keycap-icon.png"}}, "about": {"@type": "SoftwareApplication", "name": "PM Skills", "codeRepository": "https://github.com/phuryn/pm-skills"}, "isPartOf": {"@type": "WebSite", "name": "Panda AI — Open Product Notes", "url": "https://pandaai.me"}}</script>
+<script id="pandaai-ga4" data-measurement-id="G-YMZTP6SZQZ">
+(() => {
+  const id = document.currentScript.dataset.measurementId;
+  if (location.hostname !== 'pandaai.me' || !/^G-[A-Z0-9]+$/.test(id)) return;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function(){ window.dataLayer.push(arguments); };
+  window.gtag('js', new Date());
+  window.gtag('config', id);
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+  document.head.appendChild(s);
+})();
+</script>
+<style id="pandaai-portal-bar-css">
+.panda-portal-pill{position:fixed;right:18px;bottom:18px;z-index:9999;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(18,18,18,.92);color:#f5f5f5;border:1px solid rgba(198,255,74,.32);box-shadow:0 14px 32px rgba(0,0,0,.35);backdrop-filter:blur(12px);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Inter",sans-serif;font-size:12px;font-weight:600;line-height:1}
+.panda-portal-pill a{color:#f5f5f5 !important;text-decoration:none !important;display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:999px;transition:background .15s ease,color .15s ease}
+.panda-portal-pill a:hover{background:rgba(198,255,74,.16);color:#C6FF4A !important}
+.panda-portal-pill .sep{width:1px;height:12px;background:rgba(255,255,255,.2)}
+@media print{.panda-portal-pill{display:none !important}}
+</style>
+<!-- pandaai-teardown-seo:end -->
+
+</head>
+<body><div class="progress-bar" id="progressBar" aria-hidden="true"></div>
+<div class="shell">
+<aside class="sidebar" aria-label="报告导航">
+  <div class="side-brand"><div><div class="side-brand-title">PM Skills 产品拆解</div><div class="side-brand-sub">phuryn/pm-skills · v2.3.0</div></div><button class="icon-btn theme-toggle" type="button" aria-label="切换深浅主题" aria-pressed="false"><span aria-hidden="true" class="theme-glyph"></span></button></div>
+  <div class="search-area"><label class="side-search"><span class="search-glyph" aria-hidden="true"></span><input type="search" placeholder="搜功能、决策或证据" aria-label="搜索报告" autocomplete="off"></label><div class="search-count" role="status" aria-live="polite"></div></div>
+  <nav class="toc" aria-label="章节目录"><a href="#ch0"><span class="toc-num">00</span>先说结论与评分</a><a href="#ch1"><span class="toc-num">01</span>定位、增长与商业</a><a href="#ch2"><span class="toc-num">02</span>从选 Skill 到首次可核结果</a><a href="#ch3"><span class="toc-num">03</span>六项产品规格</a><a href="#ch4"><span class="toc-num">04</span>异常与回退</a><a href="#ch5"><span class="toc-num">05</span>AI 与 Skill 质检</a><a href="#ch6"><span class="toc-num">06</span>社区反馈、借鉴与机会</a></nav>
+  <div class="side-ratio"><strong>报告阅读结构</strong><div class="ratio-bar"><div class="ratio-a"></div><div class="ratio-b"></div></div><div>65% 功能、交互与产品规则<br>35% 定位、增长与商业</div></div>
+</aside>
+<main class="main"><header class="report-header"><div class="meta-strip"><span>开源产品拆解</span><a href="https://github.com/phuryn/pm-skills" target="_blank" rel="noreferrer">phuryn/pm-skills</a><span>v2.3.0</span><span>2026-12-02</span></div><h1 class="report-title">PM Skills · 用一套方法库把产品问题做成可评审的决策</h1><p class="report-lead">同一份客户反馈，可以用来找真实需求、给候选方案排序，也可以写成开发与验收草案。PM Skills 把这些任务拆成独立 Skill 和可串联的流程，结果的可信度取决于材料与人工判断。</p><div class="stats-grid tabular"><div class="stat-card"><div class="stat-label">GitHub Stars</div><div class="stat-val">28,437</div><div class="stat-hint">官方仓库累计关注</div></div><div class="stat-card"><div class="stat-label">Forks</div><div class="stat-val">2,910</div><div class="stat-hint">官方仓库累计分叉</div></div><div class="stat-card"><div class="stat-label">可用 Skill</div><div class="stat-val">69</div><div class="stat-hint">另有 3 个迁移入口</div></div><div class="stat-card"><div class="stat-label">产品工作流</div><div class="stat-val">37</div><div class="stat-hint">另有 5 个迁移入口</div></div><div class="stat-card"><div class="stat-label">产品领域</div><div class="stat-val">8</div><div class="stat-hint">研究、策略与日常执行等</div></div></div></header><section class="chapter" id="ch0" aria-labelledby="title0"><div class="ch-kicker">00 · 执行摘要</div><h2 class="ch-title" id="title0">先选要做的决定，再选 Skill</h2><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 这套库最适合已经有一点材料、正在决定下一步的产品经理。它的强项是把证据、业务判断和交付格式接起来，尤其适合从反馈一路走到可验收的首版范围。</div><div class="takeaway-list"><div class="takeaway-item searchable"><span class="takeaway-idx">01</span><p><strong>一个目录，两种工作方式</strong> <span class="tag tag-fact">事实</span><br>Skill 处理一个具体任务，工作流把多个 Skill、人在中途的选择和交付模板串起来。Claude 可走斜杠流程，其他宿主得看各自支持。</p></div><div class="takeaway-item searchable"><span class="takeaway-idx">02</span><p><strong>首个可核结果可以很小</strong> <span class="tag tag-infer">推断</span><br>两条访谈原句就能拆出「找到入口」和「理解权限」两件事。把原句与归纳放在一起，团队当场可以纠正解释。</p></div><div class="takeaway-item searchable"><span class="takeaway-idx">03</span><p><strong>排序之前先明确在排什么</strong> <span class="tag tag-fact">事实</span><br>用户问题可以比较重要性和满意度，功能方案要讨论影响与投入，关键假设则按影响和不确定性排测试顺序。</p></div><div class="takeaway-item searchable"><span class="takeaway-idx">04</span><p><strong>需求和验证共用同一个目标</strong> <span class="tag tag-fact">事实</span><br>精简 PRD 要让价值主张、方案和关键结果对得上，验收场景继续把规则拆成动作与可观察结果。</p></div><div class="takeaway-item searchable"><span class="takeaway-idx">05</span><p><strong>最大的风险是把流畅的草稿当成证据</strong> <span class="tag tag-infer">推断</span><br>模板能把角色、引语和数字写得很完整。如果缺少可回查原文、合格分母或团队确认，草稿依然只能供讨论。</p></div></div><p class="track-note">六维评分为本次产品判断，满分 5 分。</p><div class="score-grid"><div class="score-card searchable"><div class="score-top"><span class="score-dim">定位和覆盖</span><span class="score-num">4.6 / 5</span></div><div class="score-track"><div class="score-fill" style="width:92%"></div></div><div class="score-reason">产品经理的长期任务可在同一个目录找到方法。</div></div><div class="score-card searchable"><div class="score-top"><span class="score-dim">工作流交接</span><span class="score-num">4.3 / 5</span></div><div class="score-track"><div class="score-fill" style="width:86%"></div></div><div class="score-reason">两处探索检查点与能移交的成果模板。</div></div><div class="score-card searchable"><div class="score-top"><span class="score-dim">首用可达性</span><span class="score-num">3.6 / 5</span></div><div class="score-track"><div class="score-fill" style="width:72%"></div></div><div class="score-reason">入口取决于宿主能力，大目录也让选法变难。</div></div><div class="score-card searchable"><div class="score-top"><span class="score-dim">证据与质量</span><span class="score-num">3.4 / 5</span></div><div class="score-track"><div class="score-fill" style="width:68%"></div></div><div class="score-reason">有缺口留白规则，发布检查主要覆盖包结构。</div></div><div class="score-card searchable"><div class="score-top"><span class="score-dim">增长与可携带性</span><span class="score-num">4.4 / 5</span></div><div class="score-track"><div class="score-fill" style="width:88%"></div></div><div class="score-reason">多个宿主可用，累计关注 2.84 万。</div></div><div class="score-card searchable"><div class="score-top"><span class="score-dim">评审可借鉴度</span><span class="score-num">4.7 / 5</span></div><div class="score-track"><div class="score-fill" style="width:94%"></div></div><div class="score-reason">能把输入、追问、取舍和验收写进页面。</div></div></div></section><section class="chapter" id="ch1" aria-labelledby="title1"><div class="ch-kicker">01 · 定位、增长与商业</div><h2 class="ch-title" id="title1">受到关注的起点是常见 PM 任务</h2><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> PM Skills 把产品方法的学习入口移到工作现场。首发介绍直接给出高频任务入口，6 月进入 Trending 前列，正式版继续补交付质量和会议场景。公开指标可用于判断关注度。</div><figure class="chart-card"><figcaption class="chart-head"><div><h3 class="chart-title">累计 Star 与正式发布</h3><span class="chart-sub">实线为有日期的累计锚点 · 下方独立标发布事件</span></div></figcaption><p class="figure-scroll-note">图表可在框内横向滑动</p><div class="svg-frame growth-frame" role="region" tabindex="0" aria-label="累计 Star 与正式发布，可横向滚动"><svg viewBox="0 0 820 260" class="report-svg growth-svg" role="img" aria-labelledby="growth-title growth-desc">
+<title id="growth-title">PM Skills 累计 Star 与发布事件</title><desc id="growth-desc">6 月 11 日首个精确快照 15,231，12 月北京时间 2 日 GitHub 快照 28,437。五个事件位于独立时间线。</desc>
+<defs><linearGradient id="pm-star-area" x1="0" y1="0" x2="0" y2="100%"><stop stop-color="var(--accent)" stop-opacity=".20"/><stop offset="100%" stop-color="var(--accent)" stop-opacity=".012"/></linearGradient></defs>
+<g class="growth-grid"><line x1="54" y1="176.0" x2="780" y2="176.0"/><text x="45" y="180.0">0k</text><line x1="54" y1="125.3" x2="780" y2="125.3"/><text x="45" y="129.3">10k</text><line x1="54" y1="74.7" x2="780" y2="74.7"/><text x="45" y="78.7">20k</text><line x1="54" y1="24.0" x2="780" y2="24.0"/><text x="45" y="28.0">30k</text></g>
+<polygon fill="url(#pm-star-area)" points="323.3,98.8 355.0,71.0 381.4,62.9 663.8,38.5 724.6,35.1 756.2,33.1 780.0,31.9 780,176 323.3,176"/>
+<path d="M54 176 L323.3 98.8" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 4" fill="none"/>
+<polyline class="growth-line" fill="none" stroke="var(--accent)" stroke-width="2" points="323.3,98.8 355.0,71.0 381.4,62.9 663.8,38.5 724.6,35.1 756.2,33.1 780.0,31.9"/>
+<g fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6"><circle cx="323.3" cy="98.8" r="4.5"><title>06-11 · 15,231 Star</title></circle><circle cx="355.0" cy="71.0" r="4.5"><title>06-23 · 20,718 Star</title></circle><circle cx="381.4" cy="62.9" r="4.5"><title>07-03 · 22,331 Star</title></circle><circle cx="663.8" cy="38.5" r="4.5"><title>10-18 · 27,147 Star</title></circle><circle cx="724.6" cy="35.1" r="4.5"><title>11-10 · 27,815 Star</title></circle><circle cx="756.2" cy="33.1" r="4.5"><title>11-22 · 28,209 Star</title></circle><circle cx="780.0" cy="31.9" r="4.5"><title>12-01 · 28,437 Star</title></circle></g>
+<g class="growth-values"><text x="316.3" y="86.8" text-anchor="end">15,231</text><text x="391.4" y="49.9">22,331</text><text x="786" y="19" text-anchor="end">28,437</text></g>
+<g class="growth-events"><line x1="54" y1="200" x2="780" y2="200"/><line x1="54.0" y1="192" x2="54.0" y2="206"/><text x="54.0" y="223">03-01 建仓</text><line x1="307.4" y1="192" x2="307.4" y2="206"/><text x="307.4" y="243">06-05 v2.0</text><line x1="381.4" y1="192" x2="381.4" y2="206"/><text x="381.4" y="223">07-03 v2.1</text><line x1="642.7" y1="192" x2="642.7" y2="206"/><text x="642.7" y="243">10-10 v2.2</text><line x1="719.3" y1="192" x2="719.3" y2="206"/><text x="719.3" y="223">11-08 v2.3</text></g></svg></div></figure><div class="key-values"><span>06-11 · 15,231</span><span>06-23 · 20,718</span><span>07-03 · 22,331</span><span>10-18 · 27,147</span><span>11-10 · 27,815</span><span>11-22 · 28,209</span><span>12-01 UTC · 28,437</span></div><p class="caveat">官方事件与跨时区明确的快照使用 UTC。12-01 UTC 的官方快照采于北京时间 12-02。3 月建仓到 6 月首个精确快照以虚线标出缺口。长间隔实线仅连接端点。</p><h3 class="sub-heading">四个增长与产品节点</h3><div class="phase-grid"><article class="phase-card searchable"><div class="phase-meta">03-01 至 03-02 <span class="tag tag-fact">事实</span></div><h4>首发就把可用场景摆在首页</h4><p>作者 3 月 2 日首发介绍 65 个 Skill、36 条流程，并提供发现、战略、PRD 等入口。</p><div class="phase-lesson"><span class="tag tag-infer">推断</span> 具体的任务和示例让读者能判断当天用在哪一步。</div></article><article class="phase-card searchable"><div class="phase-meta">06-05 至 07-03 <span class="tag tag-fact">事实</span></div><h4>榜单曝光期补质量与治理</h4><p>6 月的 Trending 存档列第 2，累计已有 15,231 星。6 月和 7 月先后正式发布两版，加入需求红队、发布审查与更严格的一致性检查。</p><div class="phase-lesson"><span class="tag tag-infer">推断</span> 扩大方法目录之后，维护可用的检查机制开始和新增功能同等重要。</div></article><article class="phase-card searchable"><div class="phase-meta">10-10 至 10-18 <span class="tag tag-fact">事实</span></div><h4>把 PRD 收回到可读、可拍板</h4><p>10 月正式版统一 PRD 写法与单项 Skill 模板，默认约 1–2 页。10 月 18 日累计 27,147 星。</p><div class="phase-lesson"><span class="tag tag-infer">推断</span> 通用模板过长时，缩短初稿和保留取舍依据，比补更多栏目更有用。</div></article><article class="phase-card searchable"><div class="phase-meta">11-08 至 12-01 <span class="tag tag-fact">事实</span></div><h4>从写材料扩到主持和收集证据</h4><p>v2.3.0 加问卷、现场问答与投票，补 Cursor 插件配置，把 AI Shipping 的实质内容迁出。期末超过 2.8 万星。</p><div class="phase-lesson"><span class="tag tag-infer">推断</span> 场景可以延展到会议，但外部服务会带来账号、组织权限与替代工具选择。</div></article></div><div class="grid-2"><article class="card  searchable"><h4>公开数据如何读 <span class="tag tag-fact">事实</span></h4><p><strong>榜单与累计轨迹</strong> 06-11 UTC 的榜单快照为 15,231 星及 1,640 Fork，12-01 UTC 官方快照为 28,437 星及 2,910 Fork。两个时点都保留了可复核的关注与分叉计数。</p><p><strong>相对增长</strong> 6 月榜单快照到 7 月 3 日相差 7,100 星。10 月 18 日到最新快照相差 1,290 星。前段跨度更短，新增更多，说明该段公开关注集中。</p></article><article class="card card-accent searchable"><h4>免费方法分发与使用成本 <span class="tag tag-infer">推断</span></h4><p><strong>开始免费</strong> 作者能通过公开发布和方法引用分发，同一方法可以被第三方复用。用户可从单任务试起，再决定是否共享一套团队方法。</p><p><strong>接服务之后</strong> 现场问答和投票给作者的服务增加曝光，也列出其他工具。当公司已有会议工具时，可先按流程跑一场投票，再以是否需要匿名审查、结果锁定或跨场次记录决定要不要接新工具。</p></article></div><h3 class="sub-heading">可能推动关注的六个因素</h3><div class="driver-list"><div class="driver-row searchable"><div class="driver-top"><div class="driver-name">把成熟方法变成今天就能执行的步骤 <span class="tag tag-infer">推断</span></div><span class="dots" role="img" aria-label="权重 5 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span></span></div><p class="driver-desc">从机会解法树到关键假设测试，都写进了何时用、先问什么和交付后做什么。</p></div><div class="driver-row searchable"><div class="driver-top"><div class="driver-name">作者已有能直达 PM 的发布渠道 <span class="tag tag-infer">推断</span></div><span class="dots" role="img" aria-label="权重 4 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span></span></div><p class="driver-desc">The Product Compass 首发给出安装和角色场景。社区可直接用自己想验证的项目去试。</p></div><div class="driver-row searchable"><div class="driver-top"><div class="driver-name">嵌入已有助理，省去新工作台的迁移 <span class="tag tag-infer">推断</span></div><span class="dots" role="img" aria-label="权重 4 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span></span></div><p class="driver-desc">Cowork 的自定义入口及 Claude Code 的命令把方法带到用户已用的工作环境。</p></div><div class="driver-row searchable"><div class="driver-top"><div class="driver-name">同一方法在多个流程中复用 <span class="tag tag-infer">推断</span></div><span class="dots" role="img" aria-label="权重 4 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span></span></div><p class="driver-desc">例如需求整理可以接排期、需求文档或实验，整包有利于团队共享做事方式。</p></div><div class="driver-row searchable"><div class="driver-top"><div class="driver-name">MIT 和可搬运格式降低试用顾虑 <span class="tag tag-infer">推断</span></div><span class="dots" role="img" aria-label="权重 3 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span><span class="dot"></span></span></div><p class="driver-desc">可以读原文、改写和搬到支持 Skill 的工具，但宿主的命令、权限和输出能力不同。</p></div><div class="driver-row searchable"><div class="driver-top"><div class="driver-name">持续补上真实工作中的缺口 <span class="tag tag-infer">推断</span></div><span class="dots" role="img" aria-label="权重 3 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span><span class="dot"></span></span></div><p class="driver-desc">短 PRD、问卷与会议投票分别扩大可用场景。公开快照呈现关注增长，权重反映产品推断。</p></div></div><h3 class="sub-heading">四条同层路线如何交出可评审方案</h3><div class="table-wrap searchable" tabindex="0" role="region" aria-label="四条产品工作路线对比"><table><thead><tr><th scope="col">解决同一任务的路线</th><th scope="col">代表</th><th scope="col">如何从反馈走到评审</th><th scope="col">代价与适用条件</th></tr></thead><tbody><tr class="self-row"><td><strong>Skill 工作流</strong></td><td>PM Skills、Product Manager Skills</td><td>带材料和决策任务进助理，选方法或串起多步，最后拿到可移交文稿。</td><td>适合已有工具和材料的团队。证据与组织决定需要自己维护。</td></tr><tr><td><strong>调用式方法工具</strong></td><td>PM Skills MCP（Product on Purpose）</td><td>支持连接的 Agent 选择对应产品工具或流程，把回传结果放到当前对话。</td><td>适合已把工具接入 Agent 的团队。工具查找、连接和执行体验由宿主决定。</td></tr><tr><td><strong>文档优先工作台</strong></td><td>ChatPRD</td><td>在产品文稿界面挑模板、给项目背景和附加材料，结合 AI 教练意见迭代。</td><td>适合经常评审需求稿的团队。上下文覆盖取决于导入与连接。</td></tr><tr><td><strong>产品数据优先平台</strong></td><td>Productboard Spark</td><td>把客户反馈与产品背景放进同一个工作空间，再识别机会或形成需求规格。</td><td>适合已有持续反馈库的团队，收益取决于资料及权限治理。</td></tr></tbody></table></div><div class="grid-2"><article class="card  searchable"><h4>为什么先进入单人使用 <span class="tag tag-infer">推断</span></h4><p><strong>买方具体在省什么</strong> 需要赶上需求评审的 PM 可以拿一份现有材料试一两个方法。从一条摘要或短 PRD 判断是否符合自己的写法，试用成本是准备材料和核对结果。</p><p><strong>什么时候价值变薄</strong> 组织已经统一 PRD、研究台账和审批时，照原样导入整套库会增加重复模板。挑能复用的环节更省迁移工作，例如用红队补评审前的风险挑战。</p></article><article class="card  searchable"><h4>什么时候升级到团队路线 <span class="tag tag-infer">推断</span></h4><p><strong>交接出现摩擦</strong> 研究、设计、工程分别维护资料时，团队最先要定的是事前谁能看到资料、评审后哪份稿是正式版本。Skill 可以统一起草思路，原始素材与批准记录需要有归处。</p><p><strong>可替代的决策点</strong> 要解决多人共编需求且证据已齐，评估文档工作台。要持续汇集来自不同渠道的证据，先评估产品数据平台。已经在 Agent 里完成资料治理的团队可选现用助理上的方法工具。</p></article></div><h3 class="sub-heading">许可与商业关系</h3><div class="grid-2"><article class="card card-accent searchable"><h4>产品包采用 MIT <span class="tag tag-fact">事实</span></h4><p><strong>商业使用</strong> 可使用、修改、再分发或销售，分发副本或实质部分时保留版权与许可声明。</p><p><strong>使用投入</strong> 免费获取方法包。运行时按所选 AI 助理与连接服务的账号和用量规则承担费用。</p></article><article class="card card-accent searchable"><h4>作者渠道与服务露出 <span class="tag tag-infer">推断</span></h4><p><strong>公开行为</strong> 项目把读者导向作者的 Product Compass。v2.3.0 的现场工具默认是作者自己的 AskOne，条目同时给出替代选项。</p><p><strong>商业判断</strong> 开源方法可以为作者内容或服务建立认知。</p></article></div></section><section class="chapter" id="ch2" aria-labelledby="title2"><div class="ch-kicker">02 · 端到端旅程</div><h2 class="ch-title" id="title2">两段访谈就能产出第一个可核结果</h2><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 首用最容易卡在两个地方。一个是装好后找不到入口，另一个是给出了现象但还没确定今天要做哪个决定。已经有原始材料时，从单项 Skill 开始容易尽快得到一份能核对的结果。</div><div class="reading-case searchable"><p><strong>贯穿样例 · 团队邀请入门</strong>　12 条合成工单，7 条问入口、3 条报权限、2 条其他。只有两条访谈片段，转化基线暂无。</p><p>素材相同，先决定今天要解决哪一问。要知道用户卡在哪、决定先查什么、定首版交互和验证变更，分别需要不同的产物。</p></div><figure class="chart-card"><figcaption class="chart-head"><div><h3 class="chart-title">同一批反馈怎样形成三类评审产物</h3><span class="chart-sub">人给目标与材料，Skill 整理，PM 同意后再推进</span></div></figcaption><p class="figure-scroll-note">图表可在框内横向滑动</p><div class="svg-frame flow-frame" role="region" tabindex="0" aria-label="同一批反馈怎样形成三类评审产物，可横向滚动"><svg class="product-diagram flow-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 744 376" width="100%" role="img" aria-labelledby="pm-flow-title pm-flow-desc">
+  <title id="pm-flow-title">同一份邀请入门反馈，可以导向三种成果</title>
+  <desc id="pm-flow-desc">在合成示例中，产品经理提供 12 张工单和 2 次访谈纪要，暂缺可靠转化基线。AI 按决策问题整理成研究纪要、候选排序或需求和实验草案，产品经理复核取舍。</desc>
+  <defs>
+    <marker id="pm-flow-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="var(--ink-3)"/>
+    </marker>
+  </defs>
+  <g>
+    <rect x="8" y="8" width="728" height="104" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+    <rect x="8" y="136" width="728" height="104" rx="8" fill="var(--surface-subtle)" stroke="var(--border-strong)" stroke-dasharray="4 4"/>
+    <rect x="8" y="264" width="728" height="104" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+    <g fill="var(--ink-3)" font-size="14" font-weight="700">
+      <text x="24" y="31">PM 给材料 · 合成示例</text>
+      <text x="24" y="157">AI 按问题加工</text>
+      <text x="24" y="285">PM 带进评审</text>
+    </g>
+  </g>
+  <g class="edges" stroke="var(--ink-3)" stroke-width="1" fill="none">
+    <g class="svg-edge">
+      <path d="M300 100 V116 Q300 124 292 124 H140 Q132 124 132 132 V172" marker-end="url(#pm-flow-arrow)"/>
+      <rect x="164" y="112" width="96" height="24" rx="4" fill="var(--surface)" stroke="none"/>
+      <text x="212" y="129">定位卡点</text>
+    </g>
+    <g class="svg-edge">
+      <line x1="372" y1="100" x2="372" y2="172" marker-end="url(#pm-flow-arrow)"/>
+      <rect x="324" y="112" width="96" height="24" rx="4" fill="var(--surface)" stroke="none"/>
+      <text x="372" y="129">决定先做</text>
+    </g>
+    <g class="svg-edge">
+      <path d="M444 100 V116 Q444 124 452 124 H604 Q612 124 612 132 V172" marker-end="url(#pm-flow-arrow)"/>
+      <rect x="480" y="112" width="96" height="24" rx="4" fill="var(--surface)" stroke="none"/>
+      <text x="528" y="129">限定改动</text>
+    </g>
+    <g class="svg-edge">
+      <line x1="132" y1="224" x2="132" y2="300" marker-end="url(#pm-flow-arrow)"/>
+      <rect x="80" y="240" width="104" height="24" rx="4" fill="var(--surface)" stroke="none"/>
+      <text x="132" y="257">共性和反例</text>
+    </g>
+    <g class="svg-edge">
+      <line x1="372" y1="224" x2="372" y2="296" marker-end="url(#pm-flow-arrow)"/>
+      <rect x="320" y="240" width="104" height="24" rx="4" fill="var(--surface)" stroke="none"/>
+      <text x="372" y="257">候选与依据</text>
+    </g>
+    <g class="svg-edge">
+      <line x1="612" y1="224" x2="612" y2="300" marker-end="url(#pm-flow-arrow)"/>
+      <rect x="560" y="240" width="104" height="24" rx="4" fill="var(--surface)" stroke="none"/>
+      <text x="612" y="257">范围与缺口</text>
+    </g>
+  </g>
+  <g class="nodes" text-anchor="middle">
+    <g class="svg-node">
+      <rect class="node-box" x="224" y="40" width="296" height="60" rx="8" fill="var(--diagram-focus, var(--accent-deep))"/>
+      <text class="diagram-node-title" x="372" y="66" fill="#ffffff">邀请入门反馈</text>
+      <text class="diagram-node-note" x="372" y="86" fill="#ffffff">12 张工单 · 2 次访谈 · 暂无可靠转化基线</text>
+    </g>
+    <g class="svg-node">
+      <rect class="node-box" x="24" y="172" width="216" height="52" rx="8"/>
+      <text class="diagram-node-title" x="132" y="194">用户研究</text>
+      <text class="diagram-node-note" x="132" y="213">归纳工单，保留访谈原话</text>
+    </g>
+    <g class="svg-node">
+      <rect class="node-box" x="268" y="172" width="208" height="52" rx="8"/>
+      <text class="diagram-node-title" x="372" y="194">需求排序</text>
+      <text class="diagram-node-note" x="372" y="213">比较影响、成本和风险</text>
+    </g>
+    <g class="svg-node">
+      <rect class="node-box" x="508" y="172" width="208" height="52" rx="8"/>
+      <text class="diagram-node-title" x="612" y="194">定义方案与验证</text>
+      <text class="diagram-node-note" x="612" y="213">把改动写成可验收条件</text>
+    </g>
+    <g class="svg-node">
+      <rect class="node-box" x="28" y="300" width="208" height="56" rx="8"/>
+      <text class="diagram-node-title" x="132" y="324">研究纪要</text>
+      <text class="diagram-node-note" x="132" y="344">形成下轮访谈问题</text>
+    </g>
+    <g class="svg-node">
+      <rect class="node-box" x="260" y="296" width="224" height="60" rx="8"/>
+      <text class="diagram-node-title" x="372" y="322">候选优先级</text>
+      <text class="diagram-node-note" x="372" y="343">列出先后理由和分歧</text>
+    </g>
+    <g class="svg-node">
+      <rect class="node-box" x="508" y="300" width="208" height="56" rx="8"/>
+      <text class="diagram-node-title" x="612" y="324">PRD / 实验草案</text>
+      <text class="diagram-node-note" x="612" y="344">先补基线，再定 A/B 条件</text>
+    </g>
+  </g>
+  <style>
+    .flow-diagram .svg-node rect { fill: var(--surface); stroke: var(--border-strong); }
+    .flow-diagram .svg-node:first-child rect { fill: var(--diagram-focus, var(--accent-deep)); stroke: none; }
+    .flow-diagram .svg-node:first-child text { fill: #fff; }
+    .flow-diagram .svg-edge text { fill: var(--ink-2); stroke: none; text-anchor: middle; font-size: 14px; font-weight: 600; }
+    .flow-diagram .diagram-node-title { fill: var(--ink); font-size: 17px; font-weight: 700; }
+    .flow-diagram .diagram-node-note { fill: var(--ink-2); font-size: 14px; }
+  </style>
+</svg>
+</div></figure><div class="journey-list"><div class="journey-step searchable"><div class="journey-stage"><strong>01 · 选宿主并找到入口</strong><span class="tag tag-warn">可能流失</span></div><div class="journey-body"><p>Cowork 可从自定义里的插件入口添加市场。Claude Code 可添加市场后按领域启用。Codex 可安装分组里各 Skill，用自然语言描述连用步骤。v2.3.0 提供 Cursor 插件配置。</p><div class="journey-note">确认已发现一个具体 Skill，如访谈归纳。若宿主只读取 Skill 文件，直接指明要用的方法。</div></div></div><div class="journey-step searchable"><div class="journey-stage"><strong>02 · 给出决定和最少素材</strong><span class="tag tag-fact">事实</span></div><div class="journey-body"><p>上传访谈逐字稿或粘贴相关段落，说明希望知道「为什么新成员找不到邀请入口」。手上已有方案并且需要排除风险时，再走完整探索。</p><div class="journey-note">输入由谁、何时、实际做了什么组成。缺失字段留空，给重复工单保留原始标识。</div></div></div><div class="journey-step searchable"><div class="journey-stage"><strong>03 · 审第一个结果</strong><span class="tag tag-fact">首次可核结果</span></div><div class="journey-body"><p>按访谈归纳模板推演，A 的「我得在群里问管理员从哪邀请同事」对应找入口，B 的「点进邀请后提示我没有权限」对应权限反馈。日期、角色、满意度和重要度均留空。</p><div class="journey-note">第一份可用交付是两条能回查的摘要。首次价值以 PM 能对照两句原文确认两类障碍为准。</div></div></div><div class="journey-step searchable"><div class="journey-stage"><strong>04 · 拍板下一步</strong><span class="tag tag-infer">推断</span></div><div class="journey-body"><p>让支持团队给工单补角色标签，让设计验证可见入口和无权限反馈。如果要写首版 PRD，先回答谁有权邀请，以及首版是优化找入口、成功发出还是无权用户的下一步。</p><div class="journey-note">本次推演在 PRD 关键缺口处停下。能先组织补证和可用性检查，待分母、事件定义与基线可靠后再谈转化。</div></div></div></div><h3 class="sub-heading">同一输入，按决策切换路线</h3><div class="table-wrap searchable" tabindex="0" role="region" aria-label="同一团队邀请样例的四条处理路线"><table><thead><tr><th scope="col">今天要做的判断</th><th scope="col">合适路线</th><th scope="col">同一输入会得到</th><th scope="col">下一道门槛</th></tr></thead><tbody><tr><td>找到真实障碍</td><td>访谈归纳 → 用户研究或反馈分析</td><td>回查原句、按来源区分的障碍和待追问项。</td><td>两段访谈支持立题。增加角色样本和行为数据后再估覆盖。</td></tr><tr><td>排问题与验证顺序</td><td>需求分诊 / 机会解法树 / 假设排序</td><td>若按工单量看，入口先看。若把无权角色引导当风险，先查权限影响。</td><td>工单计数只是渠道信号，团队给出目标、严重度和投入后再定优先级。</td></tr><tr><td>出首版需求与设计说明</td><td>写 PRD → 用户故事或 Why–What–Acceptance → 测试场景</td><td>两类角色的入口和提示、首版范围以及可观察的验收条件。</td><td>缺角色或成功指标先问。已有设计稿时可作为流程材料。设计人员确定界面。</td></tr><tr><td>决定怎么测和是否发布</td><td>现有产品实验设计 → 有分流数据后跑 A/B 分析</td><td>先用纸面或点击原型测发现入口，再按角色补可比数据。试验结束后给发布、延长或停止建议。</td><td>工单和访谈不能构成分流样本。需要每组人数、成功数、窗口与护栏。</td></tr></tbody></table></div></section><section class="chapter" id="ch3" aria-labelledby="title3"><div class="ch-kicker">03 · 产品规格</div><h2 class="ch-title" id="title3">六个规格贯穿研究、需求、优先级、设计与验证</h2><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 单用 Skill 能尽快得到一个可回查结果。需要多方取舍时，串联流程留出选择、追问和交接的位置。</div><figure class="chart-card"><figcaption class="chart-head"><div><h3 class="chart-title">一次 Skill 工作如何在人和 AI 之间流转</h3><span class="chart-sub">点编号步骤查看对应节点与连线</span></div><button class="pill-tab" id="resetStepDiagram" type="button">显示全图</button></figcaption><p class="figure-scroll-note">图表可在框内横向滑动</p><div class="step-diagram-split"><div class="step-nav" id="stepNav"><button class="step-btn" type="button" data-step="1" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">01</span>明确决策</span><span class="step-btn-desc">把素材和待拍板的问题交给 AI</span></button><button class="step-btn" type="button" data-step="2" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">02</span>选择路线</span><span class="step-btn-desc">指定单步 Skill 或完整工作流</span></button><button class="step-btn" type="button" data-step="3" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">03</span>整理证据</span><span class="step-btn-desc">把原话、归纳和假设逐项对照</span></button><button class="step-btn" type="button" data-step="4" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">04</span>产出草稿</span><span class="step-btn-desc">用对应模板组织可核的成果</span></button><button class="step-btn" type="button" data-step="5" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">05</span>定下后续</span><span class="step-btn-desc">由 PM 决定补证、试验或交付</span></button></div><div class="step-canvas svg-frame" tabindex="0" role="region" aria-label="步骤联动图，可横向滚动" id="stepCanvas"><svg class="product-diagram steps-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 504 428" width="100%" role="img" aria-labelledby="pm-steps-title pm-steps-desc">
+  <title id="pm-steps-title">从产品问题到产品经理确认的五步流程</title>
+  <desc id="pm-steps-desc">带入原始材料后，产品经理确认决策问题并选择单项技能或串联工作流。AI 区分事实与假设，交付对应草稿，由产品经理确认补证据、试做或推进。</desc>
+  <defs>
+    <marker id="pm-steps-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="var(--ink-3)"/>
+    </marker>
+    <marker id="pm-steps-arrow-lit" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="var(--accent)"/>
+    </marker>
+  </defs>
+  <g>
+    <rect x="8" y="8" width="488" height="100" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+    <rect x="8" y="120" width="488" height="192" rx="8" fill="var(--surface-subtle)" stroke="var(--border-strong)" stroke-dasharray="4 4"/>
+    <rect x="8" y="324" width="488" height="96" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+    <g fill="var(--ink-3)" font-size="14" font-weight="700">
+      <text x="20" y="30">PM 定任务</text>
+      <text x="20" y="144">PM 选入口 · AI 按方法处理</text>
+      <text x="20" y="348">PM 审草稿</text>
+    </g>
+  </g>
+  <g class="edges" stroke="var(--ink-3)" stroke-width="1" fill="none">
+    <g class="svg-edge" data-steps="1">
+      <line x1="184" y1="68" x2="296" y2="68" marker-end="url(#pm-steps-arrow)"/>
+      <rect x="196" y="56" width="88" height="24" rx="4" fill="var(--surface)" stroke="none"/>
+      <text x="240" y="73">定评审目标</text>
+    </g>
+    <g class="svg-edge" data-steps="2">
+      <line x1="392" y1="92" x2="392" y2="160" marker-end="url(#pm-steps-arrow)"/>
+      <rect x="344" y="112" width="96" height="24" rx="4" fill="var(--surface)" stroke="none"/>
+      <text x="392" y="129">交接问题</text>
+    </g>
+    <g class="svg-edge" data-steps="3">
+      <line x1="296" y1="184" x2="184" y2="184" marker-end="url(#pm-steps-arrow)"/>
+      <rect x="196" y="172" width="88" height="24" rx="4" fill="var(--surface-subtle)" stroke="none"/>
+      <text x="240" y="189">按方法核对</text>
+    </g>
+    <g class="svg-edge" data-steps="4">
+      <line x1="104" y1="212" x2="104" y2="256" marker-end="url(#pm-steps-arrow)"/>
+      <rect x="64" y="224" width="80" height="20" rx="4" fill="var(--surface-subtle)" stroke="none"/>
+      <text x="104" y="239">组织成果</text>
+    </g>
+    <g class="svg-edge" data-steps="5">
+      <path d="M184 280 H384 Q392 280 392 288 V360" marker-end="url(#pm-steps-arrow)"/>
+      <rect x="216" y="268" width="104" height="24" rx="4" fill="var(--surface-subtle)" stroke="none"/>
+      <text x="268" y="285">交付待核草稿</text>
+    </g>
+  </g>
+  <g class="nodes">
+    <g class="svg-node" data-steps="1">
+      <rect class="node-box" x="20" y="44" width="164" height="48" rx="8"/>
+      <text class="diagram-node-title" x="34" y="62">带入原始材料</text>
+      <text class="diagram-node-note" x="34" y="85">工单、访谈、数据</text>
+    </g>
+    <g class="svg-node" data-steps="1,2">
+      <rect class="node-box" x="296" y="44" width="188" height="48" rx="8"/>
+      <text class="diagram-node-title" x="310" y="62">确认要做的决定</text>
+      <text class="diagram-node-note" x="310" y="85">这次先回答哪一问</text>
+    </g>
+    <g class="svg-node diagram-focal" data-steps="2,3">
+      <rect class="node-box" x="296" y="160" width="188" height="52" rx="8"/>
+      <text class="diagram-node-title" x="310" y="183">选择处理路线</text>
+      <text class="diagram-node-note" x="310" y="201">单项 Skill 或串联工作流</text>
+    </g>
+    <g class="svg-node" data-steps="3,4">
+      <rect class="node-box" x="20" y="160" width="164" height="52" rx="8"/>
+      <text class="diagram-node-title" x="34" y="183">区分事实与假设</text>
+      <text class="diagram-node-note" x="34" y="201">出处 / 缺口 / 待验证</text>
+    </g>
+    <g class="svg-node" data-steps="4,5">
+      <rect class="node-box" x="20" y="256" width="164" height="44" rx="8"/>
+      <text class="diagram-node-title" x="34" y="272">交付对应草稿</text>
+      <text class="diagram-node-note" x="34" y="294">需求、排序或实验</text>
+    </g>
+    <g class="svg-node diagram-focal" data-steps="5">
+      <rect class="node-box" x="296" y="360" width="188" height="44" rx="8"/>
+      <text class="diagram-node-title" x="310" y="376">确定下一步</text>
+      <text class="diagram-node-note" x="310" y="398">补证据、试做或推进</text>
+    </g>
+  </g>
+  <style>
+    .steps-diagram .svg-node rect { fill: var(--surface); stroke: var(--border-strong); }
+    .steps-diagram .diagram-focal rect { fill: var(--diagram-focus, var(--accent-deep)); stroke: var(--diagram-focus, var(--accent-deep)); }
+    .steps-diagram .diagram-focal text { fill: #fff; }
+    .steps-diagram .svg-edge text { fill: var(--ink-2); stroke: none; text-anchor: middle; font-size: 14px; font-weight: 600; }
+    .steps-diagram .diagram-node-title { fill: var(--ink); font-size: 17px; font-weight: 700; }
+    .steps-diagram .diagram-node-note { fill: var(--ink-2); font-size: 14px; }
+    .step-canvas.has-focus .steps-diagram .svg-edge.lit > :is(line, path) { stroke: var(--accent); marker-end: url(#pm-steps-arrow-lit); }
+    .step-canvas.has-focus .steps-diagram .svg-edge.lit text { fill: var(--accent); }
+  </style>
+</svg>
+</div></div></figure><div class="pill-tabs" id="specFilter" aria-label="筛选规格"><button class="pill-tab active" type="button" data-cat="all" aria-pressed="true">全部 6 项</button><button class="pill-tab" type="button" data-cat="research" aria-pressed="false">研究与探索</button><button class="pill-tab" type="button" data-cat="decide" aria-pressed="false">需求与优先级</button><button class="pill-tab" type="button" data-cat="design" aria-pressed="false">设计与交接</button><button class="pill-tab" type="button" data-cat="verify" aria-pressed="false">实验与验证</button></div><div class="spec-stack"><details class="spec-card searchable" data-cat="research" open><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">01 · 研究材料归纳</span><span class="spec-sub">访谈摘要、反馈分析和完整用户研究对应三种颗粒度。</span></span><span class="chevron" aria-hidden="true"></span></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h5>要解决的问题</h5><p>逐字稿里有行为细节，但会议记录经常只留结论。抱怨、权限报错和用户请求也容易被合成同一句“体验差”。</p></div><div class="spec-box"><h5>怎么操作</h5><p>上传逐字稿或粘贴文本，指定访谈归纳。多批反馈用反馈分析看主题、情绪和分群，已有多源研究材料时再走完整用户研究。</p></div><div class="spec-box"><h5>模板与关键规则</h5><p>访谈摘要有背景、现用办法、满意／不满意的工作、洞察与日期／负责人／行动。不明信息用短横占位。完整用户研究另产画像、分群和旅程。</p></div><div class="spec-box"><h5>交接与验收</h5><p>摘要中的原句能对应到材料。情绪和主题为分析结果。来源无时间列或无分群标签，趋势与分群留到补齐之后。</p></div></div></div></details><details class="spec-card searchable" data-cat="research verify"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">02 · 产品探索与机会解法树</span><span class="spec-sub">根据现有产品还是从零开始，选择不同的探索与验证方式。</span></span><span class="chevron" aria-hidden="true"></span></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h5>要解决的问题</h5><p>方案会过早固定。先厘清期望的单一结果、用户问题和可能方案，才能挑出影响决策的假设。</p></div><div class="spec-box"><h5>怎么操作</h5><p>发现流程（<code>/discover</code>）先问阶段、已知证据与决策。先给 10 个点子供选 3–5 个，再整理假设和选择要先测的风险，最后设计每个关键假设的 1–2 个实验。</p></div><div class="spec-box"><h5>模板与关键规则</h5><p>探索计划包含问题、备选和保留的方案、假设表、实验表、时间线及通过或失败后的去向。机会解法树则按结果、机会、解法、实验四层展开，并要求比较多个方案。</p></div><div class="spec-box"><h5>交接与验收</h5><p>适用于管理员是否看懂入口等可证问题。关键风险由 PM 在检查点挑选。新产品的验真可以走落地页或低成本模拟体验。</p></div></div></div></details><details class="spec-card searchable" data-cat="decide"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">03 · 需求分诊与优先级</span><span class="spec-sub">分别给问题、假设和功能排序，避免拿需求次数直接定开发顺序。</span></span><span class="chevron" aria-hidden="true"></span></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h5>要解决的问题</h5><p>最多人提的需求，可能影响轻微。问入口少的人与报权限少的人，受阻程度也可能不同。</p></div><div class="spec-box"><h5>怎么操作</h5><p>需求分诊（<code>/triage-requests</code>）接收文本、CSV 或表格，先抽取诉求、角色和时间，问目标、资源约束和要照顾的分群，再聚类并衡量影响、战略一致性、投入、风险与收入信号。</p></div><div class="spec-box"><h5>模板与关键规则</h5><p>出主题表，加立即行动、后续规划、补数据、延后四种处理意见。排问题可用重要度与满意度。排功能有覆盖、影响、信心、投入时可用 RICE，排假设用影响与不确定性。</p></div><div class="spec-box"><h5>交接与验收</h5><p>给出排名变化的理由和被延后的项目。邀请样例的 7 条问入口只能给出初始调查顺序，估算覆盖前先去重并补角色。</p></div></div></div></details><details class="spec-card searchable" data-cat="decide design"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">04 · 精简 PRD</span><span class="spec-sub">三类关键信息齐了才起草，默认交一份够首版拍板的稿。</span></span><span class="chevron" aria-hidden="true"></span></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h5>要解决的问题</h5><p>团队需要快速知道首版为什么做、给谁做、做到什么程度。多写一页并不能解决最重要的信息缺口。</p></div><div class="spec-box"><h5>怎么操作</h5><p>写 PRD（<code>/write-prd</code>）接想法、问题、研究或现有稿。流程提取已有信息，优先补问题、目标人群、成功指标，最多一次问三项。用户要求先写时，以假设保留未决内容。</p></div><div class="spec-box"><h5>模板与关键规则</h5><p>八节依次覆盖概要、联系人（可省）、背景、目标、人群、价值主张、方案、发布。价值主张写谁、任务、现有做法、解法、预期变化、替代选择。详细版按需。</p></div><div class="spec-box"><h5>交接与验收</h5><p>方案交付价值主张中的能力，关键结果衡量该能力希望带来的变化，发布节说明首版、后续与排除项。现有设计稿可链接到方案中。</p></div></div></div></details><details class="spec-card searchable" data-cat="design verify"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">05 · 用户故事与测试场景</span><span class="spec-sub">把设计意图落实到角色、状态、动作和看得见的结果。</span></span><span class="chevron" aria-hidden="true"></span></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h5>要解决的问题</h5><p>“把邀请入口做明显”太粗。页面需要说明谁可发起，谁只看到权限提示，提示出现后去哪。</p></div><div class="spec-box"><h5>怎么操作</h5><p>把 PRD 拆成用户故事、任务故事或「为什么／做什么／如何验收」。再把每条验收标准交给测试场景，补角色、起始状态、操作与预期。</p></div><div class="spec-box"><h5>模板与关键规则</h5><p>测试场景逐步写出动作和可观察结果，并覆盖无权限、错误输入等边界。例如无邀请权的用户进入页面后，看见可求助的对象和下一步。</p></div><div class="spec-box"><h5>交接与验收</h5><p>以每条验收条件都有正常路径或适用的异常测试为目标。测试结果仍需在可操作的原型或真实功能上取得。</p></div></div></div></details><details class="spec-card searchable" data-cat="verify"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">06 · 实验设计、红队与 A/B 分析</span><span class="spec-sub">先挑最可能推翻方案的证据，再决定怎样测以及结果是否能指导上线。</span></span><span class="chevron" aria-hidden="true"></span></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h5>要解决的问题</h5><p>入口点击变多，团队邀请完成率也可能不动。预先明确从行为证据到决策的门槛，避免上线后才解释成功。</p></div><div class="spec-box"><h5>怎么操作</h5><p>草案可用红队找致命前提、最低成本测试与停止条件。实验设计给方法、指标和成功阈值。取得分流数据后用 A/B 分析（<code>/analyze-test</code>）检查样本、实验周期、分流和护栏。</p></div><div class="spec-box"><h5>模板与关键规则</h5><p>红队返回排序后的关键假设、失败条件、需取证、停止线与最低成本测试。A/B 分析提供两组结果、效应和区间、样本检查、建议和跟进。</p></div><div class="spec-box"><h5>交接与验收</h5><p>原型能回答入口找不找得到，统计分析回答分流后是否改善。样本不足时保留不确定性，交 PM 决定延长、重设或停止。</p></div></div></div></details></div></section><section class="chapter" id="ch4" aria-labelledby="title4"><div class="ch-kicker">04 · 异常与回退</div><h2 class="ch-title" id="title4">最难发现的故障，是文稿很完整却不能据此决定</h2><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 工作流的追问与留空提供了第一层防呆。安装识别、引语回查、数据有效性和组织权限，需要宿主与人工各自把关。</div><div class="grid-2"><article class="card  searchable"><h4>缺失信息可以留白 <span class="tag tag-fact">事实</span></h4><p>访谈摘要让未知字段用短横代替，PRD 把假设与开放问题留在方案节，方便评审人追问。</p></article><article class="card  searchable"><h4>创意结束前有两次人选 <span class="tag tag-fact">事实</span></h4><p>探索流程让 PM 先挑要继续看的方案，再挑要先测的假设。两次取舍能改变最终实验清单。</p></article><article class="card  searchable"><h4>同一主题可以从多个入口接手 <span class="tag tag-fact">事实</span></h4><p>组合流程可以在结尾推荐拆用户故事、做红队或设计实验。下一步交给用户选，现有草稿也能直接开始。</p></article><article class="card  searchable"><h4>票先投，讨论随后 <span class="tag tag-fact">事实</span></h4><p>实时投票要求投票前明确结果将影响什么决定，收票期间隐藏票势，用于降低先发意见的带偏。</p></article></div><h3 class="sub-heading">八条异常与下一步</h3><div class="table-wrap searchable" tabindex="0" role="region" aria-label="八条异常和回退"><table><thead><tr><th scope="col">哪里卡住</th><th scope="col">可查的产品规则</th><th scope="col">给 PM 的回退做法</th></tr></thead><tbody><tr><td>Cowork 界面找不到市场入口</td><td>文档给出从自定义到插件市场的路径。社区有按钮缺失个案。</td><td>换可用宿主，或者把已核对的 Skill 内容显式交给助理。</td></tr><tr><td>同一请求触发了泛用回答</td><td>自动关联取决于宿主，文档也支持在相应宿主点名调用。</td><td>说清产物，并给输入中最关键的证据。要求先复述选择的任务。</td></tr><tr><td>Codex 懂 Skill，但斜杠命令没有响应</td><td>该包说明明确区分 Codex 的 Skill 与斜杠流程入口。</td><td>用自然语言列出步骤及停顿点，或把所需流程转换为自己的 Skill 后核对输出。</td></tr><tr><td>材料没有可回查的访谈原句</td><td>访谈归纳模板允许留空，直接引语的自动溯源仍有反馈缺口。</td><td>可定位内容才能放进引号。只给转述时改写成归纳，向来源补齐。</td></tr><tr><td>PRD 缺角色或成功标准</td><td>先问问题、人群、成功指标三类缺口，明确要求先写时才带假设起草。</td><td>有条件先用两项障碍各写一条草稿，保留角色和指标为待确认。</td></tr><tr><td>权重齐了，输入却没有分母或投入</td><td>分诊会问目标和约束。机会／假设／功能有不同排序方法。</td><td>退回定性优先级，记录理由、未知和下一步，等投入或分母补齐重新排序。</td></tr><tr><td>测试未完成、分流异常或样本不足</td><td>A/B 路线先检查分流、样本与周期，再解读效果与护栏。</td><td>明确建议延期或调查。先核对角色、分流和事件口径再重算。</td></tr><tr><td>安装了 AI Shipping，打开只见迁移指引</td><td>正式版保留原来的 3 个 Skill 与 5 条命令作为迁移提示。</td><td>到独立的 Product Engineering 安装实际功能，停用旧的迁移入口，避免重复选择。</td></tr></tbody></table></div></section><section class="chapter" id="ch5" aria-labelledby="title5"><div class="ch-kicker">05 · AI 与 Skill 质检</div><h2 class="ch-title" id="title5">让关键判断可以退回重做</h2><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 发布检查回答的是方法库能否正常维护。产品经理还要检查输入从哪里来、关键结论能否回查、下一步如何验证。下图给出团队可加的评审规则。</div><figure class="chart-card"><figcaption class="chart-head"><div><h3 class="chart-title">先审出处，再审验证条件</h3><span class="chart-sub">团队建议 · 草稿有缺口时退回补证或补验证条件</span></div></figcaption><p class="figure-scroll-note">图表可在框内横向滑动</p><div class="svg-frame quality-frame" role="region" tabindex="0" aria-label="先审出处，再审验证条件，可横向滚动"><svg class="product-diagram quality-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 744 384" width="100%" role="img" aria-labelledby="pm-quality-title pm-quality-desc">
+  <title id="pm-quality-title">团队可加的两道质检关卡与返工路线</title>
+  <desc id="pm-quality-desc">AI 交付草稿后，团队检查关键判断的材料出处和验证条件。出处不明回填依据，验证条件不足补齐样本、基线或阈值后重审。满足条件后由产品经理决定补证、试做或推进。</desc>
+  <defs>
+    <marker id="pm-quality-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="var(--ink-3)"/>
+    </marker>
+    <marker id="pm-quality-return" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="var(--neg)"/>
+    </marker>
+  </defs>
+  <g>
+    <rect x="8" y="8" width="728" height="104" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+    <rect x="8" y="136" width="728" height="104" rx="8" fill="var(--surface-subtle)" stroke="var(--border-strong)" stroke-dasharray="4 4"/>
+    <rect x="8" y="280" width="728" height="96" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+    <g fill="var(--ink-3)" font-size="14" font-weight="700">
+      <text x="24" y="31">AI 产出</text>
+      <text x="24" y="158">团队可加的质检</text>
+      <text x="24" y="303">PM 决定是否推进</text>
+    </g>
+  </g>
+  <g class="edges" stroke="var(--ink-3)" stroke-width="1" fill="none">
+    <g class="svg-edge">
+      <path d="M336 96 V116 Q336 124 328 124 H136 Q128 124 128 132 V172" marker-end="url(#pm-quality-arrow)"/>
+      <rect x="176" y="112" width="112" height="24" rx="4" fill="var(--surface)" stroke="none"/>
+      <text x="232" y="129">核对原始材料</text>
+    </g>
+    <g class="svg-edge">
+      <line x1="208" y1="200" x2="304" y2="200" marker-end="url(#pm-quality-arrow)"/>
+      <rect x="216" y="188" width="80" height="24" rx="4" fill="var(--surface-subtle)" stroke="none"/>
+      <text x="256" y="205">出处清楚</text>
+    </g>
+    <g class="svg-edge">
+      <line x1="392" y1="228" x2="392" y2="308" marker-end="url(#pm-quality-arrow)"/>
+      <rect x="340" y="248" width="104" height="24" rx="4" fill="var(--surface)" stroke="none"/>
+      <text x="392" y="265">条件可验证</text>
+    </g>
+    <g class="svg-edge diagram-return">
+      <line x1="480" y1="200" x2="572" y2="200" marker-end="url(#pm-quality-return)"/>
+      <rect x="488" y="188" width="76" height="24" rx="4" fill="var(--surface-subtle)" stroke="none"/>
+      <text x="526" y="205">条件不足</text>
+    </g>
+    <g class="svg-edge diagram-return">
+      <path d="M644 172 V80 Q644 72 636 72 H480" marker-end="url(#pm-quality-return)"/>
+      <rect x="520" y="60" width="92" height="24" rx="4" fill="var(--surface)" stroke="none"/>
+      <text x="566" y="77">补齐后重审</text>
+    </g>
+    <g class="svg-edge diagram-return">
+      <path d="M56 172 V64 Q56 56 64 56 H280" marker-end="url(#pm-quality-return)"/>
+      <rect x="116" y="44" width="112" height="24" rx="4" fill="var(--surface)" stroke="none"/>
+      <text x="172" y="61">回填出处或降级</text>
+    </g>
+  </g>
+  <g class="nodes" text-anchor="middle">
+    <g class="svg-node">
+      <rect class="node-box" x="280" y="40" width="200" height="56" rx="8"/>
+      <text class="diagram-node-title" x="380" y="64">可审草稿</text>
+      <text class="diagram-node-note" x="380" y="84">列出证据、判断和待验证项</text>
+    </g>
+    <g class="svg-node">
+      <rect class="node-box" x="24" y="172" width="184" height="56" rx="8"/>
+      <text class="diagram-node-title" x="116" y="196">可追到出处吗？</text>
+      <text class="diagram-node-note" x="116" y="216">关键判断能回看材料</text>
+    </g>
+    <g class="svg-node">
+      <rect class="node-box" x="304" y="172" width="176" height="56" rx="8"/>
+      <text class="diagram-node-title" x="392" y="196">有验证条件吗？</text>
+      <text class="diagram-node-note" x="392" y="216">指标、阈值与失败处理</text>
+    </g>
+    <g class="svg-node diagram-risk">
+      <rect class="node-box" x="572" y="172" width="144" height="56" rx="8"/>
+      <text class="diagram-node-title" x="644" y="196">补齐验证条件</text>
+      <text class="diagram-node-note" x="644" y="216">样本、基线或阈值</text>
+    </g>
+    <g class="svg-node diagram-focal">
+      <rect class="node-box" x="268" y="308" width="248" height="56" rx="8"/>
+      <text class="diagram-node-title" x="392" y="332">决定下一步</text>
+      <text class="diagram-node-note" x="392" y="352">补证、试做或推进</text>
+    </g>
+  </g>
+  <style>
+    .quality-diagram .svg-node rect { fill: var(--surface); stroke: var(--border-strong); }
+    .quality-diagram .diagram-focal rect { fill: var(--diagram-focus, var(--accent-deep)); stroke: none; }
+    .quality-diagram .diagram-focal text { fill: #fff; }
+    .quality-diagram .diagram-risk rect { fill: var(--neg-soft); stroke: var(--neg); }
+    .quality-diagram .svg-edge text { fill: var(--ink-2); stroke: none; text-anchor: middle; font-size: 14px; font-weight: 600; }
+    .quality-diagram .diagram-return > :is(line, path) { stroke: var(--neg); stroke-dasharray: 5 4; }
+    .quality-diagram .diagram-return text { fill: var(--neg); }
+    .quality-diagram .diagram-node-title { fill: var(--ink); font-size: 17px; font-weight: 700; }
+    .quality-diagram .diagram-node-note { fill: var(--ink-2); font-size: 14px; }
+  </style>
+</svg>
+</div></figure><h3 class="sub-heading">同一份草稿里四种不同的内容</h3><div class="table-wrap searchable" tabindex="0" role="region" aria-label="事实、推断、经验规则与团队决定"><table><thead><tr><th scope="col">材料里的说法</th><th scope="col">该放在哪里</th><th scope="col">怎么处理</th></tr></thead><tbody><tr><td>两条原句、12 条工单及 7／3／2 主题计数</td><td>事实 · 限这批合成样例</td><td>保留访谈原词和工单标签。原句前后角色未知时留空。</td></tr><tr><td>入口的文案或摆放可能造成寻找困难</td><td>推断 · 原因待验证</td><td>给可证伪条件。对照现有界面并观察相应角色的第一次点击。</td></tr><tr><td>机会排序看重要度和满意度，功能排序可用 RICE</td><td>经验规则 · 选择方法的依据</td><td>标清适用对象与缺项。样例没有总体覆盖、投入或满意度，先用定性判断。</td></tr><tr><td>决定首版优先照顾什么角色</td><td>团队决定 · 写清负责人</td><td>把决定和所依据的证据放在 PRD。后续取到新证据再复审。</td></tr></tbody></table></div><h3 class="sub-heading">四类检查点</h3><div class="grid-2"><article class="card  searchable"><h4>上传前看清去向 <span class="tag tag-infer">推断</span></h4><p><strong>上游做法</strong> 工作流指导助理读取用户提供的文件。现场问答、投票可在连接外部服务后执行。</p><p><strong>团队检查</strong> 访谈先做必要的匿名化。只给这一步需要的内容，创建房间、分享草稿或发送 FAQ 前确认参与者和可见范围。</p></article><article class="card  searchable"><h4>每一步只携带够用的材料 <span class="tag tag-infer">推断</span></h4><p><strong>上游做法</strong> 方法能单独调用，组合流程按任务阶段产出。</p><p><strong>团队检查</strong> 交 PRD 时带人群、已核事实、候选方案和未知项。原始逐字稿可以留在有权限的地方，通过证据引用回查。</p></article><article class="card card-neg searchable"><h4>证据卡住就回原文返工 <span class="tag tag-fact">事实</span></h4><p><strong>现实案例</strong> Teresa Torres 用 AI 处理自己做的 Lovable 访谈时，发现部分引语改写了受访者原意或无法在逐字稿中定位。PM Skills 社区据此指出摘要模板缺少逐字核验。</p><p><strong>修复方式</strong> 验明出处和逐字一致后才展示引号，否则降为归纳或退回补证。将这条真实失败转为固定回归样例。</p></article><article class="card  searchable"><h4>验证分内容与功能两层 <span class="tag tag-fact">事实</span></h4><p><strong>上游包检查</strong> 本次重跑正式版的 15 项检验均通过，覆盖插件目录、版本、文档计数和格式。</p><p><strong>团队验收</strong> 用固定样例做人工验真。引语逐字一致，缺分母时转化率留空，草稿能说明暂停原因，验收条件能在原型中重走。</p></article></div></section><section class="chapter" id="ch6" aria-labelledby="title6"><div class="ch-kicker">06 · 社区反馈、借鉴与机会</div><h2 class="ch-title" id="title6">保留顺手的工作方式，修补入口和证据回查</h2><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 用户愿意复用组织清楚的研究方法。对应的设计工作是让入口容易找到，让同一任务给出一致的结构，让结论能回到依据。</div><h3 class="sub-heading">可定位的使用个案</h3><div class="grid-2"><article class="card card-pos searchable"><h4>为什么有人愿意复用 <span class="tag tag-fact">事实</span></h4><p><strong>维护成本下降</strong> 8 月反馈中，一位使用者把原先自管的发现方法收进这套结构，并肯定它组织得清楚。</p><p><strong>进入本地日常</strong> 中文社区成员认为能力覆盖广，主动尝试用本地知识库、任务选择和示例来复用。</p><p><strong>被其他工具当方法底座</strong> 有独立开源验证插件将 PM Skills 作为前置，并将选定的方法接入自己的验证过程。</p></article><article class="card card-neg searchable"><h4>使用者在哪里遇到卡点 <span class="tag tag-fact">事实</span></h4><p><strong>选择太多</strong> 有人反馈不知道该从哪个入口开始，中文使用者也指出难记命令、需要本地语境。</p><p><strong>两个入口曾经交付不同版本</strong> 社区指出单独写 PRD 与完整流程的模板不一致。10 月正式版统一到精简模板，原反馈仍开放。</p><p><strong>部署与证据问题</strong> 有用户在 Cowork 找不到文档所说的安装入口。另有使用者指出访谈归纳缺少逐字核验步骤。</p></article></div><h3 class="sub-heading">评审时可以直接用的借鉴清单</h3><div class="grid-2"><article class="card card-pos searchable"><h4>先展示决策意图和交付样例 <span class="tag tag-fact">P0 必抄</span></h4><p><strong>生效原因</strong> 用户能用“找障碍”“排先后”“定首版”“验效果”来选，降低学习术语的负担。</p><p><strong>画法</strong> 入口卡显示最少输入、会拿到的结果及一个可点开的样例。草稿和完整流程用相同的意图表述。</p></article><article class="card card-pos searchable"><h4>产物保留事实、假设与出处 <span class="tag tag-fact">P0 必抄</span></h4><p><strong>生效原因</strong> 评审者能从一句结论回到来源，也能更新假设而无需重写整份文稿。</p><p><strong>画法</strong> 证据卡保留原句和来源位置。假设卡写待证条件和下一步。生成前给出会使用的材料范围。</p></article><article class="card card-accent searchable"><h4>把结果变成下一步的输入 <span class="tag tag-infer">P1 推荐</span></h4><p><strong>生效原因</strong> 同一人常在研究、设计和工程评审间切换，已经核对的事实可直接复用。</p><p><strong>画法</strong> 成果页下方放「转首版需求」「设计一个验证」等动作，明确下一步会复用哪些材料。</p></article><article class="card card-accent searchable"><h4>用少量真实失败做回归 <span class="tag tag-infer">P1 推荐</span></h4><p><strong>生效原因</strong> 代表性失误能暴露模板和当前宿主的实际缺口，改版后还能重复核。</p><p><strong>画法</strong> 维护匿名化测试组，包含来源缺失、同句矛盾、分流异常和双入口同题。检查修改前后结果。</p></article><article class="card card-neg searchable"><h4>用工单数定排期 <span class="tag tag-risk">千万别照抄</span></h4><p><strong>生效原因</strong> 重复反馈和渠道偏差会把特定角色的意见放大。</p><p><strong>画法</strong> 优先级界面单独显示工单数、去重单位、业务严重度、预估投入和待取证，缺失项保持空白。</p></article><article class="card card-neg searchable"><h4>把对话草稿当审批结果 <span class="tag tag-risk">千万别照抄</span></h4><p><strong>生效原因</strong> 文件结构齐全会让人忽略来源不明，推动错误规格被当成共识。</p><p><strong>画法</strong> 导出时标明草稿、已核还是待决定。正式分享前确认负责人和关键依据。</p></article></div><h3 class="sub-heading">衍生机会与长期风险</h3><div class="grid-2"><article class="card card-accent searchable"><h4>三个细分机会 <span class="tag tag-infer">推断</span></h4><p><strong>研究证据台</strong> 团队逐条核对访谈原话、主题及异议，评审可一键回到原文。</p><p><strong>按决策选法的 PM 入口</strong> 先问材料和决定，再推荐首个 Skill，常用顺序可团队共用。</p><p><strong>跨宿主的质量工作台</strong> 同一案例重复跑单项与组合路线，检查引语一致性和验收覆盖。</p></article><article class="card card-neg searchable"><h4>三个长期风险 <span class="tag tag-infer">推断</span></h4><p><strong>宿主行为继续分化</strong> 相同 Skill 在不同工具上的入口、连接和文件权限变化，会侵蚀可重现性。</p><p><strong>大目录拉高维护与发现成本</strong> 两入口承诺不同或迁移项继续占位时，更难形成稳定的使用习惯。</p><p><strong>团队沿用虚假的确定性</strong> 模板可复制，取证习惯难复制。复制稿若流到评审和发布，责任人很难追溯。</p></article></div></section><details class="source-box" id="sources"><summary>参考来源与原始证据</summary><div class="source-content"><h3>版本、规模与增长</h3><ul><li>创建 2026-03-01 23:33:44 UTC。2026-12-02 01:13 北京时间取回 28,437 Stars、2,910 Forks。 <a href="https://api.github.com/repos/phuryn/pm-skills" target="_blank" rel="noreferrer">GitHub 仓库快照</a></li><li>正式发布 4 次，UTC 06-05 v2.0.0、07-03 v2.1.0、10-10 v2.2.0、11-08 v2.3.0。 <a href="https://api.github.com/repos/phuryn/pm-skills/releases" target="_blank" rel="noreferrer">正式发布清单</a></li><li>新增会议问答、投票、问卷，含工具推荐披露、迁移及 Cursor 配置。 <a href="https://github.com/phuryn/pm-skills/releases/tag/v2.3.0" target="_blank" rel="noreferrer">正式版 GitHub 公告</a></li><li>核对安装说明、插件清单和 9 组条目。72 个 Skill 和 42 条命令包含纯引导迁移的 3 与 5 个，实际内容分别为 69、37，分布在 8 组。 <a href="https://codeload.github.com/phuryn/pm-skills/tar.gz/refs/tags/v2.3.0" target="_blank" rel="noreferrer">v2.3.0 官方归档</a></li><li>06-23 累计 20,718，07-03 累计 22,331，10-18 累计 27,147，11-10 累计 27,815，11-22 累计 28,209。 <a href="https://www.gstars.dev/api/repo?owner=phuryn&amp;name=pm-skills&amp;include_history=true" target="_blank" rel="noreferrer">GStars 公开快照数据</a></li><li>美中时间 06-10 23:20 采样，第 2 名，累计 15,231 星与 1,640 Fork。曲线以 06-11 UTC 标记。 <a href="https://www.github-trending-archives.com/d/2026-06-10" target="_blank" rel="noreferrer">GitHub Trending 存档</a></li><li>03-02 公开介绍安装、核心工作流和初始规模。 <a href="https://www.productcompass.pm/p/pm-skills-marketplace-claude" target="_blank" rel="noreferrer">作者首发</a></li><li>商业使用、改作及再分发的正文依据。 <a href="https://github.com/phuryn/pm-skills/blob/v2.3.0/LICENSE" target="_blank" rel="noreferrer">MIT 许可</a></li><li>独立产品有按容量和品牌权益分档的价格。 <a href="https://askone.org/pricing" target="_blank" rel="noreferrer">AskOne 价格页</a></li></ul><h3>产品路线与模板</h3><ul><li>核对 Cowork、Claude Code、Codex、其他宿主及 AI Shipping 迁移。 <a href="https://github.com/phuryn/pm-skills/blob/v2.3.0/README.md" target="_blank" rel="noreferrer">正式版 README 与安装矩阵</a></li><li>逐字稿、空字段和可跟进任务。 <a href="https://github.com/phuryn/pm-skills/blob/v2.3.0/pm-product-discovery/skills/summarize-interview/SKILL.md" target="_blank" rel="noreferrer">访谈归纳模板</a></li><li>阶段分流、两处检查点、计划输出。 <a href="https://github.com/phuryn/pm-skills/blob/v2.3.0/pm-product-discovery/commands/discover.md" target="_blank" rel="noreferrer">发现工作流</a></li><li>画像、分群和旅程。 <a href="https://github.com/phuryn/pm-skills/blob/v2.3.0/pm-market-research/commands/research-users.md" target="_blank" rel="noreferrer">用户研究工作流</a></li><li>情绪、主题、来源维度及资料不足的处理。 <a href="https://github.com/phuryn/pm-skills/blob/v2.3.0/pm-market-research/commands/analyze-feedback.md" target="_blank" rel="noreferrer">反馈分析工作流</a></li><li>输入格式、字段、主题、战略一致性与四种处理意见。 <a href="https://github.com/phuryn/pm-skills/blob/v2.3.0/pm-product-discovery/commands/triage-requests.md" target="_blank" rel="noreferrer">需求分诊工作流</a></li><li>结果、机会、解法与实验。 <a href="https://github.com/phuryn/pm-skills/blob/v2.3.0/pm-product-discovery/skills/opportunity-solution-tree/SKILL.md" target="_blank" rel="noreferrer">机会解法树</a></li><li>问题和方案排序的适用条件。 <a href="https://github.com/phuryn/pm-skills/blob/v2.3.0/pm-execution/skills/prioritization-frameworks/SKILL.md" target="_blank" rel="noreferrer">优先级方法</a></li><li>追问门槛、精简默认与书写模板。 <a href="https://github.com/phuryn/pm-skills/blob/v2.3.0/pm-execution/commands/write-prd.md" target="_blank" rel="noreferrer">PRD 工作流</a></li><li>八节、六段价值主张、方案和价值指标的勾连。 <a href="https://github.com/phuryn/pm-skills/blob/v2.3.0/pm-execution/skills/create-prd/SKILL.md" target="_blank" rel="noreferrer">PRD Skill</a></li><li>角色、起始条件、步骤、预期结果。 <a href="https://github.com/phuryn/pm-skills/blob/v2.3.0/pm-execution/skills/test-scenarios/SKILL.md" target="_blank" rel="noreferrer">测试场景</a></li><li>优先能推翻决策的证据，排序、最低成本测试与停止条件。 <a href="https://github.com/phuryn/pm-skills/blob/v2.3.0/pm-execution/skills/strategy-red-team/SKILL.md" target="_blank" rel="noreferrer">需求红队</a></li><li>分流、统计与产品建议。 <a href="https://github.com/phuryn/pm-skills/blob/v2.3.0/pm-data-analytics/commands/analyze-test.md" target="_blank" rel="noreferrer">A/B 分析工作流</a></li><li>在解包的 v2.3.0 上重跑仓库 15 项检查，全通过。 <a href="https://github.com/phuryn/pm-skills/blob/v2.3.0/CONTRIBUTING.md" target="_blank" rel="noreferrer">贡献与质量检查</a></li></ul><h3>同层路线与社区记录</h3><ul><li>可安装方法库。 <a href="https://github.com/deanpeters/Product-Manager-Skills" target="_blank" rel="noreferrer">Product Manager Skills</a></li><li>通过 Agent 连接调用产品能力。 <a href="https://github.com/product-on-purpose/pm-skills-mcp" target="_blank" rel="noreferrer">PM Skills MCP</a></li><li>文档模板、上下文和教练型工作台。 <a href="https://www.chatprd.ai/product/features" target="_blank" rel="noreferrer">ChatPRD 功能页</a></li><li>从客户反馈和产品上下文衔接机会与规格。 <a href="https://support.productboard.com/hc/en-us/articles/44571897288723-Productboard-Spark" target="_blank" rel="noreferrer">Productboard Spark 官方说明</a></li><li>3 月的中文使用与本地化经验。 <a href="https://github.com/phuryn/pm-skills/discussions/8" target="_blank" rel="noreferrer">中文复用讨论</a></li><li>把本仓的方法放入自己的安装与验证流程。 <a href="https://github.com/sppillai/ai-discovery-plugin" target="_blank" rel="noreferrer">开源验证插件</a></li><li>同一反馈既描述对方法库的依赖，也指出无需核对的引语可能流入汇报。 <a href="https://github.com/phuryn/pm-skills/issues/59" target="_blank" rel="noreferrer">引语可回查反馈</a></li><li>Teresa Torres 记录自己用 ChatGPT 归纳 Lovable 访谈时出现的不准确、原文缺失引语。 <a href="https://www.producttalk.org/customer-interview-analysis-ai/" target="_blank" rel="noreferrer">访谈引语实际误差</a></li><li>社区提出增加任务导航。 <a href="https://github.com/phuryn/pm-skills/issues/46" target="_blank" rel="noreferrer">入口太难选</a></li><li>8 月社区个案，结合 10 月发版说明核实产品变化。 <a href="https://github.com/phuryn/pm-skills/issues/61" target="_blank" rel="noreferrer">PRD 产物不一致</a></li><li>宿主里缺少文档所说的安装入口。 <a href="https://github.com/phuryn/pm-skills/issues/16" target="_blank" rel="noreferrer">Cowork 安装入口个案</a></li><li>先阅读真实失败，再修方法和做回归。 <a href="https://github.com/phuryn/pm-skills/discussions/9" target="_blank" rel="noreferrer">维护者对质检的讨论</a></li></ul><h3>样例原始材料与取证边界</h3><ul>
+<li>团队邀请为合成样例。工单口径为 7 条问入口、3 条报告权限问题、2 条其他。访谈 A「我得在群里问管理员从哪邀请同事」。访谈 B「点进邀请后提示我没有权限」。对照正式版模板逐字段走查，结果只用于比较产物和追问门槛。宿主操作路径取自正式版说明。</li>
+</ul></div></details><footer class="footer"><span>分析日期 2026-12-02 · Asia/Shanghai</span><a href="#ch0">回到执行摘要</a></footer></main>
+</div><script>const root = document.documentElement;
+const themeToggle = document.querySelector('.theme-toggle');
+const themeKey = 'pm-skills-report-theme';
+
+function setTheme(theme) {
+  root.dataset.theme = theme;
+  themeToggle.setAttribute('aria-pressed', String(theme === 'dark'));
+}
+try { setTheme(localStorage.getItem(themeKey) === 'dark' ? 'dark' : 'light'); }
+catch { setTheme('light'); }
+themeToggle.addEventListener('click', () => {
+  const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  setTheme(next);
+  try { localStorage.setItem(themeKey, next); } catch {}
+});
+
+const tabs = [...document.querySelectorAll('#specFilter button')];
+const specs = [...document.querySelectorAll('.spec-card')];
+const search = document.querySelector('input[type=search]');
+const status = document.querySelector('.search-count');
+const searchable = [...document.querySelectorAll('.searchable')];
+let selectedCategory = 'all';
+let savedSpecStates = null;
+
+function updateSpecs(query) {
+  tabs.forEach(tab => {
+    const selected = tab.dataset.cat === selectedCategory;
+    tab.classList.toggle('active', selected);
+    tab.setAttribute('aria-pressed', String(selected));
+  });
+  specs.forEach(spec => {
+    const matchingFilter = selectedCategory === 'all' || spec.dataset.cat.split(' ').includes(selectedCategory);
+    spec.hidden = !matchingFilter && !(query && spec.classList.contains('search-hit'));
+  });
+}
+function updateSearch() {
+  const query = search.value.trim().toLocaleLowerCase();
+  if (query && !savedSpecStates) savedSpecStates = specs.map(spec => spec.open);
+  let total = 0;
+  searchable.forEach(item => {
+    const hit = Boolean(query && item.textContent.toLocaleLowerCase().includes(query));
+    item.classList.toggle('search-hit', hit);
+    if (hit) total++;
+    if (hit && item.classList.contains('spec-card')) item.open = true;
+  });
+  if (!query && savedSpecStates) {
+    specs.forEach((spec, index) => { spec.open = savedSpecStates[index]; });
+    savedSpecStates = null;
+  }
+  status.textContent = query ? (total ? `命中 ${total} 处 · 回车跳转` : '未找到匹配内容') : '';
+  updateSpecs(query);
+}
+tabs.forEach(tab => tab.addEventListener('click', () => {
+  selectedCategory = tab.dataset.cat;
+  search.value = '';
+  updateSearch();
+}));
+search.addEventListener('input', updateSearch);
+search.addEventListener('keydown', event => {
+  if (event.key === 'Escape') {
+    search.value = '';
+    updateSearch();
+  }
+  if (event.key === 'Enter') {
+    const first = document.querySelector('.search-hit:not([hidden])');
+    if (first) {
+      event.preventDefault();
+      first.scrollIntoView({block:'center'});
+    }
+  }
+});
+updateSpecs('');
+
+const stepButtons = [...document.querySelectorAll('.step-btn')];
+const stepCanvas = document.querySelector('#stepCanvas');
+const flowMarks = [...stepCanvas.querySelectorAll('[data-steps]')];
+let activeStep = '';
+function highlight(step) {
+  activeStep = step;
+  stepCanvas.classList.toggle('has-focus', Boolean(step));
+  stepButtons.forEach(button => {
+    const active = button.dataset.step === step;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+  flowMarks.forEach(mark => {
+    mark.classList.toggle('lit', Boolean(step) && mark.dataset.steps.split(/[ ,]+/).includes(step));
+  });
+}
+stepButtons.forEach(button => button.addEventListener('click', () =>
+  highlight(button.dataset.step === activeStep ? '' : button.dataset.step)
+));
+document.querySelector('#resetStepDiagram').addEventListener('click', () => highlight(''));
+
+const navigation = [...document.querySelectorAll('.toc a')];
+const sections = navigation.map(link => document.querySelector(link.hash));
+const progress = document.querySelector('#progressBar');
+function updateReadingPosition() {
+  const available = root.scrollHeight - window.innerHeight;
+  const fraction = available > 0 ? window.scrollY / available : 0;
+  progress.style.width = `${Math.min(100, Math.max(0, fraction * 100))}%`;
+  let current = sections[0];
+  sections.forEach(section => {
+    if (section.getBoundingClientRect().top <= 150) current = section;
+  });
+  navigation.forEach(link => {
+    const active = link.hash === '#' + current.id;
+    link.classList.toggle('active', active);
+    if (active) link.setAttribute('aria-current','location');
+    else link.removeAttribute('aria-current');
+  });
+}
+window.addEventListener('scroll', updateReadingPosition, {passive:true});
+window.addEventListener('resize', updateReadingPosition);
+document.addEventListener('toggle', updateReadingPosition, true);
+updateReadingPosition();
+</script>
+<nav class="panda-portal-pill" aria-label="Panda AI 站点导航">
+  <a href="/#discover" title="返回 Panda AI 拆解目录"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span>全部 48 份笔记</span></a>
+  <span class="sep" aria-hidden="true"></span>
+  <a href="https://github.com/Builder-Vic/open-product-notes" target="_blank" rel="noopener noreferrer" title="GitHub 开源仓库"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.41-5.27 5.69.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg><span>GitHub</span></a>
+</nav>
+
+</body></html>

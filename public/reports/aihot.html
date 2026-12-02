@@ -1,0 +1,1658 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AIHOT 产品拆解笔记 — 把行业热点做成每天能出刊的网站 | Panda AI</title><style>
+    /* ==========================================================================
+       Executive Editorial Brief Design Tokens (v6)
+       深色聚焦封面 × 清晰三级语义色阶 × 高对比重点锚点 × 克制研报呼吸感
+       ========================================================================== */
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-subtle: #f1f3f6;
+      --surface-hover: #eaedf2;
+
+      /* 深色封面与强焦点墨色 */
+      --hero-bg: linear-gradient(135deg, #0f172a 0%, #172554 58%, #1e3a8a 100%);
+      --hero-card: rgba(255, 255, 255, 0.08);
+      --hero-card-border: rgba(255, 255, 255, 0.14);
+
+      --border: #e2e6ee;
+      --border-strong: #c8d0de;
+
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --ink-3: #64748b;
+
+      --accent: #2563eb;
+      --accent-deep: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+
+      --pos: #047857;
+      --pos-soft: #ecfdf5;
+      --pos-border: #a7f3d0;
+
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --warn-border: #fcd34d;
+
+      --neg: #be123c;
+      --neg-soft: #fff1f2;
+      --neg-border: #fecdd3;
+
+      --radius-sm: 6px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.03);
+      --shadow-hero: 0 14px 36px rgba(15, 23, 42, 0.16);
+
+      --font: "Inter", "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+      --sidebar-w: 248px;
+      --content-max: 910px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --surface-subtle: #191f2e;
+      --surface-hover: #21293c;
+
+      --hero-bg: linear-gradient(135deg, #111827 0%, #1e293b 55%, #172554 100%);
+      --hero-card: rgba(255, 255, 255, 0.07);
+      --hero-card-border: rgba(255, 255, 255, 0.14);
+
+      --border: #232b3d;
+      --border-strong: #36425c;
+
+      --ink: #f8fafc;
+      --ink-2: #cbd5e1;
+      --ink-3: #94a3b8;
+
+      --accent: #60a5fa;
+      --accent-deep: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --accent-border: rgba(96, 165, 250, 0.34);
+
+      --pos: #34d399;
+      --pos-soft: rgba(52, 211, 153, 0.12);
+      --pos-border: rgba(52, 211, 153, 0.3);
+
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.12);
+      --warn-border: rgba(251, 191, 36, 0.3);
+
+      --neg: #fb7185;
+      --neg-soft: rgba(251, 113, 133, 0.12);
+      --neg-border: rgba(251, 113, 133, 0.3);
+
+      --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.25);
+      --shadow-hero: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .ico {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* ================= 顶部阅读进度条 ================= */
+    .progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2.5px;
+      width: 0%;
+      background: var(--accent);
+      z-index: 100;
+      transition: width 80ms linear;
+    }
+
+    /* ================= 主体双栏骨架（左侧吸顶目录 + 右侧研报正文） ================= */
+    .shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 28px;
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      gap: 44px;
+      align-items: start;
+    }
+
+    /* 左侧目录 */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 28px 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      overflow-y: auto;
+    }
+
+    .side-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .side-brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .side-brand-sub {
+      font-size: 12px;
+      color: var(--ink-3);
+      margin-top: 2px;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: border-color 140ms var(--ease);
+    }
+
+    .icon-btn:hover { border-color: var(--border-strong); color: var(--ink); }
+
+    .side-search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .side-search:focus-within { border-color: var(--accent); }
+
+    .side-search input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font-size: 13px;
+      font-family: var(--font);
+    }
+
+    .side-search input::placeholder { color: var(--ink-3); }
+
+    .search-count {
+      font-size: 11.5px;
+      color: var(--ink-3);
+      min-height: 18px;
+      margin-top: -12px;
+    }
+
+    .toc-group-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-3);
+      margin: 4px 0 6px 10px;
+      letter-spacing: 0.02em;
+    }
+
+    .toc {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .toc a {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      color: var(--ink-2);
+      transition: background 140ms var(--ease), color 140ms var(--ease);
+    }
+
+    .toc a:hover {
+      background: var(--surface-hover);
+      color: var(--ink);
+    }
+
+    .toc a.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .toc-num {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      opacity: 0.7;
+      width: 18px;
+    }
+
+    .side-ratio {
+      margin-top: auto;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--ink-3);
+      line-height: 1.55;
+    }
+
+    .ratio-bar {
+      height: 6px;
+      border-radius: 99px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      display: flex;
+      margin: 8px 0 6px;
+    }
+
+    .ratio-a { width: 65%; background: var(--accent); }
+    .ratio-b { width: 35%; background: var(--border-strong); }
+
+    /* 移动端顶栏 */
+    .mobile-bar {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mobile-toc-strip {
+      display: none;
+      overflow-x: auto;
+      white-space: nowrap;
+      padding: 8px 16px;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .mobile-toc-strip a {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 12.5px;
+      color: var(--ink-2);
+      background: var(--surface-subtle);
+      margin-right: 6px;
+    }
+
+    /* ================= 主阅读区 ================= */
+    .main {
+      max-width: var(--content-max);
+      padding: 36px 0 96px;
+      min-width: 0;
+    }
+
+    /* 报告封面头：深邃墨蓝 Hero 卡片，一眼建立视觉重心 */
+    .report-header {
+      background: var(--hero-bg);
+      color: #f8fafc;
+      border-radius: 20px;
+      padding: 32px 34px 28px;
+      margin-bottom: 40px;
+      box-shadow: var(--shadow-hero);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .report-header::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(600px circle at 92% 8%, rgba(96, 165, 250, 0.24), transparent 55%);
+      pointer-events: none;
+    }
+
+    .report-header > * { position: relative; z-index: 1; }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      font-size: 12.5px;
+      color: rgba(226, 232, 240, 0.78);
+      margin-bottom: 16px;
+    }
+
+    .meta-strip a {
+      color: #93c5fd;
+      font-weight: 600;
+    }
+
+    .meta-strip a:hover { text-decoration: underline; }
+
+    .report-title {
+      margin: 0 0 12px;
+      font-size: clamp(26px, 3.4vw, 36px);
+      font-weight: 800;
+      line-height: 1.24;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+      color: #ffffff;
+    }
+
+    .report-lead {
+      margin: 0 0 24px;
+      font-size: 15.5px;
+      line-height: 1.68;
+      color: rgba(226, 232, 240, 0.9);
+      max-width: 780px;
+    }
+
+    /* 关键数据条（深色封面上的高对比半透明仪表卡） */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat-card {
+      background: var(--hero-card);
+      border: 1px solid var(--hero-card-border);
+      border-radius: var(--radius-md);
+      padding: 14px 15px;
+      backdrop-filter: blur(8px);
+    }
+
+    .stat-card:first-child {
+      background: rgba(59, 130, 246, 0.24);
+      border-color: rgba(147, 197, 253, 0.45);
+    }
+
+    .stat-label {
+      font-size: 11.5px;
+      color: rgba(203, 213, 225, 0.82);
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+
+    .stat-val {
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: #ffffff;
+    }
+
+    .stat-card:first-child .stat-val { color: #fde68a; }
+
+    .stat-hint {
+      font-size: 11.5px;
+      color: rgba(203, 213, 225, 0.72);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    /* 章节排版 */
+    .chapter {
+      padding-top: 48px;
+      margin-top: 48px;
+      border-top: 1px solid var(--border);
+      scroll-margin-top: 24px;
+    }
+
+    .chapter:first-of-type {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .ch-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .ch-weight {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 1px 8px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .ch-title {
+      margin: 0 0 10px;
+      font-size: 24px;
+      font-weight: 750;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+    }
+
+    .ch-verdict {
+      margin: 0 0 24px;
+      padding: 16px 20px;
+      border-left: 4px solid var(--accent);
+      background: linear-gradient(90deg, var(--accent-soft) 0%, var(--surface) 65%);
+      border-top: 1px solid var(--accent-border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      font-size: 15.2px;
+      color: var(--ink);
+      line-height: 1.7;
+      box-shadow: var(--shadow-card);
+    }
+
+    .sub-heading {
+      margin: 30px 0 14px;
+      font-size: 17px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 证据置信度标签 */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 8px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .tag-fact { background: var(--pos-soft); color: var(--pos); border-color: var(--pos-border); }
+    .tag-infer { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+    .tag-risk { background: var(--neg-soft); color: var(--neg); border-color: var(--neg-border); }
+    .tag-warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-border); }
+    .tag-neutral { background: var(--surface-subtle); color: var(--ink-2); border-color: var(--border); }
+
+    /* 结论要点清单 */
+    .takeaway-list {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .takeaway-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 18px;
+      display: grid;
+      grid-template-columns: 30px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      box-shadow: var(--shadow-card);
+    }
+
+    .takeaway-idx {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      margin-top: 1px;
+    }
+
+    .takeaway-item:last-child .takeaway-idx {
+      background: var(--neg);
+    }
+
+    .takeaway-item strong { color: var(--ink); }
+    .takeaway-item p { margin: 0; color: var(--ink-2); font-size: 14.5px; }
+
+    /* 六维评分条 */
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .score-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .score-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+
+    .score-dim { font-size: 13.5px; font-weight: 700; }
+    .score-num { font-size: 15px; font-weight: 750; color: var(--accent); }
+
+    .score-track {
+      height: 5px;
+      border-radius: 99px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .score-fill { height: 100%; background: var(--accent); border-radius: 99px; }
+    .score-reason { font-size: 12.5px; color: var(--ink-3); line-height: 1.5; }
+
+    /* 图表容器 */
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      margin-bottom: 20px;
+    }
+
+    .chart-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .chart-title { font-size: 15.5px; font-weight: 700; margin: 0; }
+    .chart-sub { font-size: 12.5px; color: var(--ink-3); }
+
+    .caveat {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      font-size: 12.5px;
+      color: var(--ink-3);
+      line-height: 1.55;
+    }
+
+    /* 驱动因素条 */
+    .driver-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .driver-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+    }
+
+    .driver-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .driver-name { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .driver-desc { font-size: 14px; color: var(--ink-2); margin: 0; }
+
+    .dots {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .dot.on { background: var(--accent); border-color: var(--accent); }
+
+    /* 时间线阶段卡片 */
+    .phase-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .phase-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .phase-card.risk-border { border-color: var(--neg-border); background: color-mix(in srgb, var(--neg-soft) 45%, var(--surface)); }
+
+    .phase-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-3);
+    }
+
+    .phase-card h4 { margin: 0; font-size: 15.5px; font-weight: 700; }
+    .phase-card p { margin: 0; font-size: 13.8px; color: var(--ink-2); line-height: 1.62; }
+    .phase-lesson {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    /* 通用表格 */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      margin-bottom: 18px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.8px;
+      line-height: 1.58;
+    }
+
+    th {
+      text-align: left;
+      padding: 11px 14px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      color: var(--ink-2);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr.self-row td { background: var(--accent-soft); color: var(--ink); }
+    td strong { color: var(--ink); }
+
+    /* 产品架构图与 Archify 步骤联动图样式（融合 diagram-design + archify） */
+    .diagram-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--ink-3);
+      align-items: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+    }
+
+    .legend-swatch.focal { background: var(--accent-deep); border-color: var(--accent-deep); border-width: 1.5px; }
+    .legend-swatch.risk { background: var(--warn-soft); border-color: var(--warn); }
+    .legend-swatch.bg { background: var(--surface-subtle); border-style: dashed; }
+
+    .step-diagram-split {
+      display: grid;
+      grid-template-columns: 272px minmax(0, 1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .step-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .step-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      transition: border-color 140ms var(--ease), background 140ms var(--ease);
+    }
+
+    .step-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+    }
+
+    .step-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .step-btn-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    .step-btn-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink-2);
+    }
+
+    .step-btn.active .step-btn-num {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .step-btn-desc {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--ink-3);
+    }
+
+    .step-canvas {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    .svg-node, .svg-edge {
+      transition: opacity 180ms var(--ease);
+    }
+
+    .step-canvas.has-focus .svg-node:not(.lit),
+    .step-canvas.has-focus .svg-edge:not(.lit) {
+      opacity: 0.24;
+    }
+
+    .step-canvas.has-focus .svg-node.lit rect.node-box {
+      stroke: var(--accent);
+      stroke-width: 2;
+    }
+
+    /* 用户旅程横条 */
+    .journey-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .journey-step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: 126px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .journey-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .journey-stage strong { font-size: 14.5px; }
+    .journey-time { font-size: 12px; color: var(--ink-3); font-family: var(--font-mono); }
+
+    .journey-body { font-size: 14px; color: var(--ink-2); }
+    .journey-body p { margin: 0 0 6px; }
+    .journey-body p:last-child { margin-bottom: 0; }
+    .journey-note { font-size: 13.5px; color: var(--ink); background: var(--surface-subtle); padding: 8px 12px; border-radius: var(--radius-sm); margin-top: 8px; }
+
+    /* 杀手功能：交互式反向 PRD 规格卡（可展开/筛选） */
+    .pill-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .pill-tab {
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      transition: all 140ms var(--ease);
+    }
+
+    .pill-tab:hover { border-color: var(--border-strong); color: var(--ink); }
+    .pill-tab.active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+    .spec-stack {
+      display: grid;
+      gap: 14px;
+    }
+
+    .spec-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .spec-trigger {
+      width: 100%;
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: left;
+      transition: background 140ms var(--ease);
+    }
+
+    .spec-trigger:hover { background: var(--surface-hover); }
+
+    .spec-head-left { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .spec-title { font-size: 16.5px; font-weight: 750; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .spec-sub { font-size: 13.5px; color: var(--ink-3); }
+
+    .chev { transition: transform 180ms var(--ease); color: var(--ink-3); }
+    .spec-card.open .chev { transform: rotate(180deg); color: var(--ink); }
+
+    .spec-body {
+      display: none;
+      padding: 0 22px 22px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .spec-card.open .spec-body { display: block; }
+
+    .spec-grid {
+      padding-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .spec-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 17px;
+    }
+
+    .spec-box h5 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-3);
+    }
+
+    .spec-box ul {
+      margin: 0;
+      padding-left: 17px;
+      font-size: 13.8px;
+      color: var(--ink-2);
+      line-height: 1.65;
+    }
+
+    .spec-box li + li { margin-top: 6px; }
+    .spec-box strong { color: var(--ink); }
+
+    /* 双栏卡片 */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+
+    .card h4 { margin: 0 0 8px; font-size: 15.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .card p { margin: 0; font-size: 14px; color: var(--ink-2); line-height: 1.65; }
+    .card ul { margin: 8px 0 0; padding-left: 18px; font-size: 13.8px; color: var(--ink-2); line-height: 1.65; }
+    .card li + li { margin-top: 5px; }
+    .card strong { color: var(--ink); }
+
+    /* 借鉴卡：按 P0 / P1 / 避坑拉出清晰语义顶边色条 */
+    .borrow-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .borrow-row:has(.tag-fact) { border-top-color: var(--pos); }
+    .borrow-row:has(.tag-risk) {
+      border-top-color: var(--neg);
+      background: color-mix(in srgb, var(--neg-soft) 40%, var(--surface));
+    }
+
+    .chart-card, .spec-card, .card, .phase-card, .driver-row, .score-card {
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-pos { border-top: 3px solid var(--pos); }
+    .card-neg { border-top: 3px solid var(--neg); }
+    .card-warn { border-top: 3px solid var(--warn); }
+    .card-accent { border-top: 3px solid var(--accent); }
+
+    .borrow-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .borrow-title { font-size: 16px; font-weight: 750; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .borrow-cols {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .borrow-cell {
+      background: var(--surface-subtle);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      font-size: 13.5px;
+      color: var(--ink-2);
+      line-height: 1.6;
+    }
+
+    .borrow-cell b { display: block; font-size: 12px; color: var(--ink-3); margin-bottom: 3px; }
+
+    /* 搜索高亮 */
+    .search-hit { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .search-dim { opacity: 0.28; }
+
+    .footer {
+      margin-top: 56px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--ink-3);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* ================= 响应式 ================= */
+    @media (max-width: 1024px) {
+      .shell { grid-template-columns: 1fr; gap: 0; padding: 0 20px; }
+      .sidebar { display: none; }
+      .mobile-bar { display: flex; }
+      .mobile-toc-strip { display: block; }
+      .main { padding-top: 24px; }
+      .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .step-diagram-split { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .shell { padding: 0 16px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .score-grid, .phase-grid, .spec-grid, .grid-2, .borrow-cols { grid-template-columns: 1fr; }
+      .journey-step { grid-template-columns: 1fr; gap: 8px; }
+      .chart-card { padding: 16px; }
+      .spec-trigger { padding: 15px 16px; }
+      .spec-body { padding: 0 16px 16px; }
+    }
+      html { overflow-x: visible; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .mobile-search { display: none; }
+    .search-count:empty { display: none; }
+    .search-count { margin-top: -12px; }
+    .stat-card:first-child { background: rgba(251, 191, 36, 0.10); border-color: rgba(253, 230, 138, 0.42); }
+    .takeaway-item { grid-template-columns: 36px minmax(0, 1fr); }
+    .takeaway-idx { width: 34px; height: 34px; font-size: 14px; background: #1d4ed8; }
+    :root[data-theme="dark"] .takeaway-item:last-child .takeaway-idx { background: #be123c; }
+    .tag { margin-right: 5px; }
+    .chart-head h3 { margin: 0; }
+    .table-wrap { overflow: visible; }
+    .table-wrap th, .table-wrap td { overflow-wrap: anywhere; white-space: normal; }
+    .table-wrap th:first-child { border-top-left-radius: var(--radius-md); }
+    .table-wrap th:last-child { border-top-right-radius: var(--radius-md); }
+    .table-wrap td:first-child { font-weight: 700; color: var(--ink); }
+    .spec-box p { margin: 0; color: var(--ink-2); font-size: 13.8px; line-height: 1.66; }
+    .spec-grid { grid-auto-rows: 1fr; }
+    .step-canvas { min-width: 0; padding: 10px; overflow: visible; background: var(--surface); }
+    .step-nav { min-width: 260px; }
+    .step-btn-desc { display: block; }
+    .diagram-legend { gap: 8px 14px; }
+    .product-svg { display: block; margin: 0 auto; width: 100%; height: auto; max-width: 470px; }
+    .star-svg { max-width: 670px; }
+    .lane { fill: var(--surface-subtle); stroke: var(--border-strong); stroke-dasharray: 4 4; }
+    .lane-type { fill: var(--ink-3); font-size: 12px; font-weight: 700; }
+    .visibility-rule { fill: none; stroke: var(--border-strong); stroke-dasharray: 4 4; }
+    .svg-edge > path { fill: none; stroke: var(--ink-3); stroke-width: 1.35px; }
+    .edge-risk > path { stroke: var(--warn); stroke-dasharray: 4 3; }
+    .arrow-normal { fill: var(--ink-3); }
+    .arrow-risk { fill: var(--warn); }
+    .edge-label { fill: var(--ink-2); font-size: 12px; font-weight: 650; text-anchor: middle; }
+    .label-bg { fill: var(--surface); }
+    .node-box { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1px; }
+    .node-head, .node-sub { text-anchor: middle; fill: var(--ink); font-size: 14px; font-weight: 700; }
+    .node-sub { fill: var(--ink-3); font-size: 11.5px; font-weight: 500; }
+    .node-focus .node-box { fill: #1d4ed8; stroke: #1d4ed8; }
+    .node-focus text { fill: #fff; }
+    .node-risk .node-box { fill: var(--warn-soft); stroke: var(--warn); stroke-dasharray: 4 3; }
+    .step-canvas.has-focus .svg-edge.lit > path { stroke: var(--accent); stroke-width: 2.2px; }
+    .step-canvas.has-focus .svg-edge.lit .edge-label { fill: var(--accent); }
+    .star-grid { fill: none; stroke: var(--border); stroke-width: .7; }
+    .star-axis { fill: var(--ink-3); font-family: var(--font-mono); font-size: 10.5px; }
+    .star-label, .event-number { fill: var(--ink); font-family: var(--font-mono); font-weight: 700; font-size: 10.5px; }
+    .event-number { text-anchor: middle; }
+    .star-line { fill: none; stroke: var(--accent); stroke-width: 1.7; stroke-linejoin: round; }
+    .star-gap { stroke-dasharray: 3 3; }
+    .milestone { fill: var(--surface); stroke: var(--accent); stroke-width: 1.4; }
+    .snapshot { fill: var(--accent); stroke: var(--surface); stroke-width: 1.2; }
+    .event-dot { fill: var(--accent-soft); stroke: var(--accent); }
+    .event-key { list-style: none; display: flex; flex-wrap: wrap; gap: 3px 16px; margin: 2px 0 8px; padding: 0; color: var(--ink-2); font-size: 12px; }
+    .event-key b { color: var(--accent); margin-right: 4px; }
+    .evidence { margin-top: 36px; padding: 17px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); }
+    .evidence summary { cursor: pointer; font-weight: 700; }
+    .evidence h3 { margin: 18px 0 6px; font-size: 14px; }
+    .evidence p, .evidence li { font-size: 13px; color: var(--ink-2); }
+    .evidence ul { margin: 0; padding-left: 19px; }
+    .evidence a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+    .stack-gap { margin-top: 16px; }
+    .read-link { text-decoration: underline; text-underline-offset: 3px; }
+    .number-note { margin: 0 0 16px; color: var(--ink-3); font-size: 12.5px; }
+    @media (max-width: 1024px) {
+      .mobile-bar { position: static; }
+      .mobile-search { position: sticky; top: 0; z-index: 49; display: block; padding: 8px 16px; background: var(--bg); border-bottom: 1px solid var(--border); }
+      .mobile-search .search-count { margin: 4px 0 0; }
+      .mobile-toc-strip { position: static; white-space: normal; display: flex; flex-wrap: wrap; overflow: visible; }
+      .mobile-toc-strip a { margin-right: 0; }
+      .chapter { scroll-margin-top: 68px; }
+    }
+    @media (max-width: 680px) {
+      .main { padding-top: 16px; }
+      .report-header { padding: 22px 17px; }
+      .stat-card:last-child { grid-column: 1 / -1; }
+      .spec-grid { grid-auto-rows: auto; }
+      .table-wrap { padding: 0 12px; }
+      .table-wrap table, .table-wrap tbody, .table-wrap tr, .table-wrap td { display: block; }
+      .table-wrap thead { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+      .table-wrap tr { padding: 7px 0; border-bottom: 1px solid var(--border); }
+      .table-wrap tr:last-child { border-bottom: 0; }
+      .table-wrap td { padding: 4px 5px; border: 0; }
+      .table-wrap td[data-label]::before { content: attr(data-label); display: block; color: var(--ink-3); font-size: 11.5px; font-weight: 700; }
+      .step-canvas { padding: 2px; }
+      .proof-chart { padding-inline: 9px; }
+      .proof-chart .chart-head, .proof-chart .caveat, .proof-chart .event-key { margin-inline: 7px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0s !important; }
+    }
+</style>
+<!-- pandaai-teardown-seo:start -->
+<meta name="description" content="编辑挑信源、定精选标准，系统负责筛稿、整理同一事件和按时出刊。读者看一份有出处的新闻简报，站主拿到一套能改的编辑规则。" />
+<meta name="keywords" content="AIHOT, KKKKhazix/AIHOT, 开源产品拆解, AI产品经理, 反向PRD, open-product-notes, Panda AI" />
+<link rel="canonical" href="https://pandaai.me/reports/aihot.html" />
+<link rel="icon" href="/brand/favicon.ico" />
+<link rel="apple-touch-icon" href="/brand/panda-keycap-icon.png" />
+<meta property="og:site_name" content="Panda AI" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="AIHOT 产品拆解笔记 — 把行业热点做成每天能出刊的网站 | Panda AI" />
+<meta property="og:description" content="编辑挑信源、定精选标准，系统负责筛稿、整理同一事件和按时出刊。读者看一份有出处的新闻简报，站主拿到一套能改的编辑规则。" />
+<meta property="og:url" content="https://pandaai.me/reports/aihot.html" />
+<meta property="og:image" content="https://pandaai.me/brand/og-cover.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="AIHOT 产品拆解笔记 — 把行业热点做成每天能出刊的网站 | Panda AI" />
+<meta name="twitter:description" content="编辑挑信源、定精选标准，系统负责筛稿、整理同一事件和按时出刊。读者看一份有出处的新闻简报，站主拿到一套能改的编辑规则。" />
+<meta name="twitter:image" content="https://pandaai.me/brand/og-cover.png" />
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "AIHOT：把行业热点做成每天能出刊的网站", "description": "编辑挑信源、定精选标准，系统负责筛稿、整理同一事件和按时出刊。读者看一份有出处的新闻简报，站主拿到一套能改的编辑规则。", "url": "https://pandaai.me/reports/aihot.html", "image": "https://pandaai.me/brand/og-cover.png", "datePublished": "2026-12-02", "dateModified": "2026-12-02", "inLanguage": "zh-CN", "author": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me"}, "publisher": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me", "logo": {"@type": "ImageObject", "url": "https://pandaai.me/brand/panda-keycap-icon.png"}}, "about": {"@type": "SoftwareApplication", "name": "AIHOT", "codeRepository": "https://github.com/KKKKhazix/AIHOT"}, "isPartOf": {"@type": "WebSite", "name": "Panda AI — Open Product Notes", "url": "https://pandaai.me"}}</script>
+<script id="pandaai-ga4" data-measurement-id="G-YMZTP6SZQZ">
+(() => {
+  const id = document.currentScript.dataset.measurementId;
+  if (location.hostname !== 'pandaai.me' || !/^G-[A-Z0-9]+$/.test(id)) return;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function(){ window.dataLayer.push(arguments); };
+  window.gtag('js', new Date());
+  window.gtag('config', id);
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+  document.head.appendChild(s);
+})();
+</script>
+<style id="pandaai-portal-bar-css">
+.panda-portal-pill{position:fixed;right:18px;bottom:18px;z-index:9999;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(18,18,18,.92);color:#f5f5f5;border:1px solid rgba(198,255,74,.32);box-shadow:0 14px 32px rgba(0,0,0,.35);backdrop-filter:blur(12px);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Inter",sans-serif;font-size:12px;font-weight:600;line-height:1}
+.panda-portal-pill a{color:#f5f5f5 !important;text-decoration:none !important;display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:999px;transition:background .15s ease,color .15s ease}
+.panda-portal-pill a:hover{background:rgba(198,255,74,.16);color:#C6FF4A !important}
+.panda-portal-pill .sep{width:1px;height:12px;background:rgba(255,255,255,.2)}
+@media print{.panda-portal-pill{display:none !important}}
+</style>
+<!-- pandaai-teardown-seo:end -->
+
+</head><body>
+<div class="progress-bar" id="progressBar" aria-hidden="true"></div>
+<div class="mobile-bar"><div><div class="side-brand-title">AIHOT 产品拆解</div><div class="side-brand-sub">2026-12-02</div></div><button class="icon-btn theme-toggle" type="button" aria-label="切换深浅主题" aria-pressed="false"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg></button></div>
+<div class="mobile-search"><label class="side-search"><span aria-hidden="true">⌕</span><input class="search-input" type="search" placeholder="搜功能、规则、证据…" aria-label="搜索报告全文" autocomplete="off"></label><div class="search-count" aria-live="polite"></div></div><nav class="mobile-toc-strip" aria-label="移动端目录"><a href="#ch0"><span class="toc-num">00</span> 结论与评分</a><a href="#ch1"><span class="toc-num">01</span> 定位与增长</a><a href="#ch2"><span class="toc-num">02</span> 产品全貌与旅程</a><a href="#ch3"><span class="toc-num">03</span> 六项功能规格</a><a href="#ch4"><span class="toc-num">04</span> 隐藏规则与恢复</a><a href="#ch5"><span class="toc-num">05</span> 质检与返工</a><a href="#ch6"><span class="toc-num">06</span> 社区、借鉴与机会</a></nav>
+<div class="shell"><aside class="sidebar"><div class="side-brand"><div><div class="side-brand-title">AIHOT 产品拆解</div><div class="side-brand-sub">KKKKhazix/AIHOT · 2026-12-02</div></div><button class="icon-btn theme-toggle" type="button" aria-label="切换深浅主题" aria-pressed="false"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg></button></div><label class="side-search"><span aria-hidden="true">⌕</span><input class="search-input" type="search" placeholder="搜功能、规则、证据…" aria-label="搜索报告全文" autocomplete="off"></label><div class="search-count" aria-live="polite"></div>
+<nav class="toc" aria-label="章节目录"><div class="toc-group-label">定位与增长 · 35%</div><a href="#ch0"><span class="toc-num">00</span>结论与评分</a><a href="#ch1"><span class="toc-num">01</span>定位与增长</a><div class="toc-group-label" style="margin-top:14px">产品机制与体验 · 65%</div><a href="#ch2"><span class="toc-num">02</span>产品全貌与旅程</a><a href="#ch3"><span class="toc-num">03</span>六项功能规格</a><a href="#ch4"><span class="toc-num">04</span>隐藏规则与恢复</a><a href="#ch5"><span class="toc-num">05</span>质检与返工</a><a href="#ch6"><span class="toc-num">06</span>社区、借鉴与机会</a></nav>
+<div class="side-ratio"><div class="ratio-bar" aria-hidden="true"><div class="ratio-a"></div><div class="ratio-b"></div></div><div>65% 产品机制与体验<br>35% 定位、增长、竞品与商业</div></div></aside><main class="main">
+<header class="report-header"><div class="meta-strip"><a href="https://github.com/KKKKhazix/AIHOT" target="_blank" rel="noopener noreferrer">github.com/KKKKhazix/AIHOT</a><span>MIT 代码许可</span><span>2026-12-02</span></div>
+<h1 class="report-title">AIHOT 把行业热点做成每天能出刊的网站</h1><p class="report-lead">编辑挑信源、定精选标准，系统负责筛稿、整理同一事件和按时出刊。读者看一份有出处的新闻简报，站主拿到一套能改的编辑规则。</p><div class="stats-grid tabular">
+<div class="stat-card searchable" tabindex="-1"><div class="stat-label">GitHub 星标</div><div class="stat-val">11.6k</div><div class="stat-hint">仓库公开计数</div></div>
+<div class="stat-card searchable" tabindex="-1"><div class="stat-label">GitHub Fork</div><div class="stat-val">2.7k</div><div class="stat-hint">仓库公开计数</div></div>
+<div class="stat-card searchable" tabindex="-1"><div class="stat-label">信源</div><div class="stat-val">903</div><div class="stat-hint">原站公开规模</div></div>
+<div class="stat-card searchable" tabindex="-1"><div class="stat-label">累计收录</div><div class="stat-val">67.9万</div><div class="stat-hint">原站动态总量</div></div>
+<div class="stat-card searchable" tabindex="-1"><div class="stat-label">累计日报</div><div class="stat-val">224</div><div class="stat-hint">原站 12 月 1 日刊期</div></div>
+</div></header>
+<section class="chapter" id="ch0" aria-labelledby="heading0"><div class="ch-kicker">00 · 执行摘要</div><h2 class="ch-title" id="heading0">AIHOT 把一套编辑标准变成了每天出刊的产品</h2><div class="ch-verdict searchable" tabindex="-1"><span class="tag tag-infer">推断</span>AIHOT 最值得拆的是「一条报道如何变成一次可追溯的选题决策」。建站前先选一组能稳定更新的信源，再验证精选、归组和日报。换行业时，最贵的是重建这套判断口径。</div>
+<div class="takeaway-list">
+<article class="takeaway-item searchable" tabindex="-1"><span class="takeaway-idx">01</span><p><strong>同一内容给两类用户</strong> <span class="tag tag-fact">事实</span>读者直接从精选、热点和日报获益。站主得到一套可改的信源、规则和发布能力，能做自己的行业站。</p></article>
+<article class="takeaway-item searchable" tabindex="-1"><span class="takeaway-idx">02</span><p><strong>现成站点降低了理解成本</strong> <span class="tag tag-infer">推断</span>公开站把选题取舍直接展示给人看。发布者既能检查摘要是否好读，也能看到同一事件的多篇报道怎么折叠。</p></article>
+<article class="takeaway-item searchable" tabindex="-1"><span class="takeaway-idx">03</span><p><strong>编辑判断可以拆开修</strong> <span class="tag tag-fact">事实</span>来源身份、内容得分、是否有新事实分别判断。后台可以更正标题、评分或精选状态，人工归组会被保留。</p></article>
+<article class="takeaway-item searchable" tabindex="-1"><span class="takeaway-idx">04</span><p><strong>出刊节奏是明确承诺</strong> <span class="tag tag-fact">事实</span>默认 08:00 出日报，周一 10:00 出周报，每月 1 日 10:30 出月报。日报按规则编排，周月报的模型只补导读和总述。</p></article>
+<article class="takeaway-item searchable" tabindex="-1"><span class="takeaway-idx">05</span><p><strong>换行业最怕照搬门槛</strong> <span class="tag tag-infer">推断</span>同一家企业的营销稿、定价变更和正式公告价值不同。沿用 AI 行业分数，会漏掉新行业的一手变化，也会放过包装精良的旧闻。</p></article>
+</div>
+<h3 class="sub-heading">六维产品评分</h3>
+<p class="number-note">拆解者评分，六项满分各 5 分，等权均分 4.3。</p><div class="score-grid">
+<div class="score-card searchable" tabindex="-1"><div class="score-top"><span class="score-dim">定位差异</span><span class="score-num tabular">4.6 / 5</span></div><div class="score-track"><div class="score-fill" style="width:92%"></div></div><div class="score-reason">编辑标准可自定，读者能看成品，站主能改规则。</div></div>
+<div class="score-card searchable" tabindex="-1"><div class="score-top"><span class="score-dim">阅读与检索</span><span class="score-num tabular">4.3 / 5</span></div><div class="score-track"><div class="score-fill" style="width:86%"></div></div><div class="score-reason">精选、单篇、事件、日报互补，读者能回到原文。</div></div>
+<div class="score-card searchable" tabindex="-1"><div class="score-top"><span class="score-dim">增长与社区</span><span class="score-num tabular">4.7 / 5</span></div><div class="score-track"><div class="score-fill" style="width:94%"></div></div><div class="score-reason">两个月约 1.16 万星，社区有可定位的跨行业改造。</div></div>
+<div class="score-card searchable" tabindex="-1"><div class="score-top"><span class="score-dim">自部署上手</span><span class="score-num tabular">3.0 / 5</span></div><div class="score-track"><div class="score-fill" style="width:60%"></div></div><div class="score-reason">样例可开跑，行业冷启动仍需配模型、来源和内容标准。</div></div>
+<div class="score-card searchable" tabindex="-1"><div class="score-top"><span class="score-dim">内容治理</span><span class="score-num tabular">4.3 / 5</span></div><div class="score-track"><div class="score-fill" style="width:86%"></div></div><div class="score-reason">有人工改稿、评分、撤回和归组修正，覆盖多种阅读入口。</div></div>
+<div class="score-card searchable" tabindex="-1"><div class="score-top"><span class="score-dim">可迁移价值</span><span class="score-num tabular">4.8 / 5</span></div><div class="score-track"><div class="score-fill" style="width:96%"></div></div><div class="score-reason">精选、事件、出刊三层规则可分别借鉴与验收。</div></div>
+</div>
+</section>
+<section class="chapter" id="ch1" aria-labelledby="heading1"><div class="ch-kicker">01 · 定位、差异化与增长</div><h2 class="ch-title" id="heading1">开源首周完成了近一半的累计涨星</h2><div class="ch-verdict searchable" tabindex="-1"><span class="tag tag-fact">事实</span>9 月 28 日至 10 月 4 日记录新增 5,814 星。后续作品展示把「人人可搭」变成了具体的行业样板，增长进入较平缓的阶段。</div>
+<figure class="chart-card proof-chart searchable" tabindex="-1" style="margin-inline:0"><figcaption class="chart-head"><h3 class="chart-title">GitHub 星标历程</h3><span class="chart-sub">2026.09.28–11.30 · 按日历间距</span></figcaption><svg class="product-svg star-svg" viewBox="0 0 400 272" role="img" aria-labelledby="stars-title stars-desc"><title id="stars-title">AIHOT 星标增长</title><desc id="stars-desc">从九月二十八日破千，到十月三日破五千，十一月九日破万，十一月二十日采样一万一千一百二十四，十一月三十日日末一万一千六百零九。</desc><defs><linearGradient id="starArea" x1="0" y1="0" x2="0" y2="100%"><stop offset="0%" stop-color="var(--accent)" stop-opacity=".22"/><stop offset="100%" stop-color="var(--accent)" stop-opacity=".015"/></linearGradient></defs><path class="star-grid" d="M42 184.0 H368"/><text x="34" y="188.0" class="star-axis" text-anchor="end">0</text><path class="star-grid" d="M42 145.0 H368"/><text x="34" y="149.0" class="star-axis" text-anchor="end">3k</text><path class="star-grid" d="M42 106.0 H368"/><text x="34" y="110.0" class="star-axis" text-anchor="end">6k</text><path class="star-grid" d="M42 67.0 H368"/><text x="34" y="71.0" class="star-axis" text-anchor="end">9k</text><path class="star-grid" d="M42 28.0 H368"/><text x="34" y="32.0" class="star-axis" text-anchor="end">12k</text><path d="M42.0,171.0 L67.9,119.0 L259.3,54.0 L316.3,39.4 L368.0,33.1 L368,184 L42,184 Z" fill="url(#starArea)"/><path class="star-line" d="M42.0,171.0 L67.9,119.0 L259.3,54.0 L316.3,39.4 L368.0,33.1"/><path class="star-line star-gap" d="M42 184 V171.0"/><circle class="milestone" cx="42.0" cy="171.0" r="3.8"><title>2026-09-28 建仓日破千</title></circle><text x="52.0" y="174.0" class="star-label" >≥1k</text><circle class="milestone" cx="67.87301587301587" cy="119.0" r="3.8"><title>2026-10-03 破五千</title></circle><text x="79.87301587301587" y="127.0" class="star-label" >≥5k</text><circle class="milestone" cx="259.3333333333333" cy="54.0" r="3.8"><title>2026-11-09 破万</title></circle><text x="246.33333333333331" y="46.0" class="star-label" text-anchor="end">≥10k</text><circle class="snapshot" cx="316.25396825396825" cy="39.388000000000005" r="3.8"><title>2026-11-20 采样 11,124</title></circle><text x="316.25396825396825" y="66.388" class="star-label" text-anchor="end">11,124</text><circle class="snapshot" cx="368.0" cy="33.083" r="3.8"><title>2026-11-30 重建日末 11,609</title></circle><text x="367.0" y="22.083" class="star-label" text-anchor="end">11,609</text><text x="42.0" y="202" class="star-axis" text-anchor="start">09.28</text><text x="171.36507936507937" y="202" class="star-axis" text-anchor="middle">10.23</text><text x="259.3333333333333" y="202" class="star-axis" text-anchor="middle">11.09</text><text x="368.0" y="202" class="star-axis" text-anchor="end">11.30</text><path class="visibility-rule" d="M42 240 H368"/><circle class="event-dot" cx="47.17460317460318" cy="240" r="8"/><text x="47.17460317460318" y="244" class="event-number" >1</text><circle class="event-dot" cx="161.015873015873" cy="240" r="8"/><text x="161.015873015873" y="244" class="event-number" >2</text><circle class="event-dot" cx="217.93650793650792" cy="240" r="8"/><text x="217.93650793650792" y="244" class="event-number" >3</text><circle class="event-dot" cx="259.3333333333333" cy="240" r="8"/><text x="259.3333333333333" y="244" class="event-number" >4</text><text x="42" y="265" class="lane-type" >事件轨道</text></svg>
+<ol class="event-key"><li><b>1</b> 09.29 开源发布</li><li><b>2</b> 10.21 环保站分享</li><li><b>3</b> 11.01 作品登记</li><li><b>4</b> 11.09 破万</li></ol><div class="caveat">空心点取可核实的里程碑下限，实心点取采样或历史日末。虚线连接起始轴与首个里程碑，该段仅示时间缺口。实线连接证据点，曲线中间无逐日观测。</div></figure>
+<h3 class="sub-heading">四个增长阶段</h3>
+<div class="phase-grid">
+<article class="phase-card searchable" tabindex="-1"><div class="phase-meta">09.28–10.04</div><h4>开源首周</h4><p>首周新增 5,814 星，9 月 29 日是记录中涨星最多的一天，净增 1,804。作者用已有公开站展示实际读感。</p><div class="phase-lesson">推断｜公开站缩短了从看介绍到试读的距离。</div></article>
+<article class="phase-card searchable" tabindex="-1"><div class="phase-meta">10.05–10.22</div><h4>社区做出不同品类</h4><p>10 月 5 日有营销行业改造，10 月 21 日出现环保改造，地方政务、标准和公司变更开始成为输入。</p><div class="phase-lesson">事实｜改造者复用的是采集与编辑骨架，出刊形态可以换。</div></article>
+<article class="phase-card searchable" tabindex="-1"><div class="phase-meta">10.23–11.09</div><h4>目标读者变具体</h4><p>10 月 23 日进入 AwesomeRepos 索引，11 月 1 日作者开放作品登记，11 月 9 日达到万星里程碑。</p><div class="phase-lesson">推断｜展示行业成品帮助第二批用户评估改造成本。</div></article>
+<article class="phase-card searchable" tabindex="-1"><div class="phase-meta">11.10–12.01</div><h4>从爆发转为稳定扩散</h4><p>11 月 20 日公开采样为 11,124 星。11 月 30 日历史末点 11,609 星。12 月 1 日仓库头部约 11.6k 星、2.7k Fork。</p><div class="phase-lesson">事实｜GitHub 暂无编号发行版，站点日志和主线更新持续可见。</div></article>
+</div>
+<h3 class="sub-heading">五个增长驱动</h3>
+<p class="number-note">五格代表拆解者估计的推动力。</p><div class="driver-list">
+<article class="driver-row searchable" tabindex="-1"><div class="driver-top"><div class="driver-name">原站实物可试读 <span class="tag tag-infer">推断</span></div><span class="dots" role="img" aria-label="5 格，共 5 格"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span></span></div><p class="driver-desc">搜索、事件页和每日出刊都能直接看。运营者有一份成品可以逐页拆，读者先得到一份能用的资讯。</p></article>
+<article class="driver-row searchable" tabindex="-1"><div class="driver-top"><div class="driver-name">创作者公开发布 <span class="tag tag-infer">推断</span></div><span class="dots" role="img" aria-label="5 格，共 5 格"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span></span></div><p class="driver-desc">首周增长与 9 月底的发布窗口重合，既有读者帮项目完成初次分发。</p></article>
+<article class="driver-row searchable" tabindex="-1"><div class="driver-top"><div class="driver-name">把选题口味公开 <span class="tag tag-infer">推断</span></div><span class="dots" role="img" aria-label="5 格，共 5 格"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span></span></div><p class="driver-desc">提示词、评分门槛、规则样例和运营后台一起交付。做垂类站的人可以买模型服务、自己改判断规则。</p></article>
+<article class="driver-row searchable" tabindex="-1"><div class="driver-top"><div class="driver-name">跨行业作品证明 <span class="tag tag-infer">推断</span></div><span class="dots" role="img" aria-label="4 格，共 5 格"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span></span></div><p class="driver-desc">营销、环保和企业服务案例给出了各自的信源与读者边界。作品登记给后来者一个起点。</p></article>
+<article class="driver-row searchable" tabindex="-1"><div class="driver-top"><div class="driver-name">阅读和机器入口共用内容 <span class="tag tag-infer">推断</span></div><span class="dots" role="img" aria-label="3 格，共 5 格"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span><span class="dot"></span></span></div><p class="driver-desc">网站、订阅与 Agent 入口覆盖个人阅读、团队内部传播和重复查询。持续使用价值高于一次安装。</p></article>
+</div>
+<h3 class="sub-heading">同一目标的四条替代路线</h3>
+<div class="table-wrap searchable" tabindex="-1"><table><thead><tr><th scope="col">路线</th><th scope="col">取舍依据</th><th scope="col">主要产物</th><th scope="col">更适合的任务</th></tr></thead><tbody>
+<tr class="self-row">
+<td>AIHOT｜编辑规则驱动的自动新闻站</td>
+<td data-label="取舍依据">站主定来源、精选门槛与版式。模型处理每条材料，人工修正例外。</td>
+<td data-label="主要产物">面向读者的站点、事件页和日报</td>
+<td data-label="更适合的任务">团队要做可持续维护的垂直站。需承担信源和模型成本。</td>
+</tr>
+<tr>
+<td>Techmeme｜策展站</td>
+<td data-label="取舍依据">编辑选择和排序有价值的报道与社媒评论。</td>
+<td data-label="主要产物">统一首页、相关报道、邮件简报</td>
+<td data-label="更适合的任务">直接阅读编辑口径成熟的科技新闻，商业端有赞助与数据服务。</td>
+</tr>
+<tr>
+<td>Feedly｜订阅与研究工作台</td>
+<td data-label="取舍依据">用户订阅信源与主题，并用 AI 关注公司、关键词或趋势。</td>
+<td data-label="主要产物">个人阅读流、团队情报整理</td>
+<td data-label="更适合的任务">适合研究员和企业内部监测，按服务使用。</td>
+</tr>
+<tr>
+<td>NewsNow｜多平台热榜</td>
+<td data-label="取舍依据">上游平台先排序，产品聚合多个实时榜单。</td>
+<td data-label="主要产物">跨平台榜单</td>
+<td data-label="更适合的任务">适合巡检各平台已有热榜，启动成本轻。</td>
+</tr>
+<tr>
+<td>Google Trends｜通用趋势</td>
+<td data-label="取舍依据">观察搜索量突升，可按地区、时段和类别筛。</td>
+<td data-label="主要产物">热搜词、热度变化、相关查询</td>
+<td data-label="更适合的任务">适合验证公众关注度，选题仍需回读行业来源。</td>
+</tr>
+</tbody></table></div>
+<div class="grid-2">
+<article class="card card-accent searchable" tabindex="-1"><h4>代码可以商用，公开站内容另有规则 <span class="tag tag-fact">事实</span></h4><p>MIT 代码可使用、修改和商用，保留版权及许可说明。另起站名和标识，第三方素材按各自许可。原站公益开放个人非商业、公益及组织内部的使用。对外商用、客户交付、公开镜像或转售需书面授权。</p></article>
+<article class="card card-pos searchable" tabindex="-1"><h4>自部署支出随内容量走 <span class="tag tag-fact">事实</span></h4><p>框架交付后台和出刊能力。站主承担运行环境、模型和部分来源服务。作者以示范源试跑 152 条资料，约用 930 次模型调用。准备长期做垂直情报的团队有动力调校，临时看热榜可直接使用现成产品。</p></article>
+</div>
+</section>
+<section class="chapter" id="ch2" aria-labelledby="heading2"><div class="ch-kicker">02 · 产品全貌与首次使用</div><h2 class="ch-title" id="heading2">读者先读到一条有出处的要闻，站主先跑通一期</h2><div class="ch-verdict searchable" tabindex="-1"><span class="tag tag-infer">推断</span>读者的首次价值在精选卡与原文之间。站主的首次价值要再过两关：一条来自自己信源的内容通过甄选，并以正确日期和出处进入第一期日报。</div>
+<figure class="chart-card proof-chart searchable" tabindex="-1" style="margin-inline:0"><figcaption class="chart-head"><h3 class="chart-title">服务蓝图</h3><span class="chart-sub">前台读者与运营入口 · 后台处理</span></figcaption><svg class="product-svg" viewBox="0 0 400 520" role="img" aria-labelledby="blue-title blue-desc"><title id="blue-title">读者与运营的可见入口</title><desc id="blue-desc">运营配置与读者入口在分界线上方。资料收录、编辑过滤和编排在下方依次完成。</desc><defs><marker id="blue-normal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrow-normal" d="M0 0 L10 5 L0 10 Z"/></marker><marker id="blue-risk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrow-risk" d="M0 0 L10 5 L0 10 Z"/></marker></defs><rect class="lane" x="4" y="4" width="392" height="244" rx="8"/><text x="18" y="25" class="lane-type" >前台 · 运营与读者</text><rect class="lane" x="4" y="276" width="392" height="236" rx="8"/><text x="18" y="297" class="lane-type" >后台 · 收录、编辑和编排</text><path class="visibility-rule" d="M4 260 H396"/><rect class="label-bg" x="162" y="248" width="150" height="20" rx="4"/><text x="237" y="263" class="edge-label">可见性分界线</text><g class="edges"><g class="svg-edge edge-normal" data-steps=""><path d="M164 70 H236" marker-end="url(#blue-normal)"/><rect class="label-bg" x="179.0" y="57" width="42" height="20" rx="4"/><text x="200" y="71" class="edge-label" >抽检</text></g><g class="svg-edge edge-normal" data-steps=""><path d="M48 100 V152 Q48 160 40 160 H24 Q16 160 16 168 V334 Q16 342 24 342" marker-end="url(#blue-normal)"/><rect class="label-bg" x="20.0" y="230" width="68" height="20" rx="4"/><text x="54" y="244" class="edge-label" >采集规则</text></g><g class="svg-edge edge-risk" data-steps=""><path d="M306 100 V168" marker-end="url(#blue-risk)"/><rect class="label-bg" x="272.0" y="119" width="68" height="20" rx="4"/><text x="306" y="133" class="edge-label" >人工更正</text></g><g class="svg-edge edge-normal" data-steps=""><path d="M236 342 H218 Q210 342 210 334 V206 Q210 198 202 198 H164" marker-end="url(#blue-normal)"/><rect class="label-bg" x="182.5" y="285" width="55" height="20" rx="4"/><text x="210" y="299" class="edge-label" >精选稿</text></g><g class="svg-edge edge-normal" data-steps=""><path d="M164 342 H236" marker-end="url(#blue-normal)"/><rect class="label-bg" x="179.0" y="329" width="42" height="20" rx="4"/><text x="200" y="343" class="edge-label" >原料</text></g><g class="svg-edge edge-normal" data-steps=""><path d="M306 372 V432" marker-end="url(#blue-normal)"/><rect class="label-bg" x="272.0" y="391" width="68" height="20" rx="4"/><text x="306" y="405" class="edge-label" >事件候选</text></g><g class="svg-edge edge-normal" data-steps=""><path d="M376 462 H380 Q388 462 388 454 V206 Q388 198 380 198 H376" marker-end="url(#blue-normal)"/><rect class="label-bg" x="330.5" y="259" width="55" height="20" rx="4"/><text x="358" y="273" class="edge-label" >已发布</text></g></g><g class="nodes"><g class="svg-node node-regular" data-steps=""><rect class="node-box" x="24" y="40" width="140" height="60" rx="8"/><text x="94.0" y="64" class="node-head" >管理信源</text><text x="94.0" y="83" class="node-sub" >试抓、改频率</text></g><g class="svg-node node-regular" data-steps=""><rect class="node-box" x="236" y="40" width="140" height="60" rx="8"/><text x="306.0" y="64" class="node-head" >内容诊断</text><text x="306.0" y="83" class="node-sub" >更正、重新处理</text></g><g class="svg-node node-focus" data-steps=""><rect class="node-box" x="24" y="168" width="140" height="60" rx="8"/><text x="94.0" y="192" class="node-head" >读精选</text><text x="94.0" y="211" class="node-sub" >查看理由与原文</text></g><g class="svg-node node-focus" data-steps=""><rect class="node-box" x="236" y="168" width="140" height="60" rx="8"/><text x="306.0" y="192" class="node-head" >读热点与日报</text><text x="306.0" y="211" class="node-sub" >追踪事件、回看刊期</text></g><g class="svg-node node-regular" data-steps=""><rect class="node-box" x="24" y="312" width="140" height="60" rx="8"/><text x="94.0" y="336" class="node-head" >采集材料</text><text x="94.0" y="355" class="node-sub" >保留可信时间</text></g><g class="svg-node node-regular" data-steps=""><rect class="node-box" x="236" y="312" width="140" height="60" rx="8"/><text x="306.0" y="336" class="node-head" >编辑处理</text><text x="306.0" y="355" class="node-sub" >选择、写作、归组</text></g><g class="svg-node node-regular" data-steps=""><rect class="node-box" x="236" y="432" width="140" height="60" rx="8"/><text x="306.0" y="456" class="node-head" >定时编排</text><text x="306.0" y="475" class="node-sub" >站点与订阅共用</text></g></g></svg>
+<div class="caveat">公开站可直接阅读。开源模板默认站是 MyHOT，带 18 个 RSS 示范源。作者原站的运营来源、模型榜、安装型资讯 Skill 和账号同步体验按公开站观察。</div>
+</figure>
+<div class="journey-list">
+<article class="journey-step searchable" tabindex="-1"><div class="journey-stage"><strong>01 · 定范围</strong><span class="journey-time">站主开始</span></div><div class="journey-body"><p>先用 MyHOT 示例看首页和后台。拟定一句读者承诺，例如「每天告诉企业服务产品经理，竞品的功能、定价和打包有哪些变化」。选少量一手来源和必要补充来源，配好模型服务。</p><div class="journey-note"><strong>最大断点</strong><br>装好站后首页空着。信源可能只有历史库存、没正文日期，或入选门槛不合行业。先用后台逐项诊断。</div></div></article>
+<article class="journey-step searchable" tabindex="-1"><div class="journey-stage"><strong>02 · 试抓并校准</strong><span class="journey-time">第一次过稿</span></div><div class="journey-body"><p>试抓确认原文链接、发布时间和摘要。启用后看内容诊断，确认材料通过预筛和双评分。抽几条边缘样本看模型为什么错，再调提示词或门槛。</p><div class="journey-note"><strong>首次价值条件</strong><br>自己的活跃信源有一条近期记录成功公开，摘要可信，原文能回读。只有试抓结果时，仍处在配置阶段。</div></div></article>
+<article class="journey-step searchable" tabindex="-1"><div class="journey-stage"><strong>03 · 发现一件事</strong><span class="journey-time">读者第一次受益</span></div><div class="journey-body"><p>从精选看标题、分数和推荐理由。想知道大家在讨论什么，去热点榜，再打开事件页看综述和报道时间线。想找某一条，走搜索或主题页。</p><div class="journey-note"><strong>阅读验证</strong><br>从首条精选可以一路回到原始发布方。遇到多篇同题报道，先读代表稿，按需展开其余。</div></div></article>
+<article class="journey-step searchable" tabindex="-1"><div class="journey-stage"><strong>04 · 出刊并养站</strong><span class="journey-time">首次出刊确认</span></div><div class="journey-body"><p>核对一期日报的覆盖时间、头条和原文出处。开网页、订阅与 Agent 读取出口。日常查信源失败、判错、缺期，人工更正后再核对读者端。</p><div class="journey-note"><strong>出刊断点</strong><br>默认 08:00 的时间窗决定首期可见时间。跨过截止才确认入选的新闻随下一期走。已经成刊与可补刊要分开核对。</div></div></article>
+</div><div class="grid-2 stack-gap">
+<article class="card card-pos searchable" tabindex="-1"><h4>一条可以实际回读的样本 <span class="tag tag-fact">事实</span></h4><p>12 月 1 日第 224 期列 12 件大事、13 个来源、11 件一手发布。头条通往站内条目，条目同时给当期日报、原文和其他 7 家报道，继续可到事件时间线。</p></article>
+<article class="card card-accent searchable" tabindex="-1"><h4>自部署的首刊判断 <span class="tag tag-fact">事实</span></h4><p>正式上线前用自己的名称、分类和主题，再试抓活跃信源。打开首页、热点榜和日报逐页看结果。按文档准备运行环境、模型服务和域名。站主上线后能用同一份公开内容提供订阅和 Agent 查阅。</p></article>
+</div>
+</section>
+<section class="chapter" id="ch3" aria-labelledby="heading3"><div class="ch-kicker">03 · 反向产品规格</div><h2 class="ch-title" id="heading3">一条新闻从原文到出刊，至少过三次不同判断</h2><div class="ch-verdict searchable" tabindex="-1"><span class="tag tag-fact">事实</span>预筛判断是否相关，双评分判断是否值得看，归组再判断有无新的事实。出刊另按时间窗和事件进展编排。读者可以从精选和日报回到原文，站主可以定位内容在哪一关停住。</div>
+<div class="chart-card searchable" tabindex="-1"><div class="chart-head"><div><h3 class="chart-title">从信源到刊期</h3><span class="chart-sub">点步骤查看对应节点与连线</span></div><button class="pill-tab" id="resetStepDiagram" type="button">显示全图</button><div class="diagram-legend"><span class="legend-item"><span class="legend-swatch focal"></span>主要判断</span><span class="legend-item"><span class="legend-swatch risk"></span>人工修正</span></div></div><div class="step-diagram-split"><div class="step-nav">
+<button type="button" class="step-btn" data-step="1" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">01</span>设来源</span><span class="step-btn-desc">试抓、启用，保留出处与日期。</span></button>
+<button type="button" class="step-btn" data-step="2" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">02</span>清洗与预筛</span><span class="step-btn-desc">核对日期和正文，材料不足先补齐。</span></button>
+<button type="button" class="step-btn" data-step="3" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">03</span>评分与写稿</span><span class="step-btn-desc">按来源门槛判断，摘要留下事实。</span></button>
+<button type="button" class="step-btn" data-step="4" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">04</span>归入事件</span><span class="step-btn-desc">同题稿归组，新进展单列。</span></button>
+<button type="button" class="step-btn" data-step="5" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">05</span>按期发布</span><span class="step-btn-desc">看榜、读日报、回到原文。</span></button>
+</div><div id="stepCanvas" class="step-canvas"><svg class="product-svg" viewBox="0 0 400 456" role="img" aria-labelledby="flow-title flow-desc"><title id="flow-title">从新信源到本期日报的步骤</title><desc id="flow-desc">创建信源，采集后清洗评分，写标题摘要，归事件和计热度，最后出刊。人工可在内容诊断参与。</desc><defs><marker id="flow-normal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrow-normal" d="M0 0 L10 5 L0 10 Z"/></marker><marker id="flow-risk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrow-risk" d="M0 0 L10 5 L0 10 Z"/></marker></defs><rect class="lane" x="4" y="4" width="392" height="92" rx="8"/><text x="18" y="25" class="lane-type" >运营设定</text><rect class="lane" x="4" y="108" width="392" height="224" rx="8"/><text x="146" y="129" class="lane-type" >处理一条原始材料</text><rect class="lane" x="4" y="344" width="392" height="104" rx="8"/><text x="18" y="365" class="lane-type" >阅读与分发</text><g class="edges"><g class="svg-edge edge-normal" data-steps="1"><path d="M84 84 V140" marker-end="url(#flow-normal)"/><rect class="label-bg" x="56.5" y="99" width="55" height="20" rx="4"/><text x="84" y="113" class="edge-label" >新资料</text></g><g class="svg-edge edge-normal" data-steps="2"><path d="M148 168 H252" marker-end="url(#flow-normal)"/><rect class="label-bg" x="166.0" y="155" width="68" height="20" rx="4"/><text x="200" y="169" class="edge-label" >待判断稿</text></g><g class="svg-edge edge-risk" data-steps="3,5"><path d="M316 84 V140" marker-end="url(#flow-risk)"/><rect class="label-bg" x="275.5" y="99" width="81" height="20" rx="4"/><text x="316" y="113" class="edge-label" >改分或撤回</text></g><g class="svg-edge edge-normal" data-steps="3"><path d="M316 196 V256" marker-end="url(#flow-normal)"/><rect class="label-bg" x="275.5" y="211" width="81" height="20" rx="4"/><text x="316" y="225" class="edge-label" >事实与评分</text></g><g class="svg-edge edge-normal" data-steps="4"><path d="M252 284 H148" marker-end="url(#flow-normal)"/><rect class="label-bg" x="159.5" y="271" width="81" height="20" rx="4"/><text x="200" y="285" class="edge-label" >稿件与出处</text></g><g class="svg-edge edge-normal" data-steps="5"><path d="M84 312 V376" marker-end="url(#flow-normal)"/><rect class="label-bg" x="50.0" y="331" width="68" height="20" rx="4"/><text x="84" y="345" class="edge-label" >事件候选</text></g><g class="svg-edge edge-normal" data-steps="5"><path d="M148 404 H252" marker-end="url(#flow-normal)"/><rect class="label-bg" x="166.0" y="391" width="68" height="20" rx="4"/><text x="200" y="405" class="edge-label" >公开刊期</text></g></g><g class="nodes"><g class="svg-node node-regular" data-steps="1"><rect class="node-box" x="20" y="32" width="128" height="52" rx="8"/><text x="84.0" y="56" class="node-head" >添加来源</text><text x="84.0" y="75" class="node-sub" >试抓与范围</text></g><g class="svg-node node-risk" data-steps="3,5"><rect class="node-box" x="252" y="32" width="128" height="52" rx="8"/><text x="316.0" y="56" class="node-head" >人工更正</text><text x="316.0" y="75" class="node-sub" >保留原因</text></g><g class="svg-node node-regular" data-steps="1,2"><rect class="node-box" x="20" y="140" width="128" height="56" rx="8"/><text x="84.0" y="164" class="node-head" >清洗材料</text><text x="84.0" y="183" class="node-sub" >核验时间与正文</text></g><g class="svg-node node-focus" data-steps="2,3"><rect class="node-box" x="252" y="140" width="128" height="56" rx="8"/><text x="316.0" y="164" class="node-head" >预筛与评分</text><text x="316.0" y="183" class="node-sub" >按行业标准</text></g><g class="svg-node node-regular" data-steps="3,4"><rect class="node-box" x="252" y="256" width="128" height="56" rx="8"/><text x="316.0" y="280" class="node-head" >写标题摘要</text><text x="316.0" y="299" class="node-sub" >保留事实出处</text></g><g class="svg-node node-focus" data-steps="4,5"><rect class="node-box" x="20" y="256" width="128" height="56" rx="8"/><text x="84.0" y="280" class="node-head" >归为事件</text><text x="84.0" y="299" class="node-sub" >同一新闻与进展</text></g><g class="svg-node node-regular" data-steps="5"><rect class="node-box" x="20" y="376" width="128" height="56" rx="8"/><text x="84.0" y="400" class="node-head" >日报与榜单</text><text x="84.0" y="419" class="node-sub" >一事一条</text></g><g class="svg-node node-regular" data-steps="5"><rect class="node-box" x="252" y="376" width="128" height="56" rx="8"/><text x="316.0" y="400" class="node-head" >站点与订阅</text><text x="316.0" y="419" class="node-sub" >点回原文</text></g></g></svg></div></div></div>
+<h3 class="sub-heading">展开规格看操作与边界</h3>
+<div class="pill-tabs" id="specFilter" role="group" aria-label="规格分类">
+<button class="pill-tab active" data-cat="all" aria-pressed="true" type="button">全部 6 项</button>
+<button class="pill-tab" data-cat="input" aria-pressed="false" type="button">信源与接入</button>
+<button class="pill-tab" data-cat="edit" aria-pressed="false" type="button">编辑与治理</button>
+<button class="pill-tab" data-cat="publish" aria-pressed="false" type="button">出刊与分发</button>
+</div><div class="spec-stack">
+<article class="spec-card searchable open" data-cat="input" tabindex="-1"><button class="spec-trigger" type="button" aria-expanded="true" aria-controls="spec-1"><span class="spec-head-left"><span class="spec-title">1. 信源预览与参与方式 <span class="tag tag-neutral">信源与接入</span></span><span class="spec-sub">先知道能抓到什么，再决定它参与精选、只为热度提供证据或保持隔离。</span></span><span class="chev"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></button><div class="spec-body" id="spec-1"><div class="spec-grid">
+<div class="spec-box"><h5>解决什么</h5><p>抓首页容易收到导航和旧稿。行业里常有只反映讨论热度的账号，可以为事件提供信号，但没必要每天把帖子推到读者面前。</p></div>
+<div class="spec-box"><h5>界面与操作</h5><p>后台「信源」新建。RSS、网页列表、数据接口、X 账号可试抓预览。检查总数和前 20 条，再创建，设置更新间隔、来源等级与参与方式。</p></div>
+<div class="spec-box"><h5>关键规则</h5><p>六类入口另含公众号和外部推送。公众号和推送源无主动预览。示例源在首次启动时导入，真实站主自备来源。预览使用同样的入口条件，可帮助排除菜单、错误标题和超期稿。</p></div>
+<div class="spec-box"><h5>边界与验收</h5><p>试抓结果应同时给标题、原始地址、日期和摘要。预览不刊发。X 或网页渲染可能产生请求费用。单个来源可暂停并保留已收录历史。</p></div>
+</div></div></article>
+<article class="spec-card searchable" data-cat="edit" tabindex="-1"><button class="spec-trigger" type="button" aria-expanded="false" aria-controls="spec-2"><span class="spec-head-left"><span class="spec-title">2. 双评分帮精选保留取舍依据 <span class="tag tag-neutral">编辑与治理</span></span><span class="spec-sub">把相关性、行业价值、来源身份和展示用途拆成具体判断。</span></span><span class="chev"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></button><div class="spec-body" id="spec-2"><div class="spec-grid">
+<div class="spec-box"><h5>解决什么</h5><p>若只按时间或点赞排，旧稿重发和大号营销会淹没值得跟进的一手事实。</p></div>
+<div class="spec-box"><h5>界面与操作</h5><p>在「内容诊断」回看原文、预筛、两次评分、结构化结果和归组状态。换行业先用同一组样本比较新旧标准，再查看「模型与评测」里的错例。</p></div>
+<div class="spec-box"><h5>关键规则</h5><p>预筛宽进，明显无关的拦下，拿不准可继续。两次分数之和须达到门槛的两倍。当前示例标准为一手 60、准官方 65、媒体个人 76。生态工具或评测榜单类别可把门槛抬到 70 或 76，已有更高门槛继续生效。</p></div>
+<div class="spec-box"><h5>边界与验收</h5><p>浏览「全部动态」默认屏蔽已评分低于 40 的条目，尚无分值的公开条目可出现。关键词搜索仍可找低分资料。平均分超过 50 的落选材料可用精选式写法，是否精选继续看分数和归组。</p></div>
+</div></div></article>
+<article class="spec-card searchable" data-cat="edit" tabindex="-1"><button class="spec-trigger" type="button" aria-expanded="false" aria-controls="spec-3"><span class="spec-head-left"><span class="spec-title">3. 按事件读热点，按报道追溯 <span class="tag tag-neutral">编辑与治理</span></span><span class="spec-sub">把同一发布、其后续进展和无关的相似稿分开。</span></span><span class="chev"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></button><div class="spec-body" id="spec-3"><div class="spec-grid">
+<div class="spec-box"><h5>解决什么</h5><p>十篇转述可能都是同一场发布。读者真正需要知道的新动作、先后顺序和证据出处，需要单独呈现。</p></div>
+<div class="spec-box"><h5>界面与操作</h5><p>从「热点榜」进事件页看综述与时间线，可切换新到旧或旧到新。精选把同一条新闻的入选报道折成阅读组，机器入口优先给代表稿。</p></div>
+<div class="spec-box"><h5>关键规则</h5><p>归组查最近两周相近事实。一次发布可有多篇报道，后续上架或正式回应可留在同一事件内。热点按最近 48 小时内的独立参与方计算。关注每过 24 小时权重减半，趋势和 6 小时前比较。刚接入或抓取落后的来源会影响当前热度，趋势比较使用两个时点都有完整记录的来源。</p></div>
+<div class="spec-box"><h5>边界与验收</h5><p>同一家媒体多发几次，不能等量推高热度。换表达但无新增内容的稿保留在全部动态。综合稿可挂到提及的事件下。没有足够材料确认归属的高分稿继续等待。</p></div>
+</div></div></article>
+<article class="spec-card searchable" data-cat="publish" tabindex="-1"><button class="spec-trigger" type="button" aria-expanded="false" aria-controls="spec-4"><span class="spec-head-left"><span class="spec-title">4. 按事件编日报，再从日报编周月报 <span class="tag tag-neutral">出刊与分发</span></span><span class="spec-sub">让出刊规则可以复核，并为每个判断保留原文来路。</span></span><span class="chev"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></button><div class="spec-body" id="spec-4"><div class="spec-grid">
+<div class="spec-box"><h5>解决什么</h5><p>直接让模型拿一堆链接写稿，容易重复昨天的消息或编出新数字。周月报也会丢失日刊里已经给过的位置和顺序。</p></div>
+<div class="spec-box"><h5>界面与操作</h5><p>读者到日报档案切刊期，从头条或看点进条目，再回原文。站主看运行和缺期告警。日报以北京时间 08:00 切日，按条目时间或较晚的入选确认时间落期。</p></div>
+<div class="spec-box"><h5>关键规则</h5><p>一事件一正文。以往 7 个日历日的日报用于跟进判断。已报过的事件通常需当事方新动作或至少 4 家报道才进正文，其余进快讯。当天全是较小的跟进时，也可把它们提到正文。最多 12 条正文，每信源至多 2 条，再给最多 10 条快讯。</p></div>
+<div class="spec-box"><h5>边界与验收</h5><p>周报周一 10:00、月报每月 1 日 10:30。各自从已出的日报汇编，前 20 或 30 件。模型只写总述及部分栏目导读，写出条目里没有的特定专名或数字时，改用模板或省去导读。</p></div>
+</div></div></article>
+<article class="spec-card searchable" data-cat="publish" tabindex="-1"><button class="spec-trigger" type="button" aria-expanded="false" aria-controls="spec-5"><span class="spec-head-left"><span class="spec-title">5. 同一份稿在多种入口可读可引 <span class="tag tag-neutral">出刊与分发</span></span><span class="spec-sub">网页读者和 Agent 共享已发布的内容与可见范围。</span></span><span class="chev"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></button><div class="spec-body" id="spec-5"><div class="spec-grid">
+<div class="spec-box"><h5>解决什么</h5><p>读者想追溯，Agent 想按时间和主题查。各入口采用同一套公开范围，撤稿时读者和机器入口同步更新。</p></div>
+<div class="spec-box"><h5>界面与操作</h5><p>从站点的 Agent 接入页选 RSS、公开数据接口或 MCP。单条精选附原文链接，事件保留报道时间线。自部署站还提供适合 Agent 阅读的文本。</p></div>
+<div class="spec-box"><h5>关键规则</h5><p>机器精选同一新闻只出一条代表报道。优先官方一手，其次符合主体身份的已核实官方账号，再考虑全文可用、评分和发布时间。网页仍可展示同组其他报道。</p></div>
+<div class="spec-box"><h5>边界与验收</h5><p>原文全文默认只留摘要与链接，全文要看来源许可。用原站数据对外收费或镜像须按站点条款取得授权。公开站可安装的资讯 Skill 与模型榜等功能属于原站范围。</p></div>
+</div></div></article>
+<article class="spec-card searchable" data-cat="edit" tabindex="-1"><button class="spec-trigger" type="button" aria-expanded="false" aria-controls="spec-6"><span class="spec-head-left"><span class="spec-title">6. 人工更正与撤回 <span class="tag tag-neutral">编辑与治理</span></span><span class="spec-sub">让运营人员修正具体错误，保留来源、原因和人工决定。</span></span><span class="chev"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></button><div class="spec-body" id="spec-6"><div class="spec-grid">
+<div class="spec-box"><h5>解决什么</h5><p>来源方要求下架、报道归错组或模型把分数判偏时，运营人员需要把改动同步到实际读者看到的内容。</p></div>
+<div class="spec-box"><h5>界面与操作</h5><p>在「内容诊断」改标题、摘要、理由、栏目、标签和评分，可强制精选或取消。修改需填写理由。强制入选仍需先满足公开条件并完成归组。公开范围可选公开、仅摘要、下架。</p></div>
+<div class="spec-box"><h5>关键规则</h5><p>人工设定覆盖模型输出，后续重处理保留人工值和人工归组关系。评分可按模型、撤销或人工给分。清除人工覆盖可沿用已有模型结论。</p></div>
+<div class="spec-box"><h5>边界与验收</h5><p>人工评分更正同步到网页、订阅及 Agent 入口。下架后原链接返回找不到，公开出口移除。往期保留出刊时的标题和摘要。已撤回的引用保留带标记的标题，停止提供摘要与链接。撤回头条时，可由下一条公开稿顶替。</p></div>
+</div></div></article>
+</div>
+</section>
+<section class="chapter" id="ch4" aria-labelledby="heading4"><div class="ch-kicker">04 · 隐藏规则与异常恢复</div><h2 class="ch-title" id="heading4">历史补录、未公开和真实缺期，对应三种处置</h2><div class="ch-verdict searchable" tabindex="-1"><span class="tag tag-fact">事实</span>历史资料按原发时间归档。资料不全时，后台保留原因等待补齐。日报时段内没有资料被判断时，按缺期处理。</div>
+<h3 class="sub-heading">四条容易忽略的产品规则</h3>
+<div class="grid-2">
+<article class="card  searchable" tabindex="-1"><h4>一个来源可以只提供热度证据 <span class="tag tag-fact">事实</span></h4><p>官方公告用来写精选。产业人士账号可以只作热度证据，供热榜识别多方讨论。暂时还在评估的来源可以隔离，避免让测试稿在任何公开页面出现。</p></article>
+<article class="card  searchable" tabindex="-1"><h4>资讯时间与收录时间都有用 <span class="tag tag-fact">事实</span></h4><p>新站导入存量有助于回看历史。发现时已经超过 48 小时的资料走归档，因恢复或补录产生的新收录时间不会把旧闻推上今天。</p></article>
+<article class="card  searchable" tabindex="-1"><h4>热度和精选分各回答一个问题 <span class="tag tag-fact">事实</span></h4><p>热点分数体现独立参与方及关注衰减。精选卡的分数体现这一条材料的编辑价值。用前者找议题，再用后者和来源选择最值得读的一篇。</p></article>
+<article class="card  searchable" tabindex="-1"><h4>仅摘要和下架有不同后果 <span class="tag tag-fact">事实</span></h4><p>仅摘要保留标题、摘要和来路，也保留原有归组资格。下架会从公开出口和未来归组候选排除，旧关系留作历史记录。</p></article>
+</div>
+<h3 class="sub-heading">八种异常与恢复动作</h3>
+<div class="table-wrap searchable" tabindex="-1"><table><thead><tr><th scope="col">发生了什么</th><th scope="col">系统怎么处置</th><th scope="col">运营怎么恢复</th></tr></thead><tbody>
+<tr>
+<td>首次启用，首页还是空</td>
+<td data-label="系统怎么处置">首次导入以历史起步，默认至多 30 条且在 12 个月以内。历史内容按原始时间归档。</td>
+<td data-label="运营怎么恢复">用后台确认首轮有入库，再等一条满足窗口的新稿。愿意做历史补录时单独标记。</td>
+</tr>
+<tr>
+<td>列表没日期或正文</td>
+<td data-label="系统怎么处置">没有可信日期暂缓公开。只有标题的普通稿先等正文、订阅摘要或其他可评分材料。</td>
+<td data-label="运营怎么恢复">为该信源设置详情读取容量，后续采集补齐。用诊断确认日期和正文分别处在哪一步。</td>
+</tr>
+<tr>
+<td>来源超时或突然断更</td>
+<td data-label="系统怎么处置">采集失败保留原有进度，一般错误的延后重试最多间隔 6 小时，连错 5 次标为故障。每天 04:20 按过去 7 天产出重算频率，一般信源自动调至 15–60 分钟。低频来源参考自身更新习惯识别异常。</td>
+<td data-label="运营怎么恢复">先对照源站，再用试抓复查，修正后恢复。刚停用的来源保留已收录资料。</td>
+</tr>
+<tr>
+<td>付费请求结果不明</td>
+<td data-label="系统怎么处置">超过 30 分钟自动放行一次。结果仍不明的项目进入人工处理。</td>
+<td data-label="运营怎么恢复">核对服务方计费。确认可以再试后，在「运行」中授权继续处理。</td>
+</tr>
+<tr>
+<td>高分稿卡在事件归组</td>
+<td data-label="系统怎么处置">模型失败或返回格式不合，内容在确认前留于全部动态，超过 10 分钟告警。</td>
+<td data-label="运营怎么恢复">打开「运行」找到条目，进「内容诊断」点重新归组。已人工修正的归属继续保留。</td>
+</tr>
+<tr>
+<td>凌晨停机或某期遗漏</td>
+<td data-label="系统怎么处置">每半小时检查到期刊。从各刊种现有最早一期向后补缺，一轮最多新写 8 期。全新站先尝试最近一期。</td>
+<td data-label="运营怎么恢复">日报到点 2 小时后仍缺才提醒，最近 7 个日历日每小时追踪。更早日期可继续补刊，单期失败也不挡其他刊期。</td>
+</tr>
+<tr>
+<td>今天安静，或采集全停</td>
+<td data-label="系统怎么处置">已有资料被判断但无新事件时日报可出空刊。全时段无资料经判断算失败。</td>
+<td data-label="运营怎么恢复">空刊继续可读。周月报所需日报齐全且正文全空时跳过，缺日报仍按失败处理。</td>
+</tr>
+<tr>
+<td>来源要求撤稿或改展示</td>
+<td data-label="系统怎么处置">仅摘要和下架是不同状态。下架的条目退出网页、订阅与机器出口。</td>
+<td data-label="运营怎么恢复">核实来源及请求范围，填理由后应用。核对已发刊期里被撤回的摘要、链接和依赖它的导读是否停止显示。</td>
+</tr>
+</tbody></table></div>
+</section>
+<section class="chapter" id="ch5" aria-labelledby="heading5"><div class="ch-kicker">05 · 质检约束与实际返工</div><h2 class="ch-title" id="heading5">一个高分只说明值得看，还要查它是否说清了一件事</h2><div class="ch-verdict searchable" tabindex="-1"><span class="tag tag-infer">推断</span>把误选、误合并和综述编造分开检查。改精选规则用人工样本，改归组看报道对，改综述用同一批事件并排验证。</div>
+<figure class="chart-card proof-chart searchable" tabindex="-1" style="margin-inline:0"><figcaption class="chart-head"><h3 class="chart-title">质检门槛与返工路径</h3><span class="chart-sub">一条材料的处理路径，以及站主如何修规则</span></figcaption><svg class="product-svg" viewBox="0 0 400 352" role="img" aria-labelledby="gate-title gate-desc"><title id="gate-title">从材料校验到规则回试</title><desc id="gate-desc">日期正文、评分和归组依次完成。卡住的材料进入诊断补读或重跑。人工样本帮助调整标准。</desc><defs><marker id="gate-normal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrow-normal" d="M0 0 L10 5 L0 10 Z"/></marker><marker id="gate-risk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrow-risk" d="M0 0 L10 5 L0 10 Z"/></marker></defs><rect class="lane" x="4" y="4" width="392" height="208" rx="8"/><text x="18" y="25" class="lane-type" >自动判断</text><rect class="lane" x="4" y="224" width="392" height="120" rx="8"/><text x="18" y="245" class="lane-type" >后台补材料与改规则</text><g class="edges"><g class="svg-edge edge-normal" data-steps=""><path d="M148 64 H252" marker-end="url(#gate-normal)"/><rect class="label-bg" x="166.0" y="51" width="68" height="20" rx="4"/><text x="200" y="65" class="edge-label" >材料齐全</text></g><g class="svg-edge edge-normal" data-steps=""><path d="M316 92 V132" marker-end="url(#gate-normal)"/><rect class="label-bg" x="288.5" y="99" width="55" height="20" rx="4"/><text x="316" y="113" class="edge-label" >候选稿</text></g><g class="svg-edge edge-normal" data-steps=""><path d="M252 160 H148" marker-end="url(#gate-normal)"/><rect class="label-bg" x="166.0" y="147" width="68" height="20" rx="4"/><text x="200" y="161" class="edge-label" >确认归属</text></g><g class="svg-edge edge-risk" data-steps=""><path d="M20 64 H16 Q8 64 8 72 V282 Q8 290 16 290 H20" marker-end="url(#gate-risk)"/><rect class="label-bg" x="18.0" y="206" width="68" height="20" rx="4"/><text x="52" y="220" class="edge-label" >材料不足</text></g><g class="svg-edge edge-risk" data-steps=""><path d="M280 188 V208 Q280 216 272 216 H112 Q104 216 104 224 V260" marker-end="url(#gate-risk)"/><rect class="label-bg" x="134.0" y="203" width="68" height="20" rx="4"/><text x="168" y="217" class="edge-label" >判断失败</text></g><g class="svg-edge edge-normal" data-steps=""><path d="M148 290 H252" marker-end="url(#gate-normal)"/><rect class="label-bg" x="166.0" y="277" width="68" height="20" rx="4"/><text x="200" y="291" class="edge-label" >检查错例</text></g><g class="svg-edge edge-risk" data-steps=""><path d="M380 290 H384 Q392 290 392 282 V72 Q392 64 384 64 H380" marker-end="url(#gate-risk)"/><rect class="label-bg" x="314.0" y="208" width="68" height="20" rx="4"/><text x="348" y="222" class="edge-label" >复测门槛</text></g></g><g class="nodes"><g class="svg-node node-regular" data-steps=""><rect class="node-box" x="20" y="36" width="128" height="56" rx="8"/><text x="84.0" y="60" class="node-head" >核对材料</text><text x="84.0" y="79" class="node-sub" >可信日期与正文</text></g><g class="svg-node node-focus" data-steps=""><rect class="node-box" x="252" y="36" width="128" height="56" rx="8"/><text x="316.0" y="60" class="node-head" >预筛与双评分</text><text x="316.0" y="79" class="node-sub" >相关性与价值</text></g><g class="svg-node node-focus" data-steps=""><rect class="node-box" x="252" y="132" width="128" height="56" rx="8"/><text x="316.0" y="156" class="node-head" >归组核新增</text><text x="316.0" y="175" class="node-sub" >确认新闻事实</text></g><g class="svg-node node-regular" data-steps=""><rect class="node-box" x="20" y="132" width="128" height="56" rx="8"/><text x="84.0" y="156" class="node-head" >对外展示</text><text x="84.0" y="175" class="node-sub" >精选或全部动态</text></g><g class="svg-node node-risk" data-steps=""><rect class="node-box" x="20" y="260" width="128" height="60" rx="8"/><text x="84.0" y="284" class="node-head" >诊断与补读</text><text x="84.0" y="303" class="node-sub" >修复失败环节</text></g><g class="svg-node node-regular" data-steps=""><rect class="node-box" x="252" y="260" width="128" height="60" rx="8"/><text x="316.0" y="284" class="node-head" >标难例与回测</text><text x="316.0" y="303" class="node-sub" >错选、漏选、归错</text></g></g></svg>
+</figure>
+<div class="grid-2">
+<article class="card  searchable" tabindex="-1"><h4>入口材料先分清 <span class="tag tag-fact">事实</span></h4><p>未核实的时间不用于公开展示。视频只用可得的文字材料，纯链接或无正文的 X 原帖保留原链接、图片和引用。写作时先抽事实、出处和前提，再组织标题摘要。</p></article>
+<article class="card  searchable" tabindex="-1"><h4>模型只写它负责的部分 <span class="tag tag-fact">事实</span></h4><p>日报依据规则选条目、顺序和头条。周月报可写导读，条目之外的某些专名和数字触发模板或撤下导读。原文只下发来源许可的展示字段。</p></article>
+<article class="card  searchable" tabindex="-1"><h4>人工标注保留难例 <span class="tag tag-fact">事实</span></h4><p>挑 100–200 条，标该选、不该选或两可。划出留出集，调规则先看开发样本。比较模型时同时看查准、查全、成功覆盖和含失败的完整准确率。归组另做报道对，综述另做同事件的新旧比较。</p></article>
+<article class="card  searchable" tabindex="-1"><h4>真实问题已经改变了恢复动作 <span class="tag tag-fact">事实</span></h4><p>早期 Issue #12 指出付费结果未知时，放行后文章仍可能停在失败态。当前公开主线规则把放行和恢复未完成的内容处理接起来。编辑可核对「运行」里的下一步，剩余不明才人工复核计费。</p></article>
+</div>
+</section>
+<section class="chapter" id="ch6" aria-labelledby="heading6"><div class="ch-kicker">06 · 社区反馈、借鉴与机会</div><h2 class="ch-title" id="heading6">社区做出了行业站，也暴露了信源运营的长期成本</h2><div class="ch-verdict searchable" tabindex="-1"><span class="tag tag-fact">事实</span>环保站为了覆盖省厅动态，调整了公众号接入方式。企业服务站缩小选题范围，并追问行业门槛如何重标。两个案例都把行业判断留给了站主。</div>
+<h3 class="sub-heading">用户用成了什么，卡在什么地方</h3>
+<div class="grid-2">
+<article class="card card-pos searchable" tabindex="-1"><h4>正反馈来自具体改造 <span class="tag tag-fact">事实</span></h4><p><strong>青砚</strong>把框架用于环保与双碳，还记下站主如何改信源和标准。<strong>营销通鉴</strong>把平台动态接进已有站点。<strong>风向</strong>用 20 个启用源在本机走通采集到分发，公开的是静态演示。</p></article>
+<article class="card card-neg searchable" tabindex="-1"><h4>长尾信源与成本难靠默认参数解决 <span class="tag tag-fact">事实</span></h4><p><strong>公益方向</strong>自报已有 118 个固定来源，仍漏掉长尾政务变化，维护者将搜索源留给各站定制。<strong>青砚</strong>遇到省厅网页难读和列表无日期。<strong>国际新闻站</strong>自报一度花约 90 美元/日，作者建议按处理环节看用量、压缩信源。</p></article>
+</div>
+<h3 class="sub-heading">可以带进需求评审的改法</h3>
+<article class="borrow-row card-pos searchable" tabindex="-1"><div class="borrow-head"><div class="borrow-title"><span class="tag tag-infer">推断</span>P0 必抄 · 把每条信号的取舍理由和出处交给下一页</div></div><div class="borrow-cols"><div class="borrow-cell"><b>解决的取舍</b>运营能解释为什么值得做，创作者能回看材料核对。</div><div class="borrow-cell"><b>页面与动作</b>列表显示推荐理由、原文入口、采集时间。进入创作后带过去，可按需展开来源。</div></div></article>
+<article class="borrow-row card-pos searchable" tabindex="-1"><div class="borrow-head"><div class="borrow-title"><span class="tag tag-infer">推断</span>P0 必抄 · 补旧资料与发布新信号走不同路径</div></div><div class="borrow-cols"><div class="borrow-cell"><b>解决的取舍</b>来源恢复时经常会一次读回大批库存。按原发时间归档可保住今日视图的可信度。</div><div class="borrow-cell"><b>页面与动作</b>后台区分补历史和重试本次。补录前显示影响日期，结果标明本轮恢复和纠正的条数。</div></div></article>
+<article class="borrow-row card-accent searchable" tabindex="-1"><div class="borrow-head"><div class="borrow-title"><span class="tag tag-infer">推断</span>P1 推荐 · 跨平台评论先归成可验证的选题</div></div><div class="borrow-cols"><div class="borrow-cell"><b>解决的取舍</b>同一购买疑问可能被多篇帖子重复表达。看独立来源更适合判断真实需求。</div><div class="borrow-cell"><b>页面与动作</b>给选题卡一条问题标题、一份代表证据和可展开的其他来源。保留人工拆分、归并和原帖入口。</div></div></article>
+<article class="borrow-row card-accent searchable" tabindex="-1"><div class="borrow-head"><div class="borrow-title"><span class="tag tag-infer">推断</span>P1 推荐 · 日报只写已确认的证据</div></div><div class="borrow-cols"><div class="borrow-cell"><b>解决的取舍</b>编辑每天先做取舍，模型擅长的是把已有材料整理成清楚句子。</div><div class="borrow-cell"><b>页面与动作</b>在生成简报前固定条目与排序。每条摘要带出处，无法回读的条目转入待核对。</div></div></article>
+<article class="borrow-row card-neg searchable" tabindex="-1"><div class="borrow-head"><div class="borrow-title"><span class="tag tag-risk">风险</span>千万别照抄 · 去掉跨行业的固定阈值与榜单单一口径</div></div><div class="borrow-cols"><div class="borrow-cell"><b>解决的取舍</b>同一个分数在不同平台、样本密度和内容类型下含义不同。</div><div class="borrow-cell"><b>页面与动作</b>先用近期已复盘样本标定义。分别记录漏选和误选，发布前用独立样本复测。</div></div></article>
+<h3 class="sub-heading">三条衍生机会与三项长期风险</h3>
+<div class="grid-2">
+<article class="card card-accent searchable" tabindex="-1"><h4>衍生机会 <span class="tag tag-infer">推断</span></h4><ul>
+<li><strong>产品变更台账</strong>。给竞品 PM 跟踪官网定价与更新日志。每条写改了什么、何时改和原出处，付费价值在可核对的变更历史。</li>
+<li><strong>社媒选题证据工作台</strong>。服务品牌内容团队。把同一痛点的独立评论和帖子合在一个选题下，能带着原帖证据生成团队内部简报。</li>
+<li><strong>小行业合规动态速报</strong>。服务行业分析员。监管公告、执行日和后续解释按事件布置，先做一小批来源的可核验节奏。</li>
+</ul></article>
+<article class="card card-neg searchable" tabindex="-1"><h4>长期风险 <span class="tag tag-risk">风险</span></h4><ul>
+<li><strong>信源供应变动</strong>。网页改版、平台访问限制、付费通道停服会造成漏采。先盯三个关键一手来源能否连续工作。</li>
+<li><strong>大量内容把模型费用推高</strong>。宽松收录会增加解析、写作、翻译和归组的请求量。盯单个来源对有效精选的贡献，同时看处理成本。</li>
+<li><strong>转述与共识混淆</strong>。热度确立的是关注度。若多家都转同一未经确认的说法，会显得声量很大。首稿出处、独立报道和证据等级需一直可找。</li>
+</ul></article>
+</div>
+</section>
+
+<details class="evidence"><summary>参考来源与原始证据</summary><p>公开版本以 2026-12-01 最近更新的 GitHub 默认主线为基线。Releases 为空，远端无版本标签。公开站读实取 12 月 1 日刊期与关于页。信源和收录是站方快照，星标和 Fork 取 GitHub 页面精度。站主操作和恢复规则来自主线文档与实现，自部署实况引用作者和社区的记录。</p>
+<h3>版本与许可</h3><ul>
+<li><a href="https://github.com/KKKKhazix/AIHOT" target="_blank" rel="noopener noreferrer">GitHub 仓库｜主线、模板与实际规模</a></li>
+<li><a href="https://github.com/KKKKhazix/AIHOT/releases" target="_blank" rel="noopener noreferrer">GitHub Releases｜未列出发布版本</a></li>
+<li><a href="https://github.com/KKKKhazix/AIHOT/tree/666a67a79da0871f50bb7268e85886c95a25b054" target="_blank" rel="noopener noreferrer">2026-12-01 主线版本快照</a></li>
+<li><a href="https://github.com/KKKKhazix/AIHOT/blob/666a67a79da0871f50bb7268e85886c95a25b054/docs/deploy.md" target="_blank" rel="noopener noreferrer">部署与更新说明｜推荐环境、更新与成本</a></li>
+<li><a href="https://aihot.news/changelog" target="_blank" rel="noopener noreferrer">公开站更新日志｜线上功能与更新</a></li>
+<li><a href="https://github.com/KKKKhazix/AIHOT/blob/666a67a79da0871f50bb7268e85886c95a25b054/LICENSE" target="_blank" rel="noopener noreferrer">MIT 代码许可</a></li>
+<li><a href="https://github.com/KKKKhazix/AIHOT/blob/666a67a79da0871f50bb7268e85886c95a25b054/NOTICE" target="_blank" rel="noopener noreferrer">名称、Logo、第三方素材说明</a></li>
+<li><a href="https://aihot.news/terms" target="_blank" rel="noopener noreferrer">原站公开使用规则｜内容再使用</a></li>
+</ul>
+<h3>星标与规模</h3><ul>
+<li><a href="https://awesomerepos.com/KKKKhazix/AIHOT" target="_blank" rel="noopener noreferrer">AwesomeRepos｜日末历史重建、涨星与观察</a></li>
+<li><a href="https://xianz.ai/github/KKKKhazix/AIHOT" target="_blank" rel="noopener noreferrer">XianZ｜11 月 20 日采样 11,124 星</a></li>
+<li><a href="https://aihot.news/about" target="_blank" rel="noopener noreferrer">AIHOT 关于页｜信源、收录、精选与刊期</a></li>
+</ul>
+<h3>产品规则与公开站</h3><ul>
+<li><a href="https://aihot.news/" target="_blank" rel="noopener noreferrer">精选首页｜卡片、推荐理由、原文与导航</a></li>
+<li><a href="https://aihot.news/hot" target="_blank" rel="noopener noreferrer">热点榜｜多源事件</a></li>
+<li><a href="https://aihot.news/daily/2026-12-01" target="_blank" rel="noopener noreferrer">12 月 1 日第 224 期日报｜刊头与要点</a></li>
+<li><a href="https://aihot.news/items/v8ll2kxqcobo35vsfut7bu42i" target="_blank" rel="noopener noreferrer">第 224 期头条｜日报回链、原文与其他报道</a></li>
+<li><a href="https://aihot.news/story/03c0909d-80e6-4593-803c-f10a5af664bd" target="_blank" rel="noopener noreferrer">头条事件｜报道时间线</a></li>
+<li><a href="https://aihot.news/agent" target="_blank" rel="noopener noreferrer">Agent 接入｜公开站入口与使用方式</a></li>
+<li><a href="https://github.com/KKKKhazix/AIHOT/blob/666a67a79da0871f50bb7268e85886c95a25b054/docs/sources.md" target="_blank" rel="noopener noreferrer">信源指南｜试抓、频率、旧闻及回补</a></li>
+<li><a href="https://github.com/KKKKhazix/AIHOT/blob/666a67a79da0871f50bb7268e85886c95a25b054/docs/selection.md" target="_blank" rel="noopener noreferrer">精选与校准｜分级、归组、刊期、人工样本</a></li>
+<li><a href="https://github.com/KKKKhazix/AIHOT/blob/666a67a79da0871f50bb7268e85886c95a25b054/docs/grouping.md" target="_blank" rel="noopener noreferrer">事件归组与关系评测</a></li>
+<li><a href="https://github.com/KKKKhazix/AIHOT/blob/666a67a79da0871f50bb7268e85886c95a25b054/docs/story-digest-evaluation.md" target="_blank" rel="noopener noreferrer">综述评测｜固定事件做新旧对照</a></li>
+<li><a href="https://github.com/KKKKhazix/AIHOT/blob/666a67a79da0871f50bb7268e85886c95a25b054/docs/customize.md" target="_blank" rel="noopener noreferrer">自定义行业｜站名、信源和评分标准</a></li>
+<li><a href="https://github.com/KKKKhazix/AIHOT/blob/666a67a79da0871f50bb7268e85886c95a25b054/docs/architecture.md" target="_blank" rel="noopener noreferrer">公开与恢复规则</a></li>
+<li><a href="https://github.com/KKKKhazix/khazix-skills/tree/main/aihot" target="_blank" rel="noopener noreferrer">公开站 AIHOT Skill｜资讯查询和引用边界</a></li>
+</ul>
+<h3>社区案例与可替代路线</h3><ul>
+<li><a href="https://github.com/KKKKhazix/AIHOT/discussions/306" target="_blank" rel="noopener noreferrer">作品登记帖｜在建、演示与上线状态</a></li>
+<li><a href="https://github.com/KKKKhazix/AIHOT/discussions/132" target="_blank" rel="noopener noreferrer">营销通鉴｜接入已有营销网站</a></li>
+<li><a href="https://github.com/KKKKhazix/AIHOT/discussions/253" target="_blank" rel="noopener noreferrer">青砚｜环保站的信源选择与踩坑</a></li>
+<li><a href="https://github.com/KKKKhazix/AIHOT/discussions/333" target="_blank" rel="noopener noreferrer">风向｜企业服务站、校准和静态演示</a></li>
+<li><a href="https://github.com/KKKKhazix/AIHOT/discussions/283" target="_blank" rel="noopener noreferrer">搜索型信源讨论｜维护者回复</a></li>
+<li><a href="https://github.com/KKKKhazix/AIHOT/issues/280" target="_blank" rel="noopener noreferrer">固定来源的长尾缺口与小样本试跑</a></li>
+<li><a href="https://github.com/KKKKhazix/AIHOT/discussions/191" target="_blank" rel="noopener noreferrer">国际新闻站｜采集量和用量反馈</a></li>
+<li><a href="https://github.com/KKKKhazix/AIHOT/issues/12" target="_blank" rel="noopener noreferrer">Issue #12｜付费请求未知状态的恢复</a></li>
+<li><a href="https://www.techmeme.com/about" target="_blank" rel="noopener noreferrer">Techmeme｜策展、邮件简报和赞助</a></li>
+<li><a href="https://feedly.com/ai" target="_blank" rel="noopener noreferrer">Feedly AI｜专题监测和研究</a></li>
+<li><a href="https://github.com/newsnext/newsnow" target="_blank" rel="noopener noreferrer">NewsNow｜多平台热榜</a></li>
+<li><a href="https://trends.google.com/trending" target="_blank" rel="noopener noreferrer">Google Trends｜热门搜索</a></li>
+</ul>
+<h3>A2A 本地参考</h3><ul><li>Monid Social Studio 的今日情报监控、低粉爆款榜、单帖拆解改写及选题与资产库入口。</li><li>AI 增长雷达的项目说明、系统状态和产品详情入口。</li></ul></details>
+<footer class="footer"><span>数据来源 · GitHub、AIHOT 公开站、公开历史记录与社区讨论</span><time datetime="2026-12-02">2026-12-02</time></footer></main></div><script>const root = document.documentElement;
+const themeButtons = [...document.querySelectorAll('.theme-toggle')];
+const themeKey = 'aihot-teardown-theme';
+const sunPath = 'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5 M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0';
+const moonPath = 'M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z';
+
+function applyTheme(theme) {
+  root.dataset.theme = theme;
+  themeButtons.forEach((button) => {
+    button.setAttribute('aria-pressed', String(theme === 'dark'));
+    button.querySelector('path').setAttribute('d', theme === 'dark' ? sunPath : moonPath);
+  });
+}
+let initialTheme = 'light';
+try { initialTheme = localStorage.getItem(themeKey) || initialTheme; } catch {}
+applyTheme(initialTheme);
+themeButtons.forEach((button) => button.addEventListener('click', () => {
+  const theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(theme);
+  try { localStorage.setItem(themeKey, theme); } catch {}
+}));
+
+const searchable = [...document.querySelectorAll('.searchable')];
+const searchInputs = [...document.querySelectorAll('.search-input')];
+const searchCounts = [...document.querySelectorAll('.search-count')];
+const tabs = [...document.querySelectorAll('#specFilter button')];
+const specCards = [...document.querySelectorAll('.spec-card')];
+let category = 'all';
+let lastCategory = 'all';
+let query = '';
+let matched = [];
+
+function setCategory(next) {
+  category = next;
+  tabs.forEach((tab) => {
+    const selected = tab.dataset.cat === next;
+    tab.classList.toggle('active', selected);
+    tab.setAttribute('aria-pressed', String(selected));
+  });
+  specCards.forEach((card) => { card.hidden = next !== 'all' && card.dataset.cat !== next; });
+}
+
+function setOpen(card, state) {
+  card.classList.toggle('open', state);
+  card.querySelector('.spec-trigger').setAttribute('aria-expanded', String(state));
+}
+
+specCards.forEach((card) => card.querySelector('.spec-trigger').addEventListener('click', () => {
+  setOpen(card, !card.classList.contains('open'));
+}));
+
+function performSearch(input) {
+  const next = input.trim().toLowerCase();
+  if (next && !query) lastCategory = category;
+  if (next && category !== 'all') setCategory('all');
+  if (!next && query) setCategory(lastCategory);
+  query = next;
+  matched = [];
+  searchable.forEach((item) => {
+    const hit = Boolean(query) && item.textContent.toLowerCase().includes(query);
+    item.classList.toggle('search-hit', hit);
+    item.classList.toggle('search-dim', Boolean(query) && !hit);
+    if (hit) {
+      matched.push(item);
+      if (item.classList.contains('spec-card')) setOpen(item, true);
+    }
+  });
+  const status = query ? (matched.length ? '找到 ' + matched.length + ' 处 · 回车定位' : '未找到匹配内容') : '';
+  searchCounts.forEach((output) => { output.textContent = status; });
+}
+
+searchInputs.forEach((input) => {
+  input.addEventListener('input', () => {
+    searchInputs.forEach((other) => { if (input !== other) other.value = input.value; });
+    performSearch(input.value);
+  });
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && matched.length) {
+      event.preventDefault();
+      const first = matched.find((item) => !item.hidden);
+      if (first) {
+        first.scrollIntoView({ block: 'center' });
+        first.focus({ preventScroll: true });
+      }
+    }
+  });
+});
+tabs.forEach((tab) => tab.addEventListener('click', () => {
+  searchInputs.forEach((input) => { input.value = ''; });
+  if (query) performSearch('');
+  setCategory(tab.dataset.cat);
+}));
+
+const stepCanvas = document.querySelector('#stepCanvas');
+const stepButtons = [...document.querySelectorAll('.step-btn')];
+const stepParts = [...stepCanvas.querySelectorAll('[data-steps]')];
+let activeStep = '';
+function focusStep(step) {
+  activeStep = step;
+  stepCanvas.classList.toggle('has-focus', Boolean(step));
+  stepButtons.forEach((button) => {
+    const active = button.dataset.step === step;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+  stepParts.forEach((part) => {
+    part.classList.toggle('lit', Boolean(step) && part.dataset.steps.split(',').includes(step));
+  });
+}
+stepButtons.forEach((button) => button.addEventListener('click', () => {
+  focusStep(activeStep === button.dataset.step ? '' : button.dataset.step);
+}));
+document.querySelector('#resetStepDiagram').addEventListener('click', () => focusStep(''));
+
+const progress = document.querySelector('#progressBar');
+const toc = [...document.querySelectorAll('.toc a')];
+const chapters = [...document.querySelectorAll('.chapter')];
+function updateReadingPosition() {
+  const scrollRange = root.scrollHeight - innerHeight;
+  const percent = scrollRange > 0 ? Math.max(0, Math.min(100, scrollY * 100 / scrollRange)) : 0;
+  progress.style.width = percent + '%';
+  const current = chapters.findLast((chapter) => chapter.getBoundingClientRect().top <= 128) || chapters[0];
+  toc.forEach((link) => {
+    const active = link.hash === '#' + current.id;
+    link.classList.toggle('active', active);
+    if (active) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  });
+}
+addEventListener('scroll', updateReadingPosition, { passive: true });
+addEventListener('resize', updateReadingPosition);
+updateReadingPosition();
+</script>
+<nav class="panda-portal-pill" aria-label="Panda AI 站点导航">
+  <a href="/#discover" title="返回 Panda AI 拆解目录"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span>全部 48 份笔记</span></a>
+  <span class="sep" aria-hidden="true"></span>
+  <a href="https://github.com/Builder-Vic/open-product-notes" target="_blank" rel="noopener noreferrer" title="GitHub 开源仓库"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.41-5.27 5.69.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg><span>GitHub</span></a>
+</nav>
+
+</body></html>

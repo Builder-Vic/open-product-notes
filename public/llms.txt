@@ -1,25 +1,59 @@
 # Panda AI — Open Product Notes
 
-> A practical open-source Agent Skill (`pm-repo-teardown`) and 13 independent product learning notes (566k+ GitHub Stars covered) to help Product Managers and indie builders understand open-source AI repositories in plain product language.
-> All notes are non-commercial educational teardowns referencing public repository docs and community discussions; all trademarks and source code belong to their respective open-source authors.
+> Open-source Agent Skill (`pm-repo-teardown`) and 48 independent product learning notes (3440k+ snapshot GitHub Stars) helping PMs and indie builders learn from public GitHub AI projects.
 
 ## Main Links
 - Official Hub: https://pandaai.me/
-- Open-Source GitHub Repository: https://github.com/Builder-Vic/open-product-notes
-- SKILL.md Specification: https://github.com/Builder-Vic/open-product-notes/blob/main/skills/pm-repo-teardown/SKILL.md
-- Migrated AI Coding Showcase & Model Arena: https://showcase.pandaai.me/
+- Open-Source GitHub Repository (Chinese default README): https://github.com/Builder-Vic/open-product-notes
+- Prompt Hub: https://prompts.pandaai.me/
+- AI Coding Showcase & Model Arena: https://showcase.pandaai.me/
 
-## Product Learning Notes (13)
-- [Claude Mem (thedotmack/claude-mem, 121.1k Stars) — 把上一次工作留给下一次会话：跨会话 Agent 记忆如何做到 12.1 万星](https://pandaai.me/reports/claude-mem.html): 从「事后找记录」变成「自动把上次决定递给下一位助手」
-- [Impeccable (pbakaus/impeccable, 120.1k Stars) — 把 AI 改稿变成可以验收的设计工作：12 万星设计 Skill 深度拆解](https://pandaai.me/reports/impeccable.html): 把玄学审美拆成 62 条可复核、可验收的设计动作
-- [T3 Code (pingdotgg/t3code, 85.7k Stars) — 从 0 到 85.7k Star，把命令行编程 Agent 做成跨端指挥台](https://pandaai.me/reports/t3code.html): 不卖模型差价、不抢编辑器饭碗，专攻多 Agent 跨端指挥
-- [CLI-Anything (HKUDS/CLI-Anything, 69.2k Stars) — 把专业软件的动作做成 Agent 的工具：69.2k 星通用工具化范式拆解](https://pandaai.me/reports/cli-anything.html): 把一次性的软件接入，变成可安装、可验收的通用能力
-- [Multica (multica-ai/multica, 58.7k Stars) — 如何把 AI 派工变成团队可评审的工作：58.7k 星协作台深度拆解](https://pandaai.me/reports/multica.html): 多人共用 Agent 的关键不是算力，而是任务卡留存可核对的证据
-- [Khazix Writer (KKKKhazix/khazix-skills, 22.7k Stars) — 把公众号长文拆成四步编辑工作：22.7k 星写作 Skill 产品拆解](https://pandaai.me/reports/khazix-writer.html): 人给经历与判断，AI 按四步编辑流水线完成素材、叙事与自检
-- [AI Goofish Monitor (Usagi-org/ai-goofish-monitor, 21.4k Stars) — 从反复刷闲鱼到等待有理由的推荐：21.4k 星垂直监控工具拆解](https://pandaai.me/reports/ai-goofish-monitor.html): 不是推更多商品，而是只推「附带核验理由、值得点开」的候选
-- [沉浸式翻译 (immersive-translate/immersive-translate, 19.9k Stars) — 在原网页读译文，也能看回原文：3,000 万激活双语产品的体验拆解](https://pandaai.me/reports/immersive-translate.html): 把译文放回原文语境，同时解决读懂速度与可信度核验
-- [OpenMotion (nexu-io/openmotion, 18.0k Stars) — 把参考视频变成可继续改的品牌短片：18k 星动效短片工作台拆解](https://pandaai.me/reports/openmotion.html): 用参考片定节奏、用品牌套件收住风格，交付可续改的活工程
-- [Infinite Canvas (basketikun/infinite-canvas, 10.8k Stars) — 把每一版的参考与结果留在画布：10.8k 星 AI 创作画布产品研报](https://pandaai.me/reports/infinite-canvas.html): 让 AI 生图从「盲盒抽卡」变成「过程可回溯、节点可接力」的画布
-- [OpenFilm (openfilm/openfilm, 10.0k Stars) — 把 AI 初稿交给人接着剪：58 天破万星的 AI 视频工作台拆解](https://pandaai.me/reports/openfilm.html): 解决 AI 宣传片「一改全重生成」的死穴，把初稿做成可手改工程
-- [Human Writing (KKKKhazix/human-writing, 4.8k Stars) — 把中文改稿拆成可复核的编辑步骤：去 AI 味写作 Skill 拆解](https://pandaai.me/reports/human-writing.html): 去 AI 味不是换提示词玄学，而是先盘事实、再删枚举套话
-- [OpenChatCut (0xsline/OpenChatCut, 3.4k Stars) — 把一句剪辑需求变成可审阅、可撤销的多轨粗剪：开源对话剪辑器拆解](https://pandaai.me/reports/openchatcut.html): 对话式剪辑的信任来自「时间线可撤回 + 让 Agent 交证据」
+## Product Learning Notes (48)
+- [OpenClaw (openclaw/openclaw, 396k Stars) — 在常用聊天里，交给自己的 AI 去办](https://pandaai.me/reports/openclaw.html): OpenClaw 的强项是把入口、记忆、执行和回执串在一起
+- [Hermes Agent (NousResearch/hermes-agent, 268k Stars) — 把一次做对的工作留给下一次](https://pandaai.me/reports/hermes-agent.html): 从桌面、终端或消息发任务，把验证过的方法留成可编辑的 Skill。下次另开会话或定时执行时，继续用同一套方法交付。
+- [OpenCode (anomalyco/opencode, 230k Stars) — 换模型，继续同一个项目](https://pandaai.me/reports/opencode.html): OpenCode 有机会成为开发者长期使用的工作入口，因为供应商换了，项目、历史和复核方式还能继续用
+- [Firecrawl (firecrawl/firecrawl, 214k Stars) — 从网页到可引用证据](https://pandaai.me/reports/firecrawl.html): Firecrawl 把找网页、读正文和批量取材放进同一产品
+- [CC Switch (farion1231/cc-switch, 158k Stars) — 把渠道切换放回桌面](https://pandaai.me/reports/cc-switch.html): CC Switch 先把分散的设置收成可重复选择的渠道卡，再把运行状态逐步搬到桌面
+- [Claude Code (anthropics/claude-code, 158k Stars) — 如何把项目任务交给 AI，同时把决定留在人手里](https://pandaai.me/reports/claude-code.html): Claude Code 最值得拆的是把接手任务拆成不同层次的决定
+- [UI UX Pro Max (nextlevelbuilder/ui-ux-pro-max-skill, 157k Stars) — 从一句产品描述到一套设计系统](https://pandaai.me/reports/ui-ux-pro-max-skill.html): 强项是让编码助手先拿到成套候选，并把选定规则带进下一页
+- [Taste Skill (Leonxlnx/taste-skill, 124k Stars) — 让网页首稿有据可查](https://pandaai.me/reports/taste-skill.html): 最有价值的是把审美取舍提前写进逐屏计划，再把能测量的取舍带进真实浏览器
+- [Claude Mem (thedotmack/claude-mem, 121k Stars) — 把上一次工作留给下一次会话](https://pandaai.me/reports/claude-mem.html): 最有价值的用户是反复回到同一项目、又常清空会话或换助手的人
+- [Impeccable (pbakaus/impeccable, 120k Stars) — 把 AI 改稿变成可以验收的设计工作](https://pandaai.me/reports/impeccable.html): 4.2 / 5。团队第一单就挑一个已有页面。 从定价卡或设置页上最影响操作的一处开始。用户能看到 AI 为什么动这里、修后有没有…
+- [Open Design (nexu-io/open-design, 111k Stars) — 把编程 Agent 变成可评审的设计工作台](https://pandaai.me/reports/open-design.html): Open Design 的价值集中在能把第一版改下去并交出去
+- [AutoResearch (karpathy/autoresearch, 101k Stars) — 把研究假设变成一轮轮可比较的实验](https://pandaai.me/reports/autoresearch.html): 它把小模型训练拆成可回退的短实验
+- [OpenCut (OpenCut-app/OpenCut, 99.7k Stars) — 的开源替代承诺获近十万星，Classic 已能剪完短片](https://pandaai.me/reports/opencut.html): OpenCut Classic 最适合在桌面浏览器里快速处理短片
+- [HyperFrames (heygen-com/hyperframes, 94.0k Stars) — 让视频初稿成为可编辑工程](https://pandaai.me/reports/hyperframes.html): 对需要反复换品牌、文案或商品的团队，HyperFrames 把一次成片变成一份可以接手的工程
+- [T3 Code (pingdotgg/t3code, 85.7k Stars) — 从 0 到 85.7k Star，把命令行编程 Agent 做成跨端指挥台](https://pandaai.me/reports/t3code.html): 一句话判断：T3 Code 精准踩中了 2026 年开发者从「用 AI 补全代码」转向「同时管好几个 AI 干活」的品类跃迁，靠…
+- [OpenMontage (OpenMontageInc/OpenMontage, 84.9k Stars) — 把 AI 视频制作变成一场可审片的项目](https://pandaai.me/reports/openmontage.html): OpenMontage 最值得研究的是先展示一版能拍板的东西，让人确认方向，再花钱做全片
+- [AFFiNE (toeverything/AFFiNE, 81.2k Stars) — 把文档和白板做成同一份内容的两种读法](https://pandaai.me/reports/affine.html): 适合常把零散素材变成方案的产品、设计和运营小组
+- [last30days Skill (mvanhorn/last30days-skill, 78.5k Stars) — 近 30 天的社区讨论](https://pandaai.me/reports/last30days-skill.html): 在产品评审前问「过去一个月用户在抱怨什么」，比问「这个领域有什么趋势」更能发挥它的价值
+- [CLI-Anything (HKUDS/CLI-Anything, 69.2k Stars) — 把专业软件的动作做成 Agent 的工具](https://pandaai.me/reports/cli-anything.html): 专业软件的供给侧先把程序里的动作和规则整理成稳定入口，使用侧的 Agent 才能把「做一个模型」拆成添加物体、调整镜头、验收画面
+- [Penpot (penpot/penpot, 63.0k Stars) — 把设计规范带到可复核的页面](https://pandaai.me/reports/penpot.html): 在开放的设计工作区，用组件、令牌与主题表达规则。把原型和同事讨论，最后用 Inspect 与浏览器核对交付。
+- [Multica (multica-ai/multica, 58.7k Stars) — 如何把 AI 派工变成团队可评审的工作](https://pandaai.me/reports/multica.html): 最适合先试一个研发项目。 让同事分别发起、执行和验收同一张卡。只要接手者能找到实际改动并继续反馈，团队就看到了独立于模型的价值。…
+- [Obsidian Skills (obsidianmd/obsidian-skills, 55.5k Stars) — 让 Agent 写进笔记库，也能点回原文](https://pandaai.me/reports/obsidian-skills.html): Obsidian Skills 最适合已经用本地笔记积累资料的人
+- [Magpie (yetone/magpie, 44.2k Stars) — 把已有模型服务接进熟悉的 Agent](https://pandaai.me/reports/magpie.html): Magpie 最适合已经为多个模型付费、又想保留原有工作台的人
+- [Postiz (gitroomhq/postiz-app, 42.8k Stars) — 如何把一条选题发到多个账号](https://pandaai.me/reports/postiz-app.html): Postiz 最值得学的是把发布对象做细到账号
+- [女娲 Nuwa Skill (alchaincyf/nuwa-skill, 39.5k Stars) — 女娲 · Nuwa Skill把决策方法做成 Skill](https://pandaai.me/reports/nuwa-skill.html): 给一个人名、一个主题，或一句卡住你的问题。女娲从公开材料里找他的做法、判断和表达，把它们做成下次还能调用的人物 Skill。
+- [Blender MCP (ahujasid/mcp-for-blender, 36.6k Stars) — 让 AI 进入正在编辑的三维场景](https://pandaai.me/reports/blender-mcp.html): 最有价值的用户是已经打开 Blender、清楚自己要改哪里的人
+- [Claude SEO (AgriciDaniel/claude-seo, 33.9k Stars) — 把网站审阅交付成一张可复查的修复单](https://pandaai.me/reports/claude-seo.html): Claude SEO 最成熟的体验是把“帮我看看这个网站”推进到可分派的工作
+- [归藏 PPT Skill (op7418/guizang-ppt-skill, 30.7k Stars) — 把演讲设计变成一套制作流程](https://pandaai.me/reports/guizang-ppt-skill.html): 对已有内容的分享者，最值得复用的是「先对齐故事，后锁版式，最后逐页试播」
+- [OpenMausBot (milind-soni/OpenMausBot, 29.6k Stars) — 给聊天里的机器人一台能接手的电脑](https://pandaai.me/reports/openmausbot.html): 最值得学的是把机器人身份、任务现场和交付留在同一条会话
+- [PM Skills (phuryn/pm-skills, 28.4k Stars) — 用一套方法库把产品问题做成可评审的决策](https://pandaai.me/reports/pm-skills.html): 这套库最适合已经有一点材料、正在决定下一步的产品经理
+- [宝玉 Skills (JimLiu/baoyu-skills, 28.1k Stars) — 从一份原稿到多渠道交付](https://pandaai.me/reports/baoyu-skills.html): 宝玉 Skills 把创作交给若干可单独调用的技能
+- [Video Shotcraft (Vincentwei1021/video-shotcraft, 24.0k Stars) — 从真实界面到可编辑的产品宣传片](https://pandaai.me/reports/video-shotcraft.html): 它适合需要反复更新的软件宣传片
+- [Khazix Writer (KKKKhazix/khazix-skills, 22.7k Stars) — 把公众号长文拆成四步编辑工作](https://pandaai.me/reports/khazix-writer.html): 先确认这篇文章要说什么、哪些经历属于作者
+- [img2threejs (img2threejs/img2threejs, 22.3k Stars) — 把参考图变成可继续制作的 3D 模型](https://pandaai.me/reports/img2threejs.html): img2threejs 最适合后续要反复改件、加交互的制作任务
+- [AI Goofish Monitor (Usagi-org/ai-goofish-monitor, 21.4k Stars) — 从反复刷闲鱼到等待有理由的推荐](https://pandaai.me/reports/ai-goofish-monitor.html): 最适合目标清楚、可以等一等的高意向买家
+- [沉浸式翻译 (immersive-translate/immersive-translate, 19.9k Stars) — 在原网页读译文，也能看回原文](https://pandaai.me/reports/immersive-translate.html): 这个产品最可迁移的能力，是让用户一边读译文，一边核对原文
+- [OpenMotion (nexu-io/openmotion, 18.0k Stars) — 把参考视频变成可继续改的品牌短片](https://pandaai.me/reports/openmotion.html): 最有差异的路径是把参考视频的镜头节奏、品牌素材和人工修改留在同一份可重开的工程里
+- [GEO SEO Claude (zubair-trabzada/geo-seo-claude, 12.0k Stars) — 把网站审阅做成可交付的整改报告](https://pandaai.me/reports/geo-seo-claude.html): 给站点运营、内容编辑和代理商一条从公开网址出发的路径。找到页面为什么难读、难引用，排出先修什么，再把同一轮发现装进给客户的报告。
+- [AIHOT (KKKKhazix/AIHOT, 11.6k Stars) — 把行业热点做成每天能出刊的网站](https://pandaai.me/reports/aihot.html): AIHOT 最值得拆的是「一条报道如何变成一次可追溯的选题决策」
+- [Infinite Canvas (basketikun/infinite-canvas, 10.8k Stars) — 把每一版的参考与结果留在画布](https://pandaai.me/reports/infinite-canvas.html): Infinite Canvas 把 AI 生图变成可回头检查、可以从某个节点继续的工作台
+- [OpenFilm (openfilm/openfilm, 10.0k Stars) — 把 AI 初稿交给人接着剪](https://pandaai.me/reports/openfilm.html): 已经用 Claude Code 或 Codex 的创作者，可以从一条录屏试起
+- [花叔 Art Motion (alchaincyf/huashu-art-motion, 8.1k Stars) — 花叔 · Huashu Art Motion从参考片到可复验的动画](https://pandaai.me/reports/huashu-art-motion.html): 花叔把原来留在聊天里的审美意见写成可改的镜头计划和可复查的实际文件
+- [Agent Autoloop (KKKKhazix/agent-autoloop, 7.0k Stars) — 让命令行 Agent 接活，遇到关口再找人](https://pandaai.me/reports/agent-autoloop.html): 定时、反馈和告警都可以派给已经登录的 Agent。一轮干完就退出。需要人决定时，卡片留下现场和选项，收到答复后再接着办。
+- [Human Writing (KKKKhazix/human-writing, 4.8k Stars) — 把中文改稿拆成了可复核的编辑步骤](https://pandaai.me/reports/human-writing.html): 最值得借鉴的是开稿门槛和改稿顺序
+- [OpenChatCut (0xsline/OpenChatCut, 3.4k Stars) — 产品深度拆解](https://pandaai.me/reports/openchatcut.html): OpenChatCut 的差异在于交出能继续改的粗剪
+- [BeefTV (glanderness/BeefTV, 2.7k Stars) — 把 AI 视频做成可继续编辑的画布工程](https://pandaai.me/reports/beeftv.html): BeefTV 最值得拆的是一次创作留下了什么
+- [麦田发布矩阵 (CzzzzzzJ/mdldm-maitian, 2.5k Stars) — 麦田把一期成片变成七个平台的发布计划](https://pandaai.me/reports/mdldm-maitian.html): 麦田把每期视频拆成各平台的具体动作，并保留发布计划、最后确认人与上线结果
+- [Easel (ZJU-REAL/Easel, 113 Stars) — 把热点、账号判断与内容制作放进同一张工作台](https://pandaai.me/reports/easel.html): Easel 的优势在于把账号定位、来源素材和创作产物留在同一处

@@ -1,0 +1,1561 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Magpie 产品拆解笔记 — 把已有模型服务接进熟悉的 Agent | Panda AI</title><style>
+    /* ==========================================================================
+       Executive Editorial Brief Design Tokens (v6)
+       深色聚焦封面 × 清晰三级语义色阶 × 高对比重点锚点 × 克制研报呼吸感
+       ========================================================================== */
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-subtle: #f1f3f6;
+      --surface-hover: #eaedf2;
+
+      /* 深色封面与强焦点墨色 */
+      --hero-bg: linear-gradient(135deg, #0f172a 0%, #172554 58%, #1e3a8a 100%);
+      --hero-card: rgba(255, 255, 255, 0.08);
+      --hero-card-border: rgba(255, 255, 255, 0.14);
+
+      --border: #e2e6ee;
+      --border-strong: #c8d0de;
+
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --ink-3: #64748b;
+
+      --accent: #2563eb;
+      --accent-deep: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+
+      --pos: #047857;
+      --pos-soft: #ecfdf5;
+      --pos-border: #a7f3d0;
+
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --warn-border: #fcd34d;
+
+      --neg: #be123c;
+      --neg-soft: #fff1f2;
+      --neg-border: #fecdd3;
+
+      --radius-sm: 6px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.03);
+      --shadow-hero: 0 14px 36px rgba(15, 23, 42, 0.16);
+
+      --font: "Inter", "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+      --sidebar-w: 248px;
+      --content-max: 910px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --surface-subtle: #191f2e;
+      --surface-hover: #21293c;
+
+      --hero-bg: linear-gradient(135deg, #111827 0%, #1e293b 55%, #172554 100%);
+      --hero-card: rgba(255, 255, 255, 0.07);
+      --hero-card-border: rgba(255, 255, 255, 0.14);
+
+      --border: #232b3d;
+      --border-strong: #36425c;
+
+      --ink: #f8fafc;
+      --ink-2: #cbd5e1;
+      --ink-3: #94a3b8;
+
+      --accent: #60a5fa;
+      --accent-deep: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --accent-border: rgba(96, 165, 250, 0.34);
+
+      --pos: #34d399;
+      --pos-soft: rgba(52, 211, 153, 0.12);
+      --pos-border: rgba(52, 211, 153, 0.3);
+
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.12);
+      --warn-border: rgba(251, 191, 36, 0.3);
+
+      --neg: #fb7185;
+      --neg-soft: rgba(251, 113, 133, 0.12);
+      --neg-border: rgba(251, 113, 133, 0.3);
+
+      --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.25);
+      --shadow-hero: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .ico {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* ================= 顶部阅读进度条 ================= */
+    .progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2.5px;
+      width: 0%;
+      background: var(--accent);
+      z-index: 100;
+      transition: width 80ms linear;
+    }
+
+    /* ================= 主体双栏骨架（左侧吸顶目录 + 右侧研报正文） ================= */
+    .shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 28px;
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      gap: 44px;
+      align-items: start;
+    }
+
+    /* 左侧目录 */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 28px 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      overflow-y: auto;
+    }
+
+    .side-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .side-brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .side-brand-sub {
+      font-size: 12px;
+      color: var(--ink-3);
+      margin-top: 2px;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: border-color 140ms var(--ease);
+    }
+
+    .icon-btn:hover { border-color: var(--border-strong); color: var(--ink); }
+
+    .side-search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .side-search:focus-within { border-color: var(--accent); }
+
+    .side-search input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font-size: 13px;
+      font-family: var(--font);
+    }
+
+    .side-search input::placeholder { color: var(--ink-3); }
+
+    .search-count {
+      font-size: 11.5px;
+      color: var(--ink-3);
+      min-height: 18px;
+      margin-top: -12px;
+    }
+
+    .toc-group-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-3);
+      margin: 4px 0 6px 10px;
+      letter-spacing: 0.02em;
+    }
+
+    .toc {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .toc a {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      color: var(--ink-2);
+      transition: background 140ms var(--ease), color 140ms var(--ease);
+    }
+
+    .toc a:hover {
+      background: var(--surface-hover);
+      color: var(--ink);
+    }
+
+    .toc a.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .toc-num {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      opacity: 0.7;
+      width: 18px;
+    }
+
+    .side-ratio {
+      margin-top: auto;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--ink-3);
+      line-height: 1.55;
+    }
+
+    .ratio-bar {
+      height: 6px;
+      border-radius: 99px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      display: flex;
+      margin: 8px 0 6px;
+    }
+
+    .ratio-a { width: 65%; background: var(--accent); }
+    .ratio-b { width: 35%; background: var(--border-strong); }
+
+    /* 移动端顶栏 */
+    .mobile-bar {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mobile-toc-strip {
+      display: none;
+      overflow-x: auto;
+      white-space: nowrap;
+      padding: 8px 16px;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .mobile-toc-strip a {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 12.5px;
+      color: var(--ink-2);
+      background: var(--surface-subtle);
+      margin-right: 6px;
+    }
+
+    /* ================= 主阅读区 ================= */
+    .main {
+      max-width: var(--content-max);
+      padding: 36px 0 96px;
+      min-width: 0;
+    }
+
+    /* 报告封面头：深邃墨蓝 Hero 卡片，一眼建立视觉重心 */
+    .report-header {
+      background: var(--hero-bg);
+      color: #f8fafc;
+      border-radius: 20px;
+      padding: 32px 34px 28px;
+      margin-bottom: 40px;
+      box-shadow: var(--shadow-hero);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .report-header::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(600px circle at 92% 8%, rgba(96, 165, 250, 0.24), transparent 55%);
+      pointer-events: none;
+    }
+
+    .report-header > * { position: relative; z-index: 1; }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      font-size: 12.5px;
+      color: rgba(226, 232, 240, 0.78);
+      margin-bottom: 16px;
+    }
+
+    .meta-strip a {
+      color: #93c5fd;
+      font-weight: 600;
+    }
+
+    .meta-strip a:hover { text-decoration: underline; }
+
+    .report-title {
+      margin: 0 0 12px;
+      font-size: clamp(26px, 3.4vw, 36px);
+      font-weight: 800;
+      line-height: 1.24;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+      color: #ffffff;
+    }
+
+    .report-lead {
+      margin: 0 0 24px;
+      font-size: 15.5px;
+      line-height: 1.68;
+      color: rgba(226, 232, 240, 0.9);
+      max-width: 780px;
+    }
+
+    /* 关键数据条（深色封面上的高对比半透明仪表卡） */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat-card {
+      background: var(--hero-card);
+      border: 1px solid var(--hero-card-border);
+      border-radius: var(--radius-md);
+      padding: 14px 15px;
+      backdrop-filter: blur(8px);
+    }
+
+    .stat-card:first-child {
+      background: rgba(59, 130, 246, 0.24);
+      border-color: rgba(147, 197, 253, 0.45);
+    }
+
+    .stat-label {
+      font-size: 11.5px;
+      color: rgba(203, 213, 225, 0.82);
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+
+    .stat-val {
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: #ffffff;
+    }
+
+    .stat-card:first-child .stat-val { color: #fde68a; }
+
+    .stat-hint {
+      font-size: 11.5px;
+      color: rgba(203, 213, 225, 0.72);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    /* 章节排版 */
+    .chapter {
+      padding-top: 48px;
+      margin-top: 48px;
+      border-top: 1px solid var(--border);
+      scroll-margin-top: 24px;
+    }
+
+    .chapter:first-of-type {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .ch-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .ch-weight {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 1px 8px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .ch-title {
+      margin: 0 0 10px;
+      font-size: 24px;
+      font-weight: 750;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+    }
+
+    .ch-verdict {
+      margin: 0 0 24px;
+      padding: 16px 20px;
+      border-left: 4px solid var(--accent);
+      background: linear-gradient(90deg, var(--accent-soft) 0%, var(--surface) 65%);
+      border-top: 1px solid var(--accent-border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      font-size: 15.2px;
+      color: var(--ink);
+      line-height: 1.7;
+      box-shadow: var(--shadow-card);
+    }
+
+    .sub-heading {
+      margin: 30px 0 14px;
+      font-size: 17px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 证据置信度标签 */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 8px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .tag-fact { background: var(--pos-soft); color: var(--pos); border-color: var(--pos-border); }
+    .tag-infer { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+    .tag-risk { background: var(--neg-soft); color: var(--neg); border-color: var(--neg-border); }
+    .tag-warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-border); }
+    .tag-neutral { background: var(--surface-subtle); color: var(--ink-2); border-color: var(--border); }
+
+    /* 结论要点清单 */
+    .takeaway-list {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .takeaway-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 18px;
+      display: grid;
+      grid-template-columns: 30px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      box-shadow: var(--shadow-card);
+    }
+
+    .takeaway-idx {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      margin-top: 1px;
+    }
+
+    .takeaway-item:last-child .takeaway-idx {
+      background: var(--neg);
+    }
+
+    .takeaway-item strong { color: var(--ink); }
+    .takeaway-item p { margin: 0; color: var(--ink-2); font-size: 14.5px; }
+
+    /* 六维评分条 */
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .score-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .score-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+
+    .score-dim { font-size: 13.5px; font-weight: 700; }
+    .score-num { font-size: 15px; font-weight: 750; color: var(--accent); }
+
+    .score-track {
+      height: 5px;
+      border-radius: 99px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .score-fill { height: 100%; background: var(--accent); border-radius: 99px; }
+    .score-reason { font-size: 12.5px; color: var(--ink-3); line-height: 1.5; }
+
+    /* 图表容器 */
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      margin-bottom: 20px;
+    }
+
+    .chart-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .chart-title { font-size: 15.5px; font-weight: 700; margin: 0; }
+    .chart-sub { font-size: 12.5px; color: var(--ink-3); }
+
+    .caveat {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      font-size: 12.5px;
+      color: var(--ink-3);
+      line-height: 1.55;
+    }
+
+    /* 驱动因素条 */
+    .driver-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .driver-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+    }
+
+    .driver-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .driver-name { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .driver-desc { font-size: 14px; color: var(--ink-2); margin: 0; }
+
+    .dots {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .dot.on { background: var(--accent); border-color: var(--accent); }
+
+    /* 时间线阶段卡片 */
+    .phase-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .phase-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .phase-card.risk-border { border-color: var(--neg-border); background: color-mix(in srgb, var(--neg-soft) 45%, var(--surface)); }
+
+    .phase-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-3);
+    }
+
+    .phase-card h4 { margin: 0; font-size: 15.5px; font-weight: 700; }
+    .phase-card p { margin: 0; font-size: 13.8px; color: var(--ink-2); line-height: 1.62; }
+    .phase-lesson {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    /* 通用表格 */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      margin-bottom: 18px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.8px;
+      line-height: 1.58;
+    }
+
+    th {
+      text-align: left;
+      padding: 11px 14px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      color: var(--ink-2);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr.self-row td { background: var(--accent-soft); color: var(--ink); }
+    td strong { color: var(--ink); }
+
+    /* 产品架构图与 Archify 步骤联动图样式（融合 diagram-design + archify） */
+    .diagram-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--ink-3);
+      align-items: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+    }
+
+    .legend-swatch.focal { background: var(--accent-deep); border-color: var(--accent-deep); border-width: 1.5px; }
+    .legend-swatch.risk { background: var(--warn-soft); border-color: var(--warn); }
+    .legend-swatch.bg { background: var(--surface-subtle); border-style: dashed; }
+
+    .step-diagram-split {
+      display: grid;
+      grid-template-columns: 272px minmax(0, 1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .step-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .step-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      transition: border-color 140ms var(--ease), background 140ms var(--ease);
+    }
+
+    .step-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+    }
+
+    .step-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .step-btn-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    .step-btn-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink-2);
+    }
+
+    .step-btn.active .step-btn-num {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .step-btn-desc {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--ink-3);
+    }
+
+    .step-canvas {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    .svg-node, .svg-edge {
+      transition: opacity 180ms var(--ease);
+    }
+
+    .step-canvas.has-focus .svg-node:not(.lit),
+    .step-canvas.has-focus .svg-edge:not(.lit) {
+      opacity: 0.24;
+    }
+
+    .step-canvas.has-focus .svg-node.lit rect.node-box {
+      stroke: var(--accent);
+      stroke-width: 2;
+    }
+
+    /* 用户旅程横条 */
+    .journey-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .journey-step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: 126px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .journey-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .journey-stage strong { font-size: 14.5px; }
+    .journey-time { font-size: 12px; color: var(--ink-3); font-family: var(--font-mono); }
+
+    .journey-body { font-size: 14px; color: var(--ink-2); }
+    .journey-body p { margin: 0 0 6px; }
+    .journey-body p:last-child { margin-bottom: 0; }
+    .journey-note { font-size: 13.5px; color: var(--ink); background: var(--surface-subtle); padding: 8px 12px; border-radius: var(--radius-sm); margin-top: 8px; }
+
+    /* 杀手功能：交互式反向 PRD 规格卡（可展开/筛选） */
+    .pill-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .pill-tab {
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      transition: all 140ms var(--ease);
+    }
+
+    .pill-tab:hover { border-color: var(--border-strong); color: var(--ink); }
+    .pill-tab.active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+    .spec-stack {
+      display: grid;
+      gap: 14px;
+    }
+
+    .spec-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .spec-trigger {
+      width: 100%;
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: left;
+      transition: background 140ms var(--ease);
+    }
+
+    .spec-trigger:hover { background: var(--surface-hover); }
+
+    .spec-head-left { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .spec-title { font-size: 16.5px; font-weight: 750; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .spec-sub { font-size: 13.5px; color: var(--ink-3); }
+
+    .chev { transition: transform 180ms var(--ease); color: var(--ink-3); }
+    .spec-card.open .chev { transform: rotate(180deg); color: var(--ink); }
+
+    .spec-body {
+      display: none;
+      padding: 0 22px 22px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .spec-card.open .spec-body { display: block; }
+
+    .spec-grid {
+      padding-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .spec-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 17px;
+    }
+
+    .spec-box h5 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-3);
+    }
+
+    .spec-box ul {
+      margin: 0;
+      padding-left: 17px;
+      font-size: 13.8px;
+      color: var(--ink-2);
+      line-height: 1.65;
+    }
+
+    .spec-box li + li { margin-top: 6px; }
+    .spec-box strong { color: var(--ink); }
+
+    /* 双栏卡片 */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+
+    .card h4 { margin: 0 0 8px; font-size: 15.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .card p { margin: 0; font-size: 14px; color: var(--ink-2); line-height: 1.65; }
+    .card ul { margin: 8px 0 0; padding-left: 18px; font-size: 13.8px; color: var(--ink-2); line-height: 1.65; }
+    .card li + li { margin-top: 5px; }
+    .card strong { color: var(--ink); }
+
+    /* 借鉴卡：按 P0 / P1 / 避坑拉出清晰语义顶边色条 */
+    .borrow-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .borrow-row:has(.tag-fact) { border-top-color: var(--pos); }
+    .borrow-row:has(.tag-risk) {
+      border-top-color: var(--neg);
+      background: color-mix(in srgb, var(--neg-soft) 40%, var(--surface));
+    }
+
+    .chart-card, .spec-card, .card, .phase-card, .driver-row, .score-card {
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-pos { border-top: 3px solid var(--pos); }
+    .card-neg { border-top: 3px solid var(--neg); }
+    .card-warn { border-top: 3px solid var(--warn); }
+    .card-accent { border-top: 3px solid var(--accent); }
+
+    .borrow-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .borrow-title { font-size: 16px; font-weight: 750; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .borrow-cols {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .borrow-cell {
+      background: var(--surface-subtle);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      font-size: 13.5px;
+      color: var(--ink-2);
+      line-height: 1.6;
+    }
+
+    .borrow-cell b { display: block; font-size: 12px; color: var(--ink-3); margin-bottom: 3px; }
+
+    /* 搜索高亮 */
+    .search-hit { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .search-dim { opacity: 0.28; }
+
+    .footer {
+      margin-top: 56px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--ink-3);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* ================= 响应式 ================= */
+    @media (max-width: 1024px) {
+      .shell { grid-template-columns: 1fr; gap: 0; padding: 0 20px; }
+      .sidebar { display: none; }
+      .mobile-bar { display: flex; }
+      .mobile-toc-strip { display: block; }
+      .main { padding-top: 24px; }
+      .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .step-diagram-split { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .shell { padding: 0 16px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .score-grid, .phase-grid, .spec-grid, .grid-2, .borrow-cols { grid-template-columns: 1fr; }
+      .journey-step { grid-template-columns: 1fr; gap: 8px; }
+      .chart-card { padding: 16px; }
+      .spec-trigger { padding: 15px 16px; }
+      .spec-body { padding: 0 16px 16px; }
+    }
+  :root { --neg:#a54335; --neg-soft:#fff3ef; --neg-border:#f0cbc2; }
+:root[data-theme="dark"] { --neg:#f69583; --neg-soft:#352327; --neg-border:#69443f; --accent-deep:#1d4ed8; color-scheme:dark; }
+[hidden] { display:none!important; }
+:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+.search-widget { min-width:0; }
+.search-count { margin:3px 0 0; }
+.search-count:empty { display:none; }
+.space-top { margin-top:14px; }
+.content-grid { margin-bottom:16px; }
+.phase-grid.three { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.takeaway-idx.n1 { background:#1d4ed8; }
+.takeaway-idx.n2 { background:#047857; }
+.takeaway-idx.n3 { background:#855316; }
+.takeaway-idx.n4 { background:#464398; }
+.takeaway-item:last-child .takeaway-idx { background:#a54335; }
+.ch-verdict { border-left-color:var(--accent-deep); }
+.chart-card { margin:16px 0 20px; }
+.chart-scroll, .step-canvas { overflow-x:auto; scrollbar-width:thin; }
+.chart-scroll > svg, .step-canvas > svg { display:block; width:100%; height:auto; }
+.chart-scroll > svg { min-width:620px; }
+.step-diagram-split { grid-template-columns:260px minmax(0,1fr); }
+.step-canvas { background:var(--surface); padding:6px; justify-content:flex-start; }
+.step-canvas > svg { min-width:430px; }
+.step-btn { min-width:260px; }
+.step-btn-desc { display:block; }
+.diagram-legend { margin-left:auto; }
+.axis,.divider-title { fill:var(--ink-3); font-size:12px; }
+.plot-value { fill:var(--accent); font-size:13px; font-weight:750; }
+.plot-grid,.divider,.event-track { fill:none; stroke:var(--border-strong); stroke-width:1; }
+.plot-grid,.divider { stroke-dasharray:4 4; }
+.plot-line { fill:none; stroke:var(--accent); stroke-width:2.7; stroke-linejoin:round; }
+.plot-line.tail { stroke-dasharray:5 5; opacity:.68; stroke-width:1.9; }
+.plot-dot { fill:var(--surface); stroke:var(--accent); stroke-width:2; }
+.plot-dot.endpoint { fill:var(--accent); }
+.lane { fill:var(--surface-subtle); stroke:var(--border-strong); stroke-width:1; stroke-dasharray:4 4; }
+.lane-title { fill:var(--ink-3); font-weight:700; font-size:12px; }
+.svg-edge path { fill:none; stroke:var(--ink-3); stroke-width:1.25; }
+.svg-edge.dashed path { stroke-dasharray:4 4; }
+.svg-edge.lit path { stroke:var(--accent); stroke-width:2.1; }
+.edge-label { fill:var(--surface); }
+.svg-edge text { fill:var(--ink-2); font-size:13px; font-weight:620; }
+.node-box { fill:var(--surface); stroke:var(--border-strong); stroke-width:1; }
+.node-title { fill:var(--ink); font-size:16px; font-weight:750; }
+.node-detail { fill:var(--ink-3); font-size:12.5px; }
+.external .node-box { stroke-dasharray:4 3; }
+.focus .node-box { fill:var(--accent-deep); stroke:var(--accent-deep); }
+.focus text { fill:white; }
+.risk .node-box { fill:var(--neg-soft); stroke:var(--neg); stroke-dasharray:4 3; }
+.risk .node-detail { fill:var(--neg); }
+.spec-trigger { list-style:none; cursor:pointer; }
+.spec-trigger::-webkit-details-marker { display:none; }
+.spec-card[open] .spec-body { display:block; }
+.spec-card[open] .chev { transform:rotate(180deg); }
+.spec-box p { margin:0; font-size:14px; color:var(--ink-2); }
+.borrow-row.card-pos { border-top-color:var(--pos); }
+.borrow-row.card-neg { border-top-color:var(--neg); }
+.borrow-row.card-accent { border-top-color:var(--accent-deep); }
+.table-wrap table { min-width:580px; }
+.table-wrap tbody th { min-width:126px; max-width:177px; white-space:normal; }
+.sources { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-md); padding:14px 18px; margin-top:32px; scroll-margin-top:150px; }
+.sources summary { font-weight:700; cursor:pointer; }
+.sources a { color:var(--accent); text-decoration:underline; text-underline-offset:3px; }
+.sources li + li { margin-top:10px; }
+.sources ul { padding-left:20px; font-size:13.5px; }
+.search-hit { scroll-margin-top:155px; }
+tr.search-hit { outline-offset:-2px; }
+.mobile-toc-strip a.active { background:var(--accent-soft); color:var(--accent); }
+@media (max-width:1024px) {
+  .mobile-bar { display:block; padding:8px 16px 0; }
+  .mobile-top { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:7px; }
+  .mobile-toc-strip { padding:6px 0 8px; background:none; border:0; }
+  .chapter { scroll-margin-top:145px; }
+}
+@media (max-width:680px) {
+  .report-header { padding:22px 18px 20px; margin-bottom:30px; }
+  .report-title { font-size:29px; }
+  .meta-strip { gap:4px 9px; margin-bottom:10px; }
+  .stat-card { padding:12px; }
+  .stat-card:first-child { grid-column:1/-1; }
+  .stat-card:first-child .stat-val { font-size:29px; }
+  .phase-grid.three { grid-template-columns:1fr; }
+  .chart-scroll > svg { min-width:680px; }
+  .step-canvas > svg { min-width:480px; }
+  .step-diagram-split { grid-template-columns:minmax(0,1fr); }
+  .diagram-legend { margin-left:0; }
+  .journey-stage { align-items:flex-start; }
+  .chapter { margin-top:34px; padding-top:33px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto; }
+  *,*::before,*::after { transition:none!important; }
+}
+
+.scroll-hint { display:none; }
+.mobile-toc-strip .toc-num { margin-right:4px; }
+@media (max-width:680px) {
+  .scroll-hint { display:block; font-size:11.5px; color:var(--ink-3); margin:0 0 6px; }
+  .step-diagram-split { gap:10px; }
+  .step-diagram-split .scroll-hint { margin:0; }
+}
+</style>
+<!-- pandaai-teardown-seo:start -->
+<meta name="description" content="一个本地工具管理登录、模型、用量与配额。可用候选在回复发出前接力，用户事后能查这轮由谁回答。" />
+<meta name="keywords" content="Magpie, yetone/magpie, 开源产品拆解, AI产品经理, 反向PRD, open-product-notes, Panda AI" />
+<link rel="canonical" href="https://pandaai.me/reports/magpie.html" />
+<link rel="icon" href="/brand/favicon.ico" />
+<link rel="apple-touch-icon" href="/brand/panda-keycap-icon.png" />
+<meta property="og:site_name" content="Panda AI" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Magpie 产品拆解笔记 — 把已有模型服务接进熟悉的 Agent | Panda AI" />
+<meta property="og:description" content="一个本地工具管理登录、模型、用量与配额。可用候选在回复发出前接力，用户事后能查这轮由谁回答。" />
+<meta property="og:url" content="https://pandaai.me/reports/magpie.html" />
+<meta property="og:image" content="https://pandaai.me/brand/og-cover.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Magpie 产品拆解笔记 — 把已有模型服务接进熟悉的 Agent | Panda AI" />
+<meta name="twitter:description" content="一个本地工具管理登录、模型、用量与配额。可用候选在回复发出前接力，用户事后能查这轮由谁回答。" />
+<meta name="twitter:image" content="https://pandaai.me/brand/og-cover.png" />
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Magpie：把已有模型服务接进熟悉的 Agent", "description": "一个本地工具管理登录、模型、用量与配额。可用候选在回复发出前接力，用户事后能查这轮由谁回答。", "url": "https://pandaai.me/reports/magpie.html", "image": "https://pandaai.me/brand/og-cover.png", "datePublished": "2026-12-02", "dateModified": "2026-12-02", "inLanguage": "zh-CN", "author": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me"}, "publisher": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me", "logo": {"@type": "ImageObject", "url": "https://pandaai.me/brand/panda-keycap-icon.png"}}, "about": {"@type": "SoftwareApplication", "name": "Magpie", "codeRepository": "https://github.com/yetone/magpie"}, "isPartOf": {"@type": "WebSite", "name": "Panda AI — Open Product Notes", "url": "https://pandaai.me"}}</script>
+<script id="pandaai-ga4" data-measurement-id="G-YMZTP6SZQZ">
+(() => {
+  const id = document.currentScript.dataset.measurementId;
+  if (location.hostname !== 'pandaai.me' || !/^G-[A-Z0-9]+$/.test(id)) return;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function(){ window.dataLayer.push(arguments); };
+  window.gtag('js', new Date());
+  window.gtag('config', id);
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+  document.head.appendChild(s);
+})();
+</script>
+<style id="pandaai-portal-bar-css">
+.panda-portal-pill{position:fixed;right:18px;bottom:18px;z-index:9999;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(18,18,18,.92);color:#f5f5f5;border:1px solid rgba(198,255,74,.32);box-shadow:0 14px 32px rgba(0,0,0,.35);backdrop-filter:blur(12px);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Inter",sans-serif;font-size:12px;font-weight:600;line-height:1}
+.panda-portal-pill a{color:#f5f5f5 !important;text-decoration:none !important;display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:999px;transition:background .15s ease,color .15s ease}
+.panda-portal-pill a:hover{background:rgba(198,255,74,.16);color:#C6FF4A !important}
+.panda-portal-pill .sep{width:1px;height:12px;background:rgba(255,255,255,.2)}
+@media print{.panda-portal-pill{display:none !important}}
+</style>
+<!-- pandaai-teardown-seo:end -->
+
+</head>
+<body><div class="progress-bar" id="progressBar" aria-hidden="true"></div>
+<div class="mobile-bar"><div class="mobile-top"><strong>Magpie 产品拆解</strong><button class="icon-btn theme-toggle" type="button" aria-label="切换深浅色" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg></button></div><div class="search-widget"><label class="side-search"><input type="search" id="mobileSearch" aria-label="搜索报告" placeholder="搜功能、规则、痛点" autocomplete="off"></label><div class="search-count" aria-live="polite"></div></div><nav class="mobile-toc-strip" aria-label="移动章节目录"><a href="#ch0"><span class="toc-num">00</span>先说结论</a><a href="#ch1"><span class="toc-num">01</span>定位与增长</a><a href="#ch2"><span class="toc-num">02</span>产品旅程</a><a href="#ch3"><span class="toc-num">03</span>功能规格</a><a href="#ch4"><span class="toc-num">04</span>异常规则</a><a href="#ch5"><span class="toc-num">05</span>AI 体验与质检</a><a href="#ch6"><span class="toc-num">06</span>社区与行动</a></nav></div>
+<div class="shell"><aside class="sidebar"><div class="side-brand"><div><div class="side-brand-title">Magpie 产品拆解</div><div class="side-brand-sub">yetone/magpie · 2026-12-01</div></div><button class="icon-btn theme-toggle" type="button" aria-label="切换深浅色" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg></button></div><div class="search-widget"><label class="side-search"><input type="search" id="desktopSearch" aria-label="搜索报告" placeholder="搜功能、规则、痛点" autocomplete="off"></label><div class="search-count" aria-live="polite"></div></div>
+<div><div class="toc-group-label">市场与增长 · 35%</div><nav class="toc" aria-label="市场与增长"><a href="#ch0"><span class="toc-num">00</span>先说结论</a><a href="#ch1"><span class="toc-num">01</span>定位与增长</a></nav>
+<div class="toc-group-label space-top">产品与交互 · 65%</div><nav class="toc" aria-label="产品与交互"><a href="#ch2"><span class="toc-num">02</span>产品旅程</a><a href="#ch3"><span class="toc-num">03</span>功能规格</a><a href="#ch4"><span class="toc-num">04</span>异常规则</a><a href="#ch5"><span class="toc-num">05</span>AI 体验与质检</a><a href="#ch6"><span class="toc-num">06</span>社区与行动</a></nav></div>
+<div class="side-ratio"><strong>报告结构</strong><div class="ratio-bar" aria-hidden="true"><div class="ratio-a"></div><div class="ratio-b"></div></div>65% 功能、交互与隐性规则<br>35% 定位、增长、竞品与商业</div></aside>
+<main class="main" id="main">
+<header class="report-header"><div class="meta-strip"><span>AI 产品经理深度拆解</span><span>·</span><a href="https://github.com/yetone/magpie" rel="noreferrer">yetone/magpie</a><span>·</span><time datetime="2026-12-01">2026.12.01</time></div>
+<h1 class="report-title">Magpie 把已有模型服务接进熟悉的 Agent</h1>
+<p class="report-lead">一个本地工具管理登录、模型、用量与配额。可用候选在回复发出前接力，用户事后能查这轮由谁回答。</p><div class="stats-grid tabular">
+<div class="stat-card"><div class="stat-label">GitHub Stars</div><div class="stat-val">44,199</div><div class="stat-hint">代码主仓</div></div>
+<div class="stat-card"><div class="stat-label">GitHub Forks</div><div class="stat-val">4,065</div><div class="stat-hint">代码主仓</div></div>
+<div class="stat-card"><div class="stat-label">接力规则</div><div class="stat-val">2 层</div><div class="stat-hint">供应商账号池、跨来源模型组</div></div>
+<div class="stat-card"><div class="stat-label">桌面系统</div><div class="stat-val">3 类</div><div class="stat-hint">macOS、Windows、Linux</div></div>
+<div class="stat-card"><div class="stat-label">开源许可</div><div class="stat-val">MIT</div><div class="stat-hint">2026 年 9 月建仓</div></div>
+</div></header>
+<section class="chapter" id="ch0" aria-labelledby="title0"><div class="ch-kicker">00 · 执行摘要</div><h2 class="ch-title" id="title0">把换来源的麻烦留在任务背后</h2><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> Magpie 最适合已经为多个模型付费、又想保留原有工作台的人。它把账号、模型、额度和请求记录摆在一起，在回复开始前处理一部分供应商故障。真正拉开差距的是它能解释哪些候选没被试、为什么停。</div>
+<div class="takeaway-list">
+<div class="takeaway-item searchable"><span class="takeaway-idx n1">01</span><div><strong>Agent 和模型来源可以分开选</strong> <span class="tag tag-fact">事实</span><p>Claude Code、Codex 和其他已适配的 Agent 可以接入本机网关。用户仍在熟悉的客户端开任务，Magpie 负责把模型接到它能理解的格式。</p></div></div>
+<div class="takeaway-item searchable"><span class="takeaway-idx n2">02</span><div><strong>登录态和请求接力是两件事</strong> <span class="tag tag-fact">事实</span><p>已登录 B，只说明客户端身份选择。请求还要看是否经过 Magpie、B 是否能用这款模型、它是否已启用，以及本轮有没有被锁在 A。</p></div></div>
+<div class="takeaway-item searchable"><span class="takeaway-idx n3">03</span><div><strong>额度和费用有各自的凭据</strong> <span class="tag tag-fact">事实</span><p>配额是供应商报的短窗、周窗或余额。用量页回答这轮谁处理、用了多少，费用可能按配置价格估算。</p></div></div>
+<div class="takeaway-item searchable"><span class="takeaway-idx n4">04</span><div><strong>最容易传播的是十秒能看懂的演示</strong> <span class="tag tag-infer">推断</span><p>选定一个熟悉的 Agent，再换上另一个熟悉的模型，结果仍回到原来的窗口。这比罗列兼容项更容易让用户想起自己卡在限额的那次。</p></div></div>
+<div class="takeaway-item searchable"><span class="takeaway-idx n5">05</span><div><strong>投到团队产品前，先确认身份授权</strong> <span class="tag tag-fact">事实</span><p>各家对个人订阅、平台 API 和合作应用分别授权。上游可以调整可用模型、登录方式和限额。已有订阅能出现在列表里，权限仍以供应商授予的范围为准。</p></div></div>
+</div>
+<div class="score-grid" aria-label="产品六维主观评分">
+<div class="score-card searchable"><div class="score-top"><span class="score-dim">产品定位</span><span class="score-num">4.7 / 5</span></div><div class="score-track"><div class="score-fill" style="width:94%"></div></div><div class="score-reason">一开始就能讲清楚为什么有人需要一个本地入口。</div></div>
+<div class="score-card searchable"><div class="score-top"><span class="score-dim">交互完整度</span><span class="score-num">4.3 / 5</span></div><div class="score-track"><div class="score-fill" style="width:86%"></div></div><div class="score-reason">配置、恢复原生、用量和接力结果都有入口。</div></div>
+<div class="score-card searchable"><div class="score-top"><span class="score-dim">增长势能</span><span class="score-num">4.6 / 5</span></div><div class="score-track"><div class="score-fill" style="width:92%"></div></div><div class="score-reason">两个月进入四万星量级，11 月中下旬斜率减缓。</div></div>
+<div class="score-card searchable"><div class="score-top"><span class="score-dim">首次上手</span><span class="score-num">3.6 / 5</span></div><div class="score-track"><div class="score-fill" style="width:72%"></div></div><div class="score-reason">装好后仍要厘清登录、选模型和接入三个动作。</div></div>
+<div class="score-card searchable"><div class="score-top"><span class="score-dim">信任与可控</span><span class="score-num">3.6 / 5</span></div><div class="score-track"><div class="score-fill" style="width:72%"></div></div><div class="score-reason">本机默认可用，外部处理与订阅资格要单独看。</div></div>
+<div class="score-card searchable"><div class="score-top"><span class="score-dim">可迁移度</span><span class="score-num">4.8 / 5</span></div><div class="score-track"><div class="score-fill" style="width:96%"></div></div><div class="score-reason">来源、失败原因和剩余额度值得写成通用界面规则。</div></div>
+</div>
+</section>
+<section class="chapter" id="ch1" aria-labelledby="title1"><div class="ch-kicker">01 · 定位与增长</div><h2 class="ch-title" id="title1">为什么建仓两个多月就有 44,199 星？</h2><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 增长先吃到了选模型的需求，随后在额度和多来源接力上找到第二层价值。10 月下旬一周增加约 6.2 千星，11 月中下旬周增降到约 1 千。用户开始比较的已经是能不能稳定跑完一轮。</div>
+<figure class="chart-card searchable"><div class="chart-head"><h3 class="chart-title">Star 历史与发行事件</h3></div><span class="scroll-hint">向左滑动查看完整图表</span><div class="chart-scroll" tabindex="0" role="region" aria-label="Star 历史与发行事件（可横向滚动）"><svg viewBox="0 0 824 360" role="img" aria-label="2026 年 9 月至 12 月 Magpie Star 历史和发行事件"><defs><linearGradient id="history-area" x2="0%" y2="100%"><stop stop-color="var(--accent)" stop-opacity=".25"/><stop offset="100%" stop-color="var(--accent)" stop-opacity=".015"/></linearGradient></defs><path class="plot-grid" d="M60 222H780"/><text x="49" y="226" class="axis" text-anchor="end">0k</text><path class="plot-grid" d="M60 184H780"/><text x="49" y="188" class="axis" text-anchor="end">10k</text><path class="plot-grid" d="M60 147H780"/><text x="49" y="151" class="axis" text-anchor="end">20k</text><path class="plot-grid" d="M60 109H780"/><text x="49" y="113" class="axis" text-anchor="end">30k</text><path class="plot-grid" d="M60 72H780"/><text x="49" y="76" class="axis" text-anchor="end">40k</text><path class="plot-grid" d="M60 34H780"/><text x="49" y="38" class="axis" text-anchor="end">50k</text><path d="M102 205 L175 190 L248 166 L321 144 L394 121 L467 103 L540 85 L613 72 L686 68 L686 222 H102Z" fill="url(#history-area)"/><path class="plot-line" d="M102 205 L175 190 L248 166 L321 144 L394 121 L467 103 L540 85 L613 72 L686 68"/><path class="plot-line tail" d="M686 68 L780 56"/><path class="plot-line tail" d="M60 231H102"/><circle class="plot-dot" cx="102" cy="205" r="3.6"><title>09-27 · 4,392 Stars</title></circle><text x="102" y="193" class="plot-value" text-anchor="middle">4,392</text><text x="102" y="245" class="axis" text-anchor="middle">09-27</text><circle class="plot-dot" cx="175" cy="190" r="3.6"><title>10-04 · 8,504 Stars</title></circle><circle class="plot-dot" cx="248" cy="166" r="3.6"><title>10-11 · 15,018 Stars</title></circle><text x="248" y="154" class="plot-value" text-anchor="middle">15,018</text><text x="248" y="245" class="axis" text-anchor="middle">10-11</text><circle class="plot-dot" cx="321" cy="144" r="3.6"><title>10-18 · 20,628 Stars</title></circle><circle class="plot-dot" cx="394" cy="121" r="3.6"><title>10-25 · 26,819 Stars</title></circle><text x="394" y="109" class="plot-value" text-anchor="middle">26,819</text><text x="394" y="245" class="axis" text-anchor="middle">10-25</text><circle class="plot-dot" cx="467" cy="103" r="3.6"><title>11-01 · 31,719 Stars</title></circle><circle class="plot-dot" cx="540" cy="85" r="3.6"><title>11-08 · 36,522 Stars</title></circle><text x="540" y="73" class="plot-value" text-anchor="middle">36,522</text><text x="540" y="245" class="axis" text-anchor="middle">11-08</text><circle class="plot-dot" cx="613" cy="72" r="3.6"><title>11-15 · 39,836 Stars</title></circle><circle class="plot-dot" cx="686" cy="68" r="3.6"><title>11-22 · 40,838 Stars</title></circle><text x="686" y="56" class="plot-value" text-anchor="middle">40,838</text><text x="686" y="245" class="axis" text-anchor="middle">11-22</text><circle class="plot-dot endpoint" cx="780" cy="56" r="5"/><text x="780" y="43" class="plot-value" text-anchor="end">44,199</text><text x="780" y="245" class="plot-value" text-anchor="end">12-01</text><text x="60" y="263" class="axis" text-anchor="start">早期周样本缺口</text><text x="780" y="263" class="axis" text-anchor="end">圆点为记录日期</text><path class="event-track" d="M60 303H780"/><path class="event-track" d="M60 303v-12"/><text x="60" y="287" class="axis" text-anchor="start">09-23 · 建仓</text><path class="event-track" d="M269 303v12"/><text x="269" y="345" class="axis" text-anchor="middle">10-13 · 组内权重发布</text><path class="event-track" d="M738 303v-12"/><text x="726" y="287" class="axis" text-anchor="end">11-27 · Stable 安装包发布</text><path class="event-track" d="M780 303v12"/><text x="780" y="345" class="axis" text-anchor="end">12-01 · 逐版新发布</text></svg></div><figcaption class="caveat">实线连接同源周末历史样本，虚线标记早期缺口及向 GitHub 当前快照的过渡。下方导轨上的发行事件只有日期。</figcaption></figure>
+<h3 class="sub-heading">三个阶段的增长与产品变化</h3>
+<div class="phase-grid three">
+<div class="phase-card searchable"><div class="phase-meta">09.23–10.04 <span class="tag tag-fact">事实</span></div><h4>从建仓到 8,504 星</h4><p>GitHub 记载 9 月 23 日建仓。10 月初供应商和 Agent 已经分别进入产品页面，配置一次后回原客户端继续用。同周历史计数显示此前 9 月底已有 4,392 星。</p><div class="phase-lesson"><span class="tag tag-infer">推断</span> 冷启动阶段的传播件是「我现在的 Agent，也能用另一个模型」。</div></div>
+<div class="phase-card searchable"><div class="phase-meta">10.04–11.01 <span class="tag tag-fact">事实</span></div><h4>从 8,504 到 31,719 星</h4><p>10 月 13 日，按权重分配给组内模型随公开版本发布。10 月 20 日，免费来源优先发布。用户开始能给同一个模型入口指定成本和中断优先级。</p><div class="phase-lesson"><span class="tag tag-infer">推断</span> 选择从偶尔换一种模型，变成每天管理几份已经在付费的服务。</div></div>
+<div class="phase-card searchable"><div class="phase-meta">11.01–12.01 <span class="tag tag-fact">事实</span></div><h4>过四万星后，需求进入修补细节</h4><p>11 月 22 日周末历史计数已到 40,838。可追踪反馈转向滚动卡顿、计划升级后候选列表过期、额度卡能否分组等具体摩擦。官方稳定渠道快照与逐版发布开始有明确时差。</p><div class="phase-lesson"><span class="tag tag-infer">推断</span> 当用户真把入口当日常工作台，修补这些小事比再加一个供应商更能影响留存。</div></div>
+</div>
+<h3 class="sub-heading">六项增长驱动</h3>
+<div class="driver-list">
+<div class="driver-row searchable"><div class="driver-top"><div class="driver-name">已有额度闲着，手头任务却停了 <span class="tag tag-infer">推断</span></div><div class="dots" role="img" aria-label="影响权重 5 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span></div></div><p class="driver-desc">把「账户还有权益」和「这轮任务能继续」连起来。对已经为多家服务付费的人，一次成功接力就能看出它是否解决了自己的问题。</p></div>
+<div class="driver-row searchable"><div class="driver-top"><div class="driver-name">保留原有 Agent 工作台 <span class="tag tag-infer">推断</span></div><div class="dots" role="img" aria-label="影响权重 5 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span></div></div><p class="driver-desc">用户继续使用项目、终端和熟悉的工具权限。入门路径只多一次接入，迁移成本远小于更换整个工作环境。</p></div>
+<div class="driver-row searchable"><div class="driver-top"><div class="driver-name">跨供应商组合适合演示 <span class="tag tag-infer">推断</span></div><div class="dots" role="img" aria-label="影响权重 5 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span></div></div><p class="driver-desc">同一个熟悉客户端切到 DeepSeek 或 GLM，产品前后差异一眼可见。演示传播可解释项目获得的关注，单个视频的贡献没有公开计数。</p></div>
+<div class="driver-row searchable"><div class="driver-top"><div class="driver-name">本地免费分发 <span class="tag tag-infer">推断</span></div><div class="dots" role="img" aria-label="影响权重 4 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span></div></div><p class="driver-desc">有桌面包和终端工具，平台覆盖公开可见。用现有服务便可试，软件本身没有试用到期这一步。</p></div>
+<div class="driver-row searchable"><div class="driver-top"><div class="driver-name">反馈能长成可操作的规则 <span class="tag tag-infer">推断</span></div><div class="dots" role="img" aria-label="影响权重 4 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span></div></div><p class="driver-desc">权重和免费优先的公开工单有发布回执。维护者能把「想用三比一」这样的反馈拆成可调整的入口。</p></div>
+<div class="driver-row searchable"><div class="driver-top"><div class="driver-name">故障说明创造复访 <span class="tag tag-infer">推断</span></div><div class="dots" role="img" aria-label="影响权重 3 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span><span class="dot"></span></div></div><p class="driver-desc">同一个客户端能看额度、实际来源和被跳过的候选。只有能解释失败，用户才会在下一次限额时回来查看。</p></div>
+</div>
+<h3 class="sub-heading">四条路线处理的是同一个采购问题</h3>
+<div class="table-wrap" tabindex="0" role="region" aria-label="对照表"><table><thead><tr>
+<th scope="col">路线</th>
+<th scope="col">用户在选什么</th>
+<th scope="col">怎样接力和排查</th>
+<th scope="col">更适合</th>
+</tr></thead><tbody>
+<tr class="searchable"><th scope="row">Magpie · 桌面路由与用量</th><td>在每个 Agent 中配置来源，兼顾同供应商账号池和跨供应商模型组。</td><td>可见候选、规则、最后实际来源和用量。额度以各供应商返回为准。</td><td>个人和小组保留本来工作台，同时管理多套已批准的模型来源。</td></tr>
+<tr class="searchable"><th scope="row">CC Switch · 桌面配置与代理</th><td>切换 Claude Code、Codex 等的供应商、环境和配置。</td><td>官方文档有本地代理与故障转移。配置和工具生态管理也是主要入口。</td><td>同一台机常换预设，想把 Agent 配置一起管好。</td></tr>
+<tr class="searchable"><th scope="row">CLIProxyAPI · 自托管兼容代理</th><td>先搭一个统一服务，再让多个客户端连它。</td><td>提供统一接口和多账号能力，部署与接入参数由维护者管理。</td><td>已经能维护服务、只需要把客户端接到一个统一入口。</td></tr>
+<tr class="searchable"><th scope="row">LiteLLM · 团队共享网关</th><td>让团队应用走同一个有模型清单、访问权限和预算的服务。</td><td>路由、预算、虚拟密钥和集中日志是工作入口。</td><td>管理员需要统一发放访问资格和治理用量。</td></tr>
+</tbody></table></div>
+<div class="grid-2 content-grid">
+<article class="card card-accent searchable"><h4>已发布的东西和更新渠道 <span class="tag tag-fact">事实</span></h4><p>截至本次核验，官方 Stable 指向 v0.1.4916，安装包发布于北京时间 11 月 27 日。逐版发布 v0.1.5306 已于 12 月 1 日公开，前一公开版已给自定义供应商配额组单独的卡片、历史和提醒，v0.1.5306 再修正这些组名在语音提醒里的读法。Stable 以自己的更新清单为准。</p></article>
+<article class="card card-accent searchable"><h4>软件、赞助和上游费用 <span class="tag tag-fact">事实</span></h4><p>本体采用 MIT，可带通知修改、分发和商用。官网公开招募赞助并列出赞助商。用户另行向所选上游支付订阅、按量或存储费用。自备 WebDAV、S3 或私有 GitHub 的加密同步，按配置使用对应存储。</p></article>
+<article class="card card-neg searchable"><h4>软件开源和模型授权分别看 <span class="tag tag-fact">事实</span></h4><p>Claude 官方把个人 OAuth 用于原版应用和相应官方入口，第三方产品接 Claude 应使用 Console API 密钥或受支持的云。OpenAI 的 Sign in with ChatGPT 只向符合资格的应用开放相应用量，并限制聚合额度及通用转发。把个人账号放进团队产品，先拿到对应用和用途都适用的授权。</p></article>
+<article class="card card-pos searchable"><h4>先把一个高频任务跑通 <span class="tag tag-infer">推断</span></h4><p>同时用两个以上来源、而且愿意保留现有 Agent 的用户最容易看到收益。单账号、只用一款模型时，额度总览比接力更有价值。团队验收应该优先看权限、实际调用和账单归属。</p></article>
+</div>
+</section>
+<section class="chapter" id="ch2" aria-labelledby="title2"><div class="ch-kicker">02 · 产品旅程</div><h2 class="ch-title" id="title2">从连接来源到拿到第一句可归属的回复</h2><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 首次成果要确认 Agent 已接入、请求已成功，并能看到实际回答者。选项里已经出现模型名称后，还要用一次短问答确认实际来源。</div>
+<figure class="chart-card searchable"><div class="chart-head"><h3 class="chart-title">服务蓝图 · 从供应商到 Agent 的回复</h3><div class="diagram-legend"><span class="legend-item"><span class="legend-swatch focal"></span>关键动作</span><span class="legend-item"><span class="legend-swatch bg"></span>来源或分支</span></div></div><span class="scroll-hint">向左滑动查看完整图表</span><div class="chart-scroll" tabindex="0" role="region" aria-label="服务蓝图 · 从供应商到 Agent 的回复（可横向滚动）"><svg viewBox="0 0 824 360" role="img" aria-label="用户可见入口与后台处理"><defs><marker id="blue-arrow" viewBox="0 0 9 9" refX="8" refY="4.5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L9 4.5L0 9Z" fill="var(--ink-3)"/></marker></defs><rect class="lane" x="16" y="12" width="792" height="112" rx="8"/><text class="lane-title" x="28" y="32">用户可见 · Agent 和 Magpie 界面</text><rect class="lane" x="16" y="160" width="792" height="104" rx="8"/><text class="lane-title" x="28" y="180">本机处理 · Magpie 网关</text><rect class="lane" x="16" y="284" width="792" height="64" rx="8"/><text class="lane-title" x="28" y="304">供应商服务</text><path class="divider" d="M16 132H808"/><text class="divider-title" x="594" y="147" text-anchor="end">可见性分界线</text><g class="edges"><g class="svg-edge " data-steps=""><path d="M184 80H328" marker-end="url(#blue-arrow)"/><rect class="edge-label" x="220.0" y="62" width="64" height="17" rx="3"/><text x="252" y="74" text-anchor="middle">可用模型</text></g><g class="svg-edge " data-steps=""><path d="M108 108V196" marker-end="url(#blue-arrow)"/><rect class="edge-label" x="76.0" y="140" width="64" height="17" rx="3"/><text x="108" y="152" text-anchor="middle">服务授权</text></g><g class="svg-edge " data-steps=""><path d="M408 108V192" marker-end="url(#blue-arrow)"/><rect class="edge-label" x="376.0" y="134" width="64" height="17" rx="3"/><text x="408" y="146" text-anchor="middle">请求内容</text></g><g class="svg-edge " data-steps=""><path d="M188 224H312" marker-end="url(#blue-arrow)"/><rect class="edge-label" x="217.0" y="206" width="64" height="17" rx="3"/><text x="249" y="218" text-anchor="middle">可用来源</text></g><g class="svg-edge " data-steps=""><path d="M504 224H648" marker-end="url(#blue-arrow)"/><rect class="edge-label" x="540.0" y="206" width="64" height="17" rx="3"/><text x="572" y="218" text-anchor="middle">尝试记录</text></g><g class="svg-edge " data-steps=""><path d="M720 196V108" marker-end="url(#blue-arrow)"/><rect class="edge-label" x="681.5" y="143" width="77" height="17" rx="3"/><text x="720" y="155" text-anchor="middle">成功与耗用</text></g><g class="svg-edge " data-steps=""><path d="M408 252V292" marker-end="url(#blue-arrow)"/><rect class="edge-label" x="444.0" y="265" width="64" height="17" rx="3"/><text x="476" y="277" text-anchor="middle">派给候选</text></g></g><g class="nodes"><g class="svg-node external" data-steps=""><rect class="node-box" x="32" y="52" width="152" height="56" rx="8"/><text class="node-title" x="108.0" y="77.0" text-anchor="middle">供应商</text><text class="node-detail" x="108.0" y="96.0" text-anchor="middle">确认授权和模型</text></g><g class="svg-node focus" data-steps=""><rect class="node-box" x="328" y="52" width="160" height="56" rx="8"/><text class="node-title" x="408.0" y="77.0" text-anchor="middle">Agent</text><text class="node-detail" x="408.0" y="96.0" text-anchor="middle">选择模型并发送</text></g><g class="svg-node " data-steps=""><rect class="node-box" x="648" y="52" width="144" height="56" rx="8"/><text class="node-title" x="720.0" y="77.0" text-anchor="middle">用量与路由</text><text class="node-detail" x="720.0" y="96.0" text-anchor="middle">看到实际来源</text></g><g class="svg-node " data-steps=""><rect class="node-box" x="32" y="196" width="156" height="52" rx="8"/><text class="node-title" x="110.0" y="219.0" text-anchor="middle">账号和密钥</text><text class="node-detail" x="110.0" y="238.0" text-anchor="middle">记录准入与状态</text></g><g class="svg-node focus" data-steps=""><rect class="node-box" x="312" y="192" width="192" height="60" rx="8"/><text class="node-title" x="408.0" y="219.0" text-anchor="middle">模型路由</text><text class="node-detail" x="408.0" y="238.0" text-anchor="middle">按候选和会话规则安排</text></g><g class="svg-node " data-steps=""><rect class="node-box" x="648" y="196" width="144" height="52" rx="8"/><text class="node-title" x="720.0" y="219.0" text-anchor="middle">请求回执</text><text class="node-detail" x="720.0" y="238.0" text-anchor="middle">汇总尝试和用量</text></g><g class="svg-node external" data-steps=""><rect class="node-box" x="312" y="292" width="192" height="48" rx="8"/><text class="node-title" x="408.0" y="313.0" text-anchor="middle">实际承接方</text><text class="node-detail" x="408.0" y="332.0" text-anchor="middle">订阅、API 或本机模型</text></g></g></svg></div><figcaption class="caveat">网关默认在本机运行。用户所选的外部模型服务处理请求，路由回执反映经过 Magpie 的流量。</figcaption></figure>
+<div class="journey-list">
+<div class="journey-step searchable"><div class="journey-stage"><strong>01 · 选来源</strong><span class="tag tag-warn">最大流失点</span></div><div class="journey-body"><p>从「供应商」选择匹配的服务路径。已有 Claude Code 或 Codex 登录会按本机账户发现设置识别。GitHub Copilot 可按其授权入口登录。Gemini Code Assist 的相关入口需要符合条件的套餐和自己的 Google Cloud 项目。GLM、Kimi Code、火山、百炼、阶跃和 MiniMax 的编码计划走对应密钥和入口。</p><div class="journey-note">同名服务会同时卖订阅、Coding Plan 和按量 API。买的是什么，决定要在哪里授权、怎么算钱。</div></div></div>
+<div class="journey-step searchable"><div class="journey-stage"><strong>02 · 接入 Agent</strong><span class="tag tag-neutral">配置完成</span></div><div class="journey-body"><p>在「Agent」选本机已装的客户端和模型，确认走 Magpie。保留原生路径时可随时切回。有的客户端要重开新会话才能刷新模型清单。</p><div class="journey-note">切客户端前确认当前项目还在。能选到模型和新的请求抵达网关是两个可单独验证的状态。</div></div></div>
+<div class="journey-step searchable"><div class="journey-stage"><strong>03 · 做首轮小任务</strong><span class="tag tag-neutral">首次价值</span></div><div class="journey-body"><p>在原客户端发一条无需读文件和工具的短问答。等回复完成，在 Magpie 的用量或路由记录对照所选名称、实际供应商、模型、成功状态。</p><div class="journey-note">首次价值时间从开始添加来源算到上述回执齐全。能装和登录的用户少几个前置步骤。</div></div></div>
+<div class="journey-step searchable"><div class="journey-stage"><strong>04 · 限额后验证回执</strong><span class="tag tag-neutral">日常使用</span></div><div class="journey-body"><p>启用第二个同类来源，选组内顺序或按额度优先。额度页看窗口和恢复时间。路由页看该次用了谁、跳过谁、哪一步需要用户处理。</p><div class="journey-note">全部不可用时，可按提示重新授权、稍后再试、换有资格的来源或恢复 Agent 原生设置。</div></div></div>
+</div>
+<aside class="caveat searchable">隔离样件 · 官方 Stable v0.1.4916。首选模拟服务返回限流，备选完成短问答。用量记录显示实际来源为备选，本轮共尝试两次。只配置一个来源的对照组把限流错误交给调用方。</aside>
+</section>
+<section class="chapter" id="ch3" aria-labelledby="title3"><div class="ch-kicker">03 · 反向 PRD</div><h2 class="ch-title" id="title3">配置和执行各有一条能追踪的路径</h2><div class="ch-verdict searchable"><span class="tag tag-fact">事实</span> 用户先选来源或组名。每个新请求到来后，Magpie 才判断适用的模型与账号、是否保持原来源、是否可接力。一次手动切登录和一次请求换来源都需要自己的回执。</div>
+<figure class="chart-card searchable"><div class="chart-head"><h3 class="chart-title">选账号到确认结果</h3><div class="diagram-legend"><span class="legend-item"><span class="legend-swatch focal"></span>关键动作</span><span class="legend-item"><span class="legend-swatch bg"></span>来源或分支</span></div><button class="pill-tab" id="resetStepDiagram" type="button">显示全图</button></div><div class="step-diagram-split"><div class="step-nav" id="stepNav">
+<button class="step-btn" data-step="1" type="button" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">01</span>选来源</span><span class="step-btn-desc">选择供应商、凭据或登录账号。</span></button>
+<button class="step-btn" data-step="2" type="button" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">02</span>确认接入</span><span class="step-btn-desc">让新请求经过 Magpie。</span></button>
+<button class="step-btn" data-step="3" type="button" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">03</span>筛选候选</span><span class="step-btn-desc">检查模型、额度和保持策略。</span></button>
+<button class="step-btn" data-step="4" type="button" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">04</span>由候选接力</span><span class="step-btn-desc">回复前遇到可重试失败时换来源。</span></button>
+<button class="step-btn" data-step="5" type="button" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">05</span>查看结果或原因</span><span class="step-btn-desc">读回执，判断应等还是调整。</span></button>
+</div><span class="scroll-hint">左右滑动查看完整流程</span><div class="step-canvas" id="stepCanvas" tabindex="0" role="region" aria-label="步骤联动图（可横向滚动）"><svg viewBox="0 0 540 504" role="img" aria-label="从选择账号到请求接力的五步"><defs><marker id="steps-arrow" viewBox="0 0 9 9" refX="8" refY="4.5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L9 4.5L0 9Z" fill="var(--ink-3)"/></marker></defs><rect class="lane" x="12" y="12" width="516" height="104" rx="8"/><text class="lane-title" x="24" y="32">用户与客户端</text><rect class="lane" x="12" y="140" width="516" height="132" rx="8"/><text class="lane-title" x="24" y="160">Magpie 当前判断</text><rect class="lane" x="12" y="300" width="516" height="192" rx="8"/><text class="lane-title" x="24" y="320">请求结果与恢复</text><g class="edges"><g class="svg-edge " data-steps="1"><path d="M104 100V184" marker-end="url(#steps-arrow)"/><rect class="edge-label" x="72.0" y="121" width="64" height="17" rx="3"/><text x="104" y="133" text-anchor="middle">选择账号</text></g><g class="svg-edge " data-steps="2"><path d="M176 208H344" marker-end="url(#steps-arrow)"/><rect class="edge-label" x="221.5" y="189" width="77" height="17" rx="3"/><text x="260" y="201" text-anchor="middle">登录已确认</text></g><g class="svg-edge " data-steps="2"><path d="M424 100V180" marker-end="url(#steps-arrow)"/><rect class="edge-label" x="385.5" y="124" width="77" height="17" rx="3"/><text x="424" y="136" text-anchor="middle">接入后呼叫</text></g><g class="svg-edge dashed" data-steps="3,5"><path d="M344 228H292Q284 228 284 236V364Q284 372 276 372H180" marker-end="url(#steps-arrow)"/><rect class="edge-label" x="208.5" y="354" width="77" height="17" rx="3"/><text x="247" y="366" text-anchor="middle">无合格来源</text></g><g class="svg-edge " data-steps="3,4"><path d="M424 244V340" marker-end="url(#steps-arrow)"/><rect class="edge-label" x="379.0" y="273" width="90" height="17" rx="3"/><text x="424" y="285" text-anchor="middle">符合本轮条件</text></g><g class="svg-edge " data-steps="4"><path d="M424 400V436" marker-end="url(#steps-arrow)"/><rect class="edge-label" x="385.5" y="407" width="77" height="17" rx="3"/><text x="424" y="419" text-anchor="middle">完成后核对</text></g><g class="svg-edge dashed" data-steps="5"><path d="M180 388H228Q236 388 236 396V452Q236 460 244 460H344" marker-end="url(#steps-arrow)"/><rect class="edge-label" x="245.0" y="441" width="90" height="17" rx="3"/><text x="290" y="453" text-anchor="middle">记录未切原因</text></g></g><g class="nodes"><g class="svg-node external" data-steps="1"><rect class="node-box" x="28" y="48" width="148" height="52" rx="8"/><text class="node-title" x="102.0" y="71.0" text-anchor="middle">选来源</text><text class="node-detail" x="102.0" y="90.0" text-anchor="middle">添加或改登录</text></g><g class="svg-node " data-steps="2"><rect class="node-box" x="344" y="48" width="160" height="52" rx="8"/><text class="node-title" x="424.0" y="71.0" text-anchor="middle">Agent 发送</text><text class="node-detail" x="424.0" y="90.0" text-anchor="middle">选模型或路由组</text></g><g class="svg-node " data-steps="1,2"><rect class="node-box" x="28" y="184" width="148" height="56" rx="8"/><text class="node-title" x="102.0" y="209.0" text-anchor="middle">确认当前登录</text><text class="node-detail" x="102.0" y="228.0" text-anchor="middle">可能需重开 Agent</text></g><g class="svg-node focus" data-steps="2,3"><rect class="node-box" x="344" y="180" width="160" height="64" rx="8"/><text class="node-title" x="424.0" y="209.0" text-anchor="middle">找可用候选</text><text class="node-detail" x="424.0" y="228.0" text-anchor="middle">资格、额度和保持规则</text></g><g class="svg-node risk" data-steps="3,5"><rect class="node-box" x="28" y="344" width="152" height="56" rx="8"/><text class="node-title" x="104.0" y="369.0" text-anchor="middle">没有可用候选</text><text class="node-detail" x="104.0" y="388.0" text-anchor="middle">保留原因或原登录</text></g><g class="svg-node focus" data-steps="3,4"><rect class="node-box" x="344" y="340" width="160" height="60" rx="8"/><text class="node-title" x="424.0" y="367.0" text-anchor="middle">有候选接力</text><text class="node-detail" x="424.0" y="386.0" text-anchor="middle">同类账号或组成员</text></g><g class="svg-node " data-steps="4,5"><rect class="node-box" x="344" y="436" width="160" height="44" rx="8"/><text class="node-title" x="424.0" y="455.0" text-anchor="middle">核对本轮回执</text><text class="node-detail" x="424.0" y="474.0" text-anchor="middle">来源、用量和状态</text></g></g></svg></div></div><figcaption class="caveat">图中登录状态和请求状态是两种回执。点击步骤聚焦，点击「显示全图」复位。</figcaption></figure>
+<div class="pill-tabs" id="specFilter" aria-label="规格分类">
+<button class="pill-tab active" data-cat="all" type="button" aria-pressed="true">全部 6 项</button>
+<button class="pill-tab" data-cat="connect" type="button" aria-pressed="false">接入</button>
+<button class="pill-tab" data-cat="route" type="button" aria-pressed="false">路由</button>
+<button class="pill-tab" data-cat="recover" type="button" aria-pressed="false">反馈与恢复</button>
+</div><div class="spec-stack" id="specStack">
+<details class="spec-card searchable" data-cat="connect" open><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">01 · 添加来源时保留原有账单归属</span><span class="spec-sub">同一个供应商可能有好几个采购入口。</span></span><svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="spec-body"><div class="spec-grid">
+<div class="spec-box"><h5>要解决的事</h5><p>用户已经买了服务，希望一眼识别自己买的是会员、编码包、按量额度还是本机模型。</p></div>
+<div class="spec-box"><h5>怎样操作</h5><p>从「供应商」发起登录、选厂商预设填密钥，或填兼容地址再选模型。导入已有配置时勾选对应条目，本机 Ollama 和 LM Studio 可直接接入。</p></div>
+<div class="spec-box"><h5>产品规则</h5><p>订阅模型、编码计划和按量 API 保持独立来源名称。Claude 订阅请求依赖本机安装的 Claude Code。Anthropic 按量密钥使用官方 API。</p></div>
+<div class="spec-box"><h5>验收边界</h5><p>候选列表只显示当前可获取的目录。来源显示为可用、待授权、需要刷新或由插件接管时，指到具体入口。</p></div>
+</div></div></details>
+<details class="spec-card searchable" data-cat="connect"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">02 · 接入 Agent 和回到原生设置</span><span class="spec-sub">选模型之后，用户还需要知道这改了哪里。</span></span><svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="spec-body"><div class="spec-grid">
+<div class="spec-box"><h5>要解决的事</h5><p>免去用户在不同客户端重写配置。能撤回变更，才敢在常用工具上试。</p></div>
+<div class="spec-box"><h5>怎样操作</h5><p>「Agent」选择客户端，再选具体模型或组。改回原生选项或断开 Magpie 时，恢复它接入时管理的配置。</p></div>
+<div class="spec-box"><h5>产品规则</h5><p>只处理接入所需设置，保留与选型无关的内容。Codex 等客户端的已开页面可能仍拿着旧模型表，开新窗口或重启会话后再试。</p></div>
+<div class="spec-box"><h5>验收边界</h5><p>界面能区分已设置和刚有请求经过。重新接入前明确提示配置被外部改动或没探测到流量。</p></div>
+</div></div></details>
+<details class="spec-card searchable" data-cat="route"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">03 · 同类账号池按额度和会话选候选</span><span class="spec-sub">优先使用快到期的额度，同时减少一轮任务换来源的次数。</span></span><svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="spec-body"><div class="spec-grid">
+<div class="spec-box"><h5>要解决的事</h5><p>从同厂商、可服务同模型的账号或密钥中选一个。降低手工盯额度和逐个尝试的频率。</p></div>
+<div class="spec-box"><h5>怎样操作</h5><p>在供应商详情打开第二个候选，选配额优先、按顺序、轮转或用量最低优先。再选择要保持一轮还是整个会话。</p></div>
+<div class="spec-box"><h5>产品规则</h5><p>默认看相关窗口的消耗与重置时间，既有会话还要看保持策略。严格保持时，当前来源遇到限额，错误交还 Agent。模型没列在该账号下会影响参选。</p></div>
+<div class="spec-box"><h5>验收边界</h5><p>认证过期、暂歇、模型未列出或规则锁定时，路由页要能区分这些原因。同一账号的短窗、周窗和模型族窗口可能同时计数。账号池在该来源下选账号，跨模型使用单独配置的模型组。</p></div>
+</div></div></details>
+<details class="spec-card searchable" data-cat="route"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">04 · 一个组名接多条合适的路线</span><span class="spec-sub">把用户选的能力类型固定下来，允许变更承接来源。</span></span><svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="spec-body"><div class="spec-grid">
+<div class="spec-box"><h5>要解决的事</h5><p>多个供应商提供相近能力时，用户不想每遇到限额都重挑客户端模型。</p></div>
+<div class="spec-box"><h5>怎样操作</h5><p>在「路由」新建组，加入可接受的模型，设置顺序或权重，再在 Agent 的模型选择器里选组名。可给带图片、长文本或不同推理需求设置条件。</p></div>
+<div class="spec-box"><h5>产品规则</h5><p>组决定试哪个模型，模型下面再决定试哪个账号。同模型的不同供应商也可能有上下文、工具、图片与价格的差异。手动指定组内来源的模式按所选来源执行。</p></div>
+<div class="spec-box"><h5>验收边界</h5><p>先按文本、工具、带图三种任务验证候选。出第一段前发生可重试错误才有透明接力机会。已经输出时，保留本轮结果与中断状态供下一步决定。</p></div>
+</div></div></details>
+<details class="spec-card searchable" data-cat="recover"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">05 · 切换登录身份能失败，也能解释</span><span class="spec-sub">把选了哪个号、客户端有没有读到、请求用了谁拆清楚。</span></span><svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="spec-body"><div class="spec-grid">
+<div class="spec-box"><h5>要解决的事</h5><p>用户要容易更换当前登录，又能保住最后一个有效账号。</p></div>
+<div class="spec-box"><h5>怎样操作</h5><p>在供应商的账号行选择使用。只切登录时，Agent 延续原有访问路径。对经过网关的请求，到路由记录核对实际来源。</p></div>
+<div class="spec-box"><h5>产品规则</h5><p>Codex 已在运行时可能仍使用启动时拿到的登录，按提示重开。要移除当前账号时，先尝试切走，失败时保留原账号。最后一个可登录的 Claude Code 账号会保留并提示处理。</p></div>
+<div class="spec-box"><h5>验收边界</h5><p>在选择 B 但 B 未承担请求时，能找回当前登录、是否接入网关和拒绝 B 的原因。账户列表和请求回执各自正确更新。</p></div>
+</div></div></details>
+<details class="spec-card searchable" data-cat="recover"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">06 · 用量、配额和最后处理者能对回同一轮</span><span class="spec-sub">用完之后查实际花在哪里，发送之前才知道有没有余量。</span></span><svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="spec-body"><div class="spec-grid">
+<div class="spec-box"><h5>要解决的事</h5><p>用户需要识别一次失败是额度、账单、准入，还是路线的选择出了问题。</p></div>
+<div class="spec-box"><h5>怎样操作</h5><p>额度卡按来源查看供应商返回的短窗、长窗和重置。用量看客户端、请求的组或模型、实际回答者、耗时和状态。</p></div>
+<div class="spec-box"><h5>产品规则</h5><p>额度比例、账户余额、按价格估算的金额是不同单位。来源没给数字时保留未知。会话页还可能读取客户端历史，计数口径以该页说明为准。</p></div>
+<div class="spec-box"><h5>验收边界</h5><p>偏向把「额度何时刷新」「实际来源」「最终状态」排一起。对限额、账户停用、价格缺失和本地服务分别显示可解释的状态。</p></div>
+</div></div></details>
+</div>
+</section>
+<section class="chapter" id="ch4" aria-labelledby="title4"><div class="ch-kicker">04 · 异常规则</div><h2 class="ch-title" id="title4">额度还在，任务也可能无法接力</h2><div class="ch-verdict searchable"><span class="tag tag-fact">事实</span> 同一个「429」可能是频率太高，也可能是某个额度窗口已空。会话的保持策略和候选的模型资格，会先于剩余额度影响切换。</div>
+<div class="grid-2 content-grid">
+<article class="card card- searchable"><h4>勾选与设为当前账号各有作用 <span class="tag tag-fact">事实</span></h4><p>供应商列表的勾选影响哪些账号能承接网关请求。「使用」改变 Agent 的登录身份。固定登录到某个账号，仍可在已接入网关时按规则分流请求。</p></article>
+<article class="card card- searchable"><h4>模型清单也会过期 <span class="tag tag-fact">事实</span></h4><p>订阅升级后，账号能新用哪些模型需要刷新。有用户记录过 B 登录已生效、模型列表却还沿用旧计划的情形。打开请求详情比反复点切换更快找到原因。</p></article>
+<article class="card card- searchable"><h4>一轮内尽量跟同一来源 <span class="tag tag-fact">事实</span></h4><p>轮流选择时，默认一轮内的工具结果仍回到同一承接方。更换来源的代价包括缓存重跑，也可能失去供应商专有的会话状态。</p></article>
+<article class="card card- searchable"><h4>设置变了也要查请求是否到达 <span class="tag tag-fact">事实</span></h4><p>已开的 Agent 可能保留旧配置。Magpie 的接入状态检查区分设置被外部改动与配置正确但流量未达，并指向重新接入或连接排查。</p></article>
+</div>
+<h3 class="sub-heading">八种异常状态和用户能做的事</h3>
+<div class="table-wrap" tabindex="0" role="region" aria-label="对照表"><table><thead><tr>
+<th scope="col">用户看到的事</th>
+<th scope="col">稳定版的处理</th>
+<th scope="col">下一步</th>
+</tr></thead><tbody>
+<tr class="searchable"><th scope="row">第一个同类账号频率受限</th><td>额度仍在时按供应商给的限流时间暂歇，可选保留排序或移到末尾。可接力的请求转向其他合格候选。</td><td>看限流和是否已经接力。没有候选时等恢复或检查来源规则。</td></tr>
+<tr class="searchable"><th scope="row">短窗有余，周窗见底</th><td>额度优先参考这个模型适用的多个窗口，按更紧的窗口和恢复时间判断。已保持的会话还受继续使用门槛影响。</td><td>看清是哪段时间的额度用去了，等该窗口恢复。</td></tr>
+<tr class="searchable"><th scope="row">账号 B 有额度但模型不在其目录</th><td>候选可因模型未列出而略过。计划升级后的旧模型清单曾触发这一情形。</td><td>重新核对目录和账号权限，再用一条短消息校验处理者。</td></tr>
+<tr class="searchable"><th scope="row">明明换了号，桌面仍在用 A</th><td>已启动的 Codex 桌面或服务可能继续使用启动时的登录。</td><td>重开客户端或新会话，核对最新请求来源。</td></tr>
+<tr class="searchable"><th scope="row">试图移除正在用的账号但切换失败</th><td>先切到可用的另一个账号。失败时保留现有账号，避免把用户直接登出。</td><td>检查替代账号能否登录，再尝试移除。</td></tr>
+<tr class="searchable"><th scope="row">严格保持或原生对话压缩遇到限额</th><td>严格保持时仅试原来源。原生压缩可能受原账号约束，已有公开反馈推动错误文案说明该限制。</td><td>按功能说明等待额度，或由用户决定用新的会话或其他压缩路径。</td></tr>
+<tr class="searchable"><th scope="row">输出半截才出错</th><td>回复未送出时才有机会换候选。已经输出后，客户端收到错误并保留已显示的内容。</td><td>先检查已出现的结果和已执行的动作，再选择续跑或重新发送。</td></tr>
+<tr class="searchable"><th scope="row">网关未连通、认证过期或无候选</th><td>连接、身份与候选不可用分别作反馈。只配一个来源时，来源失败会直接反馈给 Agent。多来源全部不可用时也是如此。</td><td>按原因重新接入、重新授权，或启用确能服务的候选。</td></tr>
+</tbody></table></div>
+</section>
+<section class="chapter" id="ch5" aria-labelledby="title5"><div class="ch-kicker">05 · AI 体验与质检</div><h2 class="ch-title" id="title5">什么时候可以自动接力，什么时候应当停</h2><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 是否已发出有效输出，是接力的分水岭。来源符合能力要求、还没开始输出、失败类型允许尝试下一家，三项都对上才适合安静接力。</div>
+<figure class="chart-card searchable"><div class="chart-head"><h3 class="chart-title">接力门槛 · 看回复发出到了哪一步</h3><div class="diagram-legend"><span class="legend-item"><span class="legend-swatch focal"></span>关键动作</span><span class="legend-item"><span class="legend-swatch bg"></span>来源或分支</span></div></div><span class="scroll-hint">向左滑动查看完整图表</span><div class="chart-scroll" tabindex="0" role="region" aria-label="接力门槛 · 看回复发出到了哪一步（可横向滚动）"><svg viewBox="0 0 824 337" role="img" aria-label="是否已经开始回复决定能否接力"><defs><marker id="quality-arrow" viewBox="0 0 9 9" refX="8" refY="4.5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L9 4.5L0 9Z" fill="var(--ink-3)"/></marker></defs><rect class="lane" x="16" y="12" width="792" height="112" rx="8"/><text class="lane-title" x="28" y="32">接入检查 · 用户先选范围</text><rect class="lane" x="16" y="144" width="792" height="176" rx="8"/><text class="lane-title" x="28" y="164">执行与恢复 · 按实际状态反馈</text><g class="edges"><g class="svg-edge " data-steps=""><path d="M188 80H328" marker-end="url(#quality-arrow)"/><rect class="edge-label" x="226.0" y="61" width="64" height="17" rx="3"/><text x="258" y="73" text-anchor="middle">请求条件</text></g><g class="svg-edge " data-steps=""><path d="M496 80H640" marker-end="url(#quality-arrow)"/><rect class="edge-label" x="536.0" y="61" width="64" height="17" rx="3"/><text x="568" y="73" text-anchor="middle">选定来源</text></g><g class="svg-edge " data-steps=""><path d="M716 108V176" marker-end="url(#quality-arrow)"/><rect class="edge-label" x="684.0" y="130" width="64" height="17" rx="3"/><text x="716" y="142" text-anchor="middle">来源报错</text></g><g class="svg-edge " data-steps=""><path d="M640 204H496" marker-end="url(#quality-arrow)"/><rect class="edge-label" x="530.5" y="185" width="77" height="17" rx="3"/><text x="569" y="197" text-anchor="middle">可恢复失败</text></g><g class="svg-edge dashed" data-steps=""><path d="M410 176V108" marker-end="url(#quality-arrow)"/><rect class="edge-label" x="378.0" y="128" width="64" height="17" rx="3"/><text x="410" y="140" text-anchor="middle">试下一位</text></g><g class="svg-edge dashed" data-steps=""><path d="M324 204H192" marker-end="url(#quality-arrow)"/><rect class="edge-label" x="218.5" y="185" width="77" height="17" rx="3"/><text x="257" y="197" text-anchor="middle">无候选则停</text></g><g class="svg-edge dashed" data-steps=""><path d="M716 232V264" marker-end="url(#quality-arrow)"/><rect class="edge-label" x="733.5" y="238" width="77" height="17" rx="3"/><text x="772" y="250" text-anchor="middle">已开始输出</text></g><g class="svg-edge " data-steps=""><path d="M640 284H120Q112 284 112 276V232" marker-end="url(#quality-arrow)"/><rect class="edge-label" x="342.5" y="266" width="77" height="17" rx="3"/><text x="381" y="278" text-anchor="middle">回执或中断</text></g></g><g class="nodes"><g class="svg-node external" data-steps=""><rect class="node-box" x="32" y="52" width="156" height="56" rx="8"/><text class="node-title" x="110.0" y="77.0" text-anchor="middle">请求进入</text><text class="node-detail" x="110.0" y="96.0" text-anchor="middle">Agent 已接入</text></g><g class="svg-node " data-steps=""><rect class="node-box" x="328" y="52" width="168" height="56" rx="8"/><text class="node-title" x="412.0" y="77.0" text-anchor="middle">筛选来源</text><text class="node-detail" x="412.0" y="96.0" text-anchor="middle">能力和账户可用</text></g><g class="svg-node " data-steps=""><rect class="node-box" x="640" y="52" width="152" height="56" rx="8"/><text class="node-title" x="716.0" y="77.0" text-anchor="middle">发给来源</text><text class="node-detail" x="716.0" y="96.0" text-anchor="middle">开始处理本轮</text></g><g class="svg-node focus" data-steps=""><rect class="node-box" x="640" y="176" width="152" height="56" rx="8"/><text class="node-title" x="716.0" y="201.0" text-anchor="middle">处理失败</text><text class="node-detail" x="716.0" y="220.0" text-anchor="middle">看是否已发出回复</text></g><g class="svg-node focus" data-steps=""><rect class="node-box" x="324" y="176" width="172" height="56" rx="8"/><text class="node-title" x="410.0" y="201.0" text-anchor="middle">回应未发出</text><text class="node-detail" x="410.0" y="220.0" text-anchor="middle">可试下个候选</text></g><g class="svg-node " data-steps=""><rect class="node-box" x="32" y="176" width="160" height="56" rx="8"/><text class="node-title" x="112.0" y="201.0" text-anchor="middle">回到请求记录</text><text class="node-detail" x="112.0" y="220.0" text-anchor="middle">确认成功或待恢复</text></g><g class="svg-node risk" data-steps=""><rect class="node-box" x="640" y="264" width="152" height="44" rx="8"/><text class="node-title" x="716.0" y="283.0" text-anchor="middle">回复中断</text><text class="node-detail" x="716.0" y="302.0" text-anchor="middle">保留片段与状态</text></g></g></svg></div><figcaption class="caveat">规则示意。带图片、工具或供应商专有会话状态的任务，需要按候选单独验证。</figcaption></figure>
+<div class="grid-2 content-grid">
+<article class="card card- searchable"><h4>识别常见敏感值，遮罩默认可选 <span class="tag tag-fact">事实</span></h4><p>隐私遮罩开启时会在本机替换识别到的凭据等信息，再向所选来源发送，并可在本机还原回答中的对应内容。开启后若遮罩无法工作则阻断该请求。请求归档和匿名使用统计有各自的开关。</p></article>
+<article class="card card- searchable"><h4>上下文要按实际承接的模型看 <span class="tag tag-fact">事实</span></h4><p>开发者曾在 Claude Desktop 反馈小窗口模型压低了整个选择表的大窗口。维护者用本机 Claude Code 核验后公布了按模型分别设置压缩阈值的处理。换来源后仍要核当前会话和模型能力。</p></article>
+<article class="card card- searchable"><h4>规则先约束候选，再让模型选 <span class="tag tag-infer">推断</span></h4><p>带图、工具、多轮历史的任务，先验候选能力。若启用按意图选择，判断模型会看到每轮所需输入并做分类。敏感任务可固定来源，普通任务可以容许第二选择。</p></article>
+<article class="card card- searchable"><h4>质检以实际回复和路由回执为准 <span class="tag tag-infer">推断</span></h4><p>用纯文本、工具请求、带图三种小样分别对照请求名、实际处理者、结果有效性和用量。再做所有候选耗尽、输出中断两组回归，确认界面不会把回退尝试显示成成功。</p></article>
+</div>
+</section>
+<section class="chapter" id="ch6" aria-labelledby="title6"><div class="ch-kicker">06 · 社区与行动</div><h2 class="ch-title" id="title6">接得多之后，用户问得更多的是「为什么」</h2><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 社区已经从提加一个供应商，走到讨论每轮走哪家、为什么这个账号没被考虑。建议先做可见的结果和退出路径，再增加自动化。</div>
+<div class="grid-2 content-grid">
+<article class="card card-pos searchable"><h4>用户认可什么 <span class="tag tag-fact">事实</span></h4><p>有用户在讨论 #2025 时说明，因为喜欢 Claude 的工作方式，才用 Magpie 接入 Claude Desktop。#3054 的贡献者提交了优先使用免费模型的方案，维护者发版后给出了操作入口。</p></article>
+<article class="card card-neg searchable"><h4>用户卡在哪里 <span class="tag tag-fact">事实</span></h4><p>#8198 记录升级订阅后旧目录仍把备用账号标为未列出，导致登录已切时请求仍遇到限额。工单给出验证过的修复建议，发布及提报者回归状态以工单为准。#2517 指出原生压缩绑定账号时，普通限流提示解释不了为什么备选未参与。</p></article>
+</div>
+<h3 class="sub-heading">可直接进入原型与需求评审</h3>
+<article class="borrow-row card-pos searchable"><div class="borrow-title">P0 必抄 · 显示本轮真正的来源 <span class="tag tag-infer">推断</span></div><div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>品牌和成功状态分开。用户能判断成功回答来自哪款模型、哪类账户、哪条路线。</div><div class="borrow-cell"><b>怎么画进原型</b>消息结束后在结果旁展示实际模型。点开显示所选方案、实际来源、尝试结果、用量和发生时间。</div></div></article>
+<article class="borrow-row card-pos searchable"><div class="borrow-title">P0 必抄 · 先给故障原因，再给对应动作 <span class="tag tag-infer">推断</span></div><div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>恢复动作必须随原因变化。身份失效要授权，额度不足要看何时恢复，已经产生结果要支持人确认。</div><div class="borrow-cell"><b>怎么画进原型</b>错误卡同屏放原输入、可恢复原因和下一步。重试按钮只在恢复条件满足时可点。</div></div></article>
+<article class="borrow-row card-accent searchable"><div class="borrow-title">P1 推荐 · 额度支持窗口、未知与更新时间 <span class="tag tag-infer">推断</span></div><div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>避免把账号余额等同于模型额度，也让用户能判断数据是不是过期。</div><div class="borrow-cell"><b>怎么画进原型</b>余额旁给单位和更新时间。配额阈值、刷新动作、供应商估算用量在展开层展示。</div></div></article>
+<article class="borrow-row card-neg searchable"><div class="borrow-title">避坑 · 别把公开配置写成无限接力 <span class="tag tag-infer">推断</span></div><div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>候选许可、价格和能力会变，备用服务也可能收费或拥有不同工具权限。</div><div class="borrow-cell"><b>怎么画进原型</b>用户启用自动换来源时明确列出可用名单、能力底线和费用约束。耗尽停在清晰状态，由人决定。</div></div></article>
+<h3 class="sub-heading">三个衍生产品机会</h3>
+<div class="grid-2 content-grid">
+<article class="card card-accent searchable"><h4>AI 任务回执组件 <span class="tag tag-infer">推断</span></h4><p>为 AI 工作台提供可嵌入的来源、费用和尝试记录。先在连续失败或跨模型重试的团队里验证排障时间是否下降。</p></article>
+<article class="card card-accent searchable"><h4>个人额度日历 <span class="tag tag-infer">推断</span></h4><p>让用户看到短窗、周窗和到期时间，决定哪段时间跑大任务。基础版只读，并能说出未知的原因。</p></article>
+<article class="card card-accent searchable"><h4>团队接入试跑台 <span class="tag tag-infer">推断</span></h4><p>给自家已获授权的模型来源一组标准题，试跑文本、工具和图片。交付能力覆盖、单次成本和恢复路径，再进入管理员可选清单。</p></article>
+</div>
+<h3 class="sub-heading">三个长线风险</h3>
+<div class="grid-2 content-grid">
+<article class="card card-neg searchable"><h4>上游收紧资格或改变套餐 <span class="tag tag-infer">推断</span></h4><p>后台可见的模型、用量窗口和账号授权可能在一个版本周期内变化。若某一条路骤停，需要能及时把配置标为需复核。</p></article>
+<article class="card card-neg searchable"><h4>跨格式兼容会有长尾 <span class="tag tag-infer">推断</span></h4><p>长上下文、工具结果和多模态比首轮纯文本更难一致。模型组候选换了，原有成功率也可能变。</p></article>
+<article class="card card-neg searchable"><h4>自动化让数据和成本变得难以追踪 <span class="tag tag-infer">推断</span></h4><p>备用来源多了，谁接触输入、谁产生费用就更分散。个人本地与组织共享部署要用不同的可见和授权范围。</p></article>
+</div>
+</section>
+
+<details class="sources" id="evidence"><summary>参考来源与原始证据</summary>
+<ul>
+<li><strong>GitHub 计数</strong> 2026-12-01 的同一仓库 API 快照记录创立时间为 09-23 16:22:35 UTC，44,199 Stars，4,065 Forks。Fork 约占 Star 的 9.2%，两者都是公开关注行为。<a href="https://api.github.com/repos/yetone/magpie">仓库 API 快照</a></li>
+<li><strong>历史序列</strong> MostStarred 按 GitHub 加星记录回溯周末留存计数。取建仓后 09-27 至 11-22 的九个周点，剔除早于建仓的 09-20 行。早期 09-23 至 09-27 虚线只指缺口范围。11-22 至 12-01 虚线过渡到第一个 GitHub 当前快照。两种口径的采样与退星处理有差异，图中实线段用于阶段比较。<a href="https://moststarred.com/explore/star-history?repos=yetone%2Fmagpie">周末历史</a></li>
+<li><strong>发行口径</strong> 12 月 1 日北京时间 23:58 截点，主仓与分发仓 Latest 为 v0.1.5306。主仓发布时间 23:49，分发仓 23:48。Stable 清单为 v0.1.4916，主仓发布时间 11 月 27 日 07:40。逐版 v0.1.5305 加入自定义供应商配额分卡，v0.1.5306 修正配额组通知播报名。正文功能以 Stable 标签为基线，官网公共页面可能更接近主分支。<a href="https://github.com/yetone/magpie/blob/channels/stable.json">Stable 清单</a> · <a href="https://github.com/yetone/magpie/releases/tag/v0.1.4916">稳定发行</a> · <a href="https://github.com/yetone/magpie/releases/tag/v0.1.5306">最新逐版发行</a> · <a href="https://github.com/yetone/magpie-releases/releases/tag/v0.1.5306">更新分发仓</a> · <a href="https://github.com/yetone/magpie/releases/tag/v0.1.5305">配额卡发布说明</a></li>
+<li><strong>产品入口与稳定规则</strong> 供应商预设和 Agent 清单、添加与断开、账号池策略、当前登录、请求候选、输出前后接力分别核对同标签文档。候选未列出时，仍有在无已列候选的情况下尝试的路径。<a href="https://github.com/yetone/magpie/blob/v0.1.4916/README.zh-CN.md">稳定版中文说明</a> · <a href="https://github.com/yetone/magpie/blob/v0.1.4916/docs/reference.md">稳定版产品参考</a> · <a href="https://github.com/yetone/magpie/blob/v0.1.4916/AGENTS.md">退役订阅与插件边界</a> · <a href="https://usemagpie.ai/docs/routing-groups">路由组指南</a> · <a href="https://usemagpie.ai/docs/agent-drift">接入状态指南</a></li>
+<li><strong>用量、预算与隐私</strong> 网关请求有实际来源和尝试记录，原生直连可能从部分 Agent 的本地历史补入用量。Claude 额度来自本机 Claude Code 的使用回执或刷新，会有时间差。同一席位可能有模型族和全局窗口，网关自身的预算另算。官网隐私页列出了日常匿名使用统计和请求归档开关。<a href="https://usemagpie.ai/docs/usage">用量统计</a> · <a href="https://usemagpie.ai/docs/quota">额度视图</a> · <a href="https://usemagpie.ai/docs/privacy">隐私说明</a> · <a href="https://usemagpie.ai/docs/masking">遮罩说明</a> · <a href="https://usemagpie.ai/docs/sync">自带存储与备份</a></li>
+<li><strong>用户反馈、设计与实际发布</strong> #1910 有逐版发行回执，#3054 的免费优先在 10 月 20 日随公开版推出。#2025 有维护者本机复核与后续发布承诺。#8198 是 11 月 29 日在较新逐版的报告和修复建议，#7212 是 11 月 19 日的旧版 Claude 交互报告。同行为在 Stable 和最新公开版的账号在线表现仍需对应账号验证。<a href="https://github.com/yetone/magpie/issues/1910">组内权重 #1910</a> · <a href="https://github.com/yetone/magpie/issues/3054">免费优先 #3054</a> · <a href="https://github.com/yetone/magpie/issues/2025">Claude Desktop 窗口 #2025</a> · <a href="https://github.com/yetone/magpie/issues/2517">压缩提示 #2517</a> · <a href="https://github.com/yetone/magpie/issues/8198">账号目录 #8198</a> · <a href="https://github.com/yetone/magpie/issues/7212">Claude 额度 #7212</a></li>
+<li><strong>许可与供应商资格</strong> MIT 适用于仓库软件，随附依赖另有声明。Claude 官方区分原版客户端用户自行登录与第三方代接入。OpenAI 2026-11-04 起的 Sign in with ChatGPT 条款对符合资格的应用有明确范围，并限制账户轮换绕开限额、汇聚额度与通用转发。Copilot SDK 的官方认证路径单独确认。<a href="https://github.com/yetone/magpie/blob/v0.1.4916/LICENSE">MIT</a> · <a href="https://github.com/yetone/magpie/blob/v0.1.4916/THIRD_PARTY_NOTICES">依赖声明</a> · <a href="https://code.claude.com/docs/en/legal-and-compliance#authentication-and-credential-use">Claude 凭据规则</a> · <a href="https://openai.com/policies/sign-in-with-chatgpt-terms/revisions/2026-11-04/#3-1-chatgpt-plan-usage">OpenAI 应用资格</a> · <a href="https://docs.github.com/en/copilot/how-tos/copilot-sdk/auth/authenticate">Copilot SDK</a> · <a href="https://www.kimi.com/code/docs/en/">Kimi Code</a> · <a href="https://docs.z.ai/devpack/overview">GLM Coding Plan</a></li>
+<li><strong>商业与同层路线</strong> 官网赞助位、桌面发行、三条替代路线取各自项目说明。六维评分和五格驱动权重是产品判断。<a href="https://usemagpie.ai/">Magpie 官网</a> · <a href="https://github.com/farion1231/cc-switch">CC Switch</a> · <a href="https://github.com/router-for-me/CLIProxyAPI">CLIProxyAPI</a> · <a href="https://docs.litellm.ai/docs/proxy/client_setup/overview">LiteLLM</a></li>
+
+<li><strong>样件和时间界线</strong> 稳定版样件的运行状态见 02 章短图注。订阅账号和真实模型线上服务维持未验证。报告事实截点为北京时间 2026-12-01，页面验证跨至次日。</li>
+</ul></details>
+
+<footer class="footer"><span>来源 · GitHub、Magpie 官方文档与上游条款、公开问题</span><time datetime="2026-12-01">2026-12-01</time></footer></main></div>
+<script>const toggles = [...document.querySelectorAll('.theme-toggle')];
+const moonIcon = toggles[0].querySelector('svg').innerHTML;
+const sunIcon = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M18 18l1.5 1.5M5 19l1.5-1.5M18 6l1.5-1.5"/>';
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  const dark = theme === 'dark';
+  toggles.forEach(button => {
+    button.setAttribute('aria-pressed', String(dark));
+    button.querySelector('svg').innerHTML = dark ? sunIcon : moonIcon;
+  });
+  try { localStorage.setItem('magpie-product-teardown-theme', theme); } catch {}
+}
+let storedTheme;
+try { storedTheme = localStorage.getItem('magpie-product-teardown-theme'); } catch {}
+setTheme(storedTheme === 'dark' ? 'dark' : 'light');
+toggles.forEach(button => button.addEventListener('click', () => {
+  setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+}));
+
+const stepButtons = [...document.querySelectorAll('#stepNav .step-btn')];
+const stepCanvas = document.getElementById('stepCanvas');
+const stepParts = [...stepCanvas.querySelectorAll('[data-steps]')];
+function focusStep(step) {
+  stepCanvas.classList.toggle('has-focus', Boolean(step));
+  stepCanvas.scrollLeft = ['2', '3', '4'].includes(step) ? stepCanvas.scrollWidth : 0;
+  stepButtons.forEach(button => {
+    const active = button.dataset.step === step;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+  stepParts.forEach(part => {
+    part.classList.toggle('lit', Boolean(step) && part.dataset.steps.split(',').includes(step));
+  });
+}
+stepButtons.forEach(button => button.addEventListener('click', () => {
+  focusStep(button.classList.contains('active') ? '' : button.dataset.step);
+}));
+document.getElementById('resetStepDiagram').addEventListener('click', () => focusStep(''));
+
+const filterButtons = [...document.querySelectorAll('#specFilter .pill-tab')];
+const specCards = [...document.querySelectorAll('.spec-card')];
+const inputs = [...document.querySelectorAll('.search-widget input')];
+const counts = [...document.querySelectorAll('.search-count')];
+const searchItems = [...document.querySelectorAll('.searchable')];
+const openedBeforeSearch = new Map();
+let category = 'all';
+let query = '';
+function applyFilter() {
+  filterButtons.forEach(button => {
+    const active = button.dataset.cat === category;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+  specCards.forEach(card => {
+    card.hidden = category !== 'all' && card.dataset.cat !== category && !(query && card.classList.contains('search-hit'));
+  });
+}
+filterButtons.forEach(button => button.addEventListener('click', () => {
+  if (query) search('');
+  category = button.dataset.cat;
+  applyFilter();
+}));
+function search(rawValue) {
+  const previousQuery = query;
+  query = rawValue.trim().toLowerCase();
+  inputs.forEach(input => { if (input.value !== rawValue) input.value = rawValue; });
+  if (!previousQuery && query) specCards.forEach(card => openedBeforeSearch.set(card, card.open));
+  let matches = 0;
+  searchItems.forEach(item => {
+    const hit = Boolean(query) && item.textContent.toLowerCase().includes(query);
+    item.classList.toggle('search-hit', hit);
+    if (hit) matches += 1;
+    if (openedBeforeSearch.has(item)) item.open = hit || openedBeforeSearch.get(item);
+  });
+  if (!query) openedBeforeSearch.clear();
+  counts.forEach(count => {
+    count.textContent = query ? (matches ? '命中 ' + matches + ' 处，回车跳转' : '没有匹配内容') : '';
+  });
+  applyFilter();
+}
+inputs.forEach(input => {
+  input.addEventListener('input', () => search(input.value));
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Escape') search('');
+    if (event.key !== 'Enter') return;
+    const firstHit = document.querySelector('.search-hit');
+    if (firstHit) {
+      input.blur();
+      firstHit.scrollIntoView({ block:'center' });
+    }
+  });
+});
+
+const progress = document.getElementById('progressBar');
+const chapterElements = [...document.querySelectorAll('.chapter')];
+const tocLinks = [...document.querySelectorAll('.toc a, .mobile-toc-strip a')];
+function syncReadingPosition() {
+  const scrollRange = document.documentElement.scrollHeight - innerHeight;
+  progress.style.width = (scrollRange ? Math.max(0, Math.min(100, scrollY / scrollRange * 100)) : 0) + '%';
+  const current = chapterElements.filter(chapter => chapter.getBoundingClientRect().top <= 175).at(-1) || chapterElements[0];
+  tocLinks.forEach(link => {
+    const active = link.hash === '#' + current.id;
+    link.classList.toggle('active', active);
+    if (active) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  });
+}
+addEventListener('scroll', syncReadingPosition, { passive:true });
+addEventListener('resize', syncReadingPosition);
+new ResizeObserver(syncReadingPosition).observe(document.getElementById('main'));
+syncReadingPosition();
+</script>
+<nav class="panda-portal-pill" aria-label="Panda AI 站点导航">
+  <a href="/#discover" title="返回 Panda AI 拆解目录"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span>全部 48 份笔记</span></a>
+  <span class="sep" aria-hidden="true"></span>
+  <a href="https://github.com/Builder-Vic/open-product-notes" target="_blank" rel="noopener noreferrer" title="GitHub 开源仓库"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.41-5.27 5.69.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg><span>GitHub</span></a>
+</nav>
+
+</body></html>

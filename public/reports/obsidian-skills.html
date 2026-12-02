@@ -1,0 +1,1779 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Obsidian Skills 产品拆解笔记 — 让 Agent 写进笔记库，也能点回原文 | Panda AI</title>
+<style>
+    /* ==========================================================================
+       Executive Editorial Brief Design Tokens (v6)
+       深色聚焦封面 × 清晰三级语义色阶 × 高对比重点锚点 × 克制研报呼吸感
+       ========================================================================== */
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-subtle: #f1f3f6;
+      --surface-hover: #eaedf2;
+
+      /* 深色封面与强焦点墨色 */
+      --hero-bg: linear-gradient(135deg, #0f172a 0%, #172554 58%, #1e3a8a 100%);
+      --hero-card: rgba(255, 255, 255, 0.08);
+      --hero-card-border: rgba(255, 255, 255, 0.14);
+
+      --border: #e2e6ee;
+      --border-strong: #c8d0de;
+
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --ink-3: #64748b;
+
+      --accent: #2563eb;
+      --accent-deep: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+
+      --pos: #047857;
+      --pos-soft: #ecfdf5;
+      --pos-border: #a7f3d0;
+
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --warn-border: #fcd34d;
+
+      --neg: #be123c;
+      --neg-soft: #fff1f2;
+      --neg-border: #fecdd3;
+
+      --radius-sm: 6px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.03);
+      --shadow-hero: 0 14px 36px rgba(15, 23, 42, 0.16);
+
+      --font: "Inter", "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+      --sidebar-w: 248px;
+      --content-max: 910px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --surface-subtle: #191f2e;
+      --surface-hover: #21293c;
+
+      --hero-bg: linear-gradient(135deg, #111827 0%, #1e293b 55%, #172554 100%);
+      --hero-card: rgba(255, 255, 255, 0.07);
+      --hero-card-border: rgba(255, 255, 255, 0.14);
+
+      --border: #232b3d;
+      --border-strong: #36425c;
+
+      --ink: #f8fafc;
+      --ink-2: #cbd5e1;
+      --ink-3: #94a3b8;
+
+      --accent: #60a5fa;
+      --accent-deep: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --accent-border: rgba(96, 165, 250, 0.34);
+
+      --pos: #34d399;
+      --pos-soft: rgba(52, 211, 153, 0.12);
+      --pos-border: rgba(52, 211, 153, 0.3);
+
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.12);
+      --warn-border: rgba(251, 191, 36, 0.3);
+
+      --neg: #fb7185;
+      --neg-soft: rgba(251, 113, 133, 0.12);
+      --neg-border: rgba(251, 113, 133, 0.3);
+
+      --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.25);
+      --shadow-hero: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .ico {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* ================= 顶部阅读进度条 ================= */
+    .progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2.5px;
+      width: 0%;
+      background: var(--accent);
+      z-index: 100;
+      transition: width 80ms linear;
+    }
+
+    /* ================= 主体双栏骨架（左侧吸顶目录 + 右侧研报正文） ================= */
+    .shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 28px;
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      gap: 44px;
+      align-items: start;
+    }
+
+    /* 左侧目录 */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 28px 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      overflow-y: auto;
+    }
+
+    .side-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .side-brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .side-brand-sub {
+      font-size: 12px;
+      color: var(--ink-3);
+      margin-top: 2px;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: border-color 140ms var(--ease);
+    }
+
+    .icon-btn:hover { border-color: var(--border-strong); color: var(--ink); }
+
+    .side-search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .side-search:focus-within { border-color: var(--accent); }
+
+    .side-search input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font-size: 13px;
+      font-family: var(--font);
+    }
+
+    .side-search input::placeholder { color: var(--ink-3); }
+
+    .search-count {
+      font-size: 11.5px;
+      color: var(--ink-3);
+      min-height: 18px;
+      margin-top: -12px;
+    }
+
+    .toc-group-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-3);
+      margin: 4px 0 6px 10px;
+      letter-spacing: 0.02em;
+    }
+
+    .toc {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .toc a {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      color: var(--ink-2);
+      transition: background 140ms var(--ease), color 140ms var(--ease);
+    }
+
+    .toc a:hover {
+      background: var(--surface-hover);
+      color: var(--ink);
+    }
+
+    .toc a.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .toc-num {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      opacity: 0.7;
+      width: 18px;
+    }
+
+    .side-ratio {
+      margin-top: auto;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--ink-3);
+      line-height: 1.55;
+    }
+
+    .ratio-bar {
+      height: 6px;
+      border-radius: 99px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      display: flex;
+      margin: 8px 0 6px;
+    }
+
+    .ratio-a { width: 65%; background: var(--accent); }
+    .ratio-b { width: 35%; background: var(--border-strong); }
+
+    /* 移动端顶栏 */
+    .mobile-bar {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mobile-toc-strip {
+      display: none;
+      overflow-x: auto;
+      white-space: nowrap;
+      padding: 8px 16px;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .mobile-toc-strip a {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 12.5px;
+      color: var(--ink-2);
+      background: var(--surface-subtle);
+      margin-right: 6px;
+    }
+
+    /* ================= 主阅读区 ================= */
+    .main {
+      max-width: var(--content-max);
+      padding: 36px 0 96px;
+      min-width: 0;
+    }
+
+    /* 报告封面头：深邃墨蓝 Hero 卡片，一眼建立视觉重心 */
+    .report-header {
+      background: var(--hero-bg);
+      color: #f8fafc;
+      border-radius: 20px;
+      padding: 32px 34px 28px;
+      margin-bottom: 40px;
+      box-shadow: var(--shadow-hero);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .report-header::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(600px circle at 92% 8%, rgba(96, 165, 250, 0.24), transparent 55%);
+      pointer-events: none;
+    }
+
+    .report-header > * { position: relative; z-index: 1; }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      font-size: 12.5px;
+      color: rgba(226, 232, 240, 0.78);
+      margin-bottom: 16px;
+    }
+
+    .meta-strip a {
+      color: #93c5fd;
+      font-weight: 600;
+    }
+
+    .meta-strip a:hover { text-decoration: underline; }
+
+    .report-title {
+      margin: 0 0 12px;
+      font-size: clamp(26px, 3.4vw, 36px);
+      font-weight: 800;
+      line-height: 1.24;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+      color: #ffffff;
+    }
+
+    .report-lead {
+      margin: 0 0 24px;
+      font-size: 15.5px;
+      line-height: 1.68;
+      color: rgba(226, 232, 240, 0.9);
+      max-width: 780px;
+    }
+
+    /* 关键数据条（深色封面上的高对比半透明仪表卡） */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat-card {
+      background: var(--hero-card);
+      border: 1px solid var(--hero-card-border);
+      border-radius: var(--radius-md);
+      padding: 14px 15px;
+      backdrop-filter: blur(8px);
+    }
+
+    .stat-card:first-child {
+      background: rgba(59, 130, 246, 0.24);
+      border-color: rgba(147, 197, 253, 0.45);
+    }
+
+    .stat-label {
+      font-size: 11.5px;
+      color: rgba(203, 213, 225, 0.82);
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+
+    .stat-val {
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: #ffffff;
+    }
+
+    .stat-card:first-child .stat-val { color: #fde68a; }
+
+    .stat-hint {
+      font-size: 11.5px;
+      color: rgba(203, 213, 225, 0.72);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    /* 章节排版 */
+    .chapter {
+      padding-top: 48px;
+      margin-top: 48px;
+      border-top: 1px solid var(--border);
+      scroll-margin-top: 24px;
+    }
+
+    .chapter:first-of-type {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .ch-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .ch-weight {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 1px 8px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .ch-title {
+      margin: 0 0 10px;
+      font-size: 24px;
+      font-weight: 750;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+    }
+
+    .ch-verdict {
+      margin: 0 0 24px;
+      padding: 16px 20px;
+      border-left: 4px solid var(--accent);
+      background: linear-gradient(90deg, var(--accent-soft) 0%, var(--surface) 65%);
+      border-top: 1px solid var(--accent-border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      font-size: 15.2px;
+      color: var(--ink);
+      line-height: 1.7;
+      box-shadow: var(--shadow-card);
+    }
+
+    .sub-heading {
+      margin: 30px 0 14px;
+      font-size: 17px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 证据置信度标签 */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 8px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .tag-fact { background: var(--pos-soft); color: var(--pos); border-color: var(--pos-border); }
+    .tag-infer { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+    .tag-risk { background: var(--neg-soft); color: var(--neg); border-color: var(--neg-border); }
+    .tag-warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-border); }
+    .tag-neutral { background: var(--surface-subtle); color: var(--ink-2); border-color: var(--border); }
+
+    /* 结论要点清单 */
+    .takeaway-list {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .takeaway-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 18px;
+      display: grid;
+      grid-template-columns: 30px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      box-shadow: var(--shadow-card);
+    }
+
+    .takeaway-idx {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      margin-top: 1px;
+    }
+
+    .takeaway-item:last-child .takeaway-idx {
+      background: var(--neg);
+    }
+
+    .takeaway-item strong { color: var(--ink); }
+    .takeaway-item p { margin: 0; color: var(--ink-2); font-size: 14.5px; }
+
+    /* 六维评分条 */
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .score-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .score-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+
+    .score-dim { font-size: 13.5px; font-weight: 700; }
+    .score-num { font-size: 15px; font-weight: 750; color: var(--accent); }
+
+    .score-track {
+      height: 5px;
+      border-radius: 99px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .score-fill { height: 100%; background: var(--accent); border-radius: 99px; }
+    .score-reason { font-size: 12.5px; color: var(--ink-3); line-height: 1.5; }
+
+    /* 图表容器 */
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      margin-bottom: 20px;
+    }
+
+    .chart-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .chart-title { font-size: 15.5px; font-weight: 700; margin: 0; }
+    .chart-sub { font-size: 12.5px; color: var(--ink-3); }
+
+    .caveat {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      font-size: 12.5px;
+      color: var(--ink-3);
+      line-height: 1.55;
+    }
+
+    /* 驱动因素条 */
+    .driver-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .driver-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+    }
+
+    .driver-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .driver-name { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .driver-desc { font-size: 14px; color: var(--ink-2); margin: 0; }
+
+    .dots {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .dot.on { background: var(--accent); border-color: var(--accent); }
+
+    /* 时间线阶段卡片 */
+    .phase-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .phase-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .phase-card.risk-border { border-color: var(--neg-border); background: color-mix(in srgb, var(--neg-soft) 45%, var(--surface)); }
+
+    .phase-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-3);
+    }
+
+    .phase-card h4 { margin: 0; font-size: 15.5px; font-weight: 700; }
+    .phase-card p { margin: 0; font-size: 13.8px; color: var(--ink-2); line-height: 1.62; }
+    .phase-lesson {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    /* 通用表格 */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      margin-bottom: 18px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.8px;
+      line-height: 1.58;
+    }
+
+    th {
+      text-align: left;
+      padding: 11px 14px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      color: var(--ink-2);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr.self-row td { background: var(--accent-soft); color: var(--ink); }
+    td strong { color: var(--ink); }
+
+    /* 产品架构图与 Archify 步骤联动图样式（融合 diagram-design + archify） */
+    .diagram-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--ink-3);
+      align-items: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+    }
+
+    .legend-swatch.focal { background: var(--accent-deep); border-color: var(--accent-deep); border-width: 1.5px; }
+    .legend-swatch.risk { background: var(--warn-soft); border-color: var(--warn); }
+    .legend-swatch.bg { background: var(--surface-subtle); border-style: dashed; }
+
+    .step-diagram-split {
+      display: grid;
+      grid-template-columns: 272px minmax(0, 1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .step-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .step-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      transition: border-color 140ms var(--ease), background 140ms var(--ease);
+    }
+
+    .step-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+    }
+
+    .step-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .step-btn-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    .step-btn-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink-2);
+    }
+
+    .step-btn.active .step-btn-num {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .step-btn-desc {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--ink-3);
+    }
+
+    .step-canvas {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    .svg-node, .svg-edge {
+      transition: opacity 180ms var(--ease);
+    }
+
+    .step-canvas.has-focus .svg-node:not(.lit),
+    .step-canvas.has-focus .svg-edge:not(.lit) {
+      opacity: 0.24;
+    }
+
+    .step-canvas.has-focus .svg-node.lit rect.node-box {
+      stroke: var(--accent);
+      stroke-width: 2;
+    }
+
+    /* 用户旅程横条 */
+    .journey-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .journey-step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: 126px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .journey-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .journey-stage strong { font-size: 14.5px; }
+    .journey-time { font-size: 12px; color: var(--ink-3); font-family: var(--font-mono); }
+
+    .journey-body { font-size: 14px; color: var(--ink-2); }
+    .journey-body p { margin: 0 0 6px; }
+    .journey-body p:last-child { margin-bottom: 0; }
+    .journey-note { font-size: 13.5px; color: var(--ink); background: var(--surface-subtle); padding: 8px 12px; border-radius: var(--radius-sm); margin-top: 8px; }
+
+    /* 杀手功能：交互式反向 PRD 规格卡（可展开/筛选） */
+    .pill-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .pill-tab {
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      transition: all 140ms var(--ease);
+    }
+
+    .pill-tab:hover { border-color: var(--border-strong); color: var(--ink); }
+    .pill-tab.active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+    .spec-stack {
+      display: grid;
+      gap: 14px;
+    }
+
+    .spec-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .spec-trigger {
+      width: 100%;
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: left;
+      transition: background 140ms var(--ease);
+    }
+
+    .spec-trigger:hover { background: var(--surface-hover); }
+
+    .spec-head-left { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .spec-title { font-size: 16.5px; font-weight: 750; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .spec-sub { font-size: 13.5px; color: var(--ink-3); }
+
+    .chev { transition: transform 180ms var(--ease); color: var(--ink-3); }
+    .spec-card.open .chev { transform: rotate(180deg); color: var(--ink); }
+
+    .spec-body {
+      display: none;
+      padding: 0 22px 22px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .spec-card.open .spec-body { display: block; }
+
+    .spec-grid {
+      padding-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .spec-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 17px;
+    }
+
+    .spec-box h5 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-3);
+    }
+
+    .spec-box ul {
+      margin: 0;
+      padding-left: 17px;
+      font-size: 13.8px;
+      color: var(--ink-2);
+      line-height: 1.65;
+    }
+
+    .spec-box li + li { margin-top: 6px; }
+    .spec-box strong { color: var(--ink); }
+
+    /* 双栏卡片 */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+
+    .card h4 { margin: 0 0 8px; font-size: 15.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .card p { margin: 0; font-size: 14px; color: var(--ink-2); line-height: 1.65; }
+    .card ul { margin: 8px 0 0; padding-left: 18px; font-size: 13.8px; color: var(--ink-2); line-height: 1.65; }
+    .card li + li { margin-top: 5px; }
+    .card strong { color: var(--ink); }
+
+    /* 借鉴卡：按 P0 / P1 / 避坑拉出清晰语义顶边色条 */
+    .borrow-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .borrow-row:has(.tag-fact) { border-top-color: var(--pos); }
+    .borrow-row:has(.tag-risk) {
+      border-top-color: var(--neg);
+      background: color-mix(in srgb, var(--neg-soft) 40%, var(--surface));
+    }
+
+    .chart-card, .spec-card, .card, .phase-card, .driver-row, .score-card {
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-pos { border-top: 3px solid var(--pos); }
+    .card-neg { border-top: 3px solid var(--neg); }
+    .card-warn { border-top: 3px solid var(--warn); }
+    .card-accent { border-top: 3px solid var(--accent); }
+
+    .borrow-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .borrow-title { font-size: 16px; font-weight: 750; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .borrow-cols {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .borrow-cell {
+      background: var(--surface-subtle);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      font-size: 13.5px;
+      color: var(--ink-2);
+      line-height: 1.6;
+    }
+
+    .borrow-cell b { display: block; font-size: 12px; color: var(--ink-3); margin-bottom: 3px; }
+
+    /* 搜索高亮 */
+    .search-hit { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .search-dim { opacity: 0.28; }
+
+    .footer {
+      margin-top: 56px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--ink-3);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* ================= 响应式 ================= */
+    @media (max-width: 1024px) {
+      .shell { grid-template-columns: 1fr; gap: 0; padding: 0 20px; }
+      .sidebar { display: none; }
+      .mobile-bar { display: flex; }
+      .mobile-toc-strip { display: block; }
+      .main { padding-top: 24px; }
+      .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .step-diagram-split { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .shell { padding: 0 16px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .score-grid, .phase-grid, .spec-grid, .grid-2, .borrow-cols { grid-template-columns: 1fr; }
+      .journey-step { grid-template-columns: 1fr; gap: 8px; }
+      .chart-card { padding: 16px; }
+      .spec-trigger { padding: 15px 16px; }
+      .spec-body { padding: 0 16px 16px; }
+    }
+  
+html { overflow-x: visible; }
+.main { width: 100%; }
+.report-header { min-width: 0; }
+.stat-card:first-child { background: rgba(245, 182, 85, .15); border-color: rgba(253, 230, 138, .54); }
+.ch-verdict { border-left-color: var(--accent-deep); }
+:root:not([data-theme=dark]) { --neg:#a23c36; --neg-soft:#fff1ed; --neg-border:#f3c9c1; }
+:root[data-theme=dark] { --accent-deep:#1d4ed8; --neg:#ff8d7d; }
+figure { margin-inline: 0; }
+.card p + p { margin-top: 10px; }
+.chart-head div:first-child { min-width: 0; }
+.diagram-scroll { overflow-x: auto; min-width: 0; }
+.diagram-graphic, .growth-graphic { display: block; }
+.diagram-graphic { min-width: 530px; }
+.growth-graphic { min-width: 580px; }
+.step-canvas { display: block; padding: 8px; background: var(--surface-subtle); }
+.step-canvas .flow-graphic { min-width: 388px; max-width: 480px; margin: 0 auto; }
+.step-btn-desc { display: block; }
+.step-canvas.has-focus .svg-node.lit .node-box { stroke: var(--accent); stroke-width: 1; }
+.step-canvas.has-focus .svg-edge.lit path, .step-canvas.has-focus .svg-edge.lit line { stroke: var(--accent); }
+.step-canvas.has-focus .svg-edge.lit text { fill: var(--accent); font-weight: 750; }
+.table-wrap table { min-width: 620px; }
+.spec-body p { font-size: 14px; color: var(--ink-2); margin: 0; }
+.spec-body, .spec-card[hidden] { display: none; }
+.spec-card.open:not([hidden]) .spec-body { display: block; }
+.sources { margin-top: 32px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.sources summary { cursor: pointer; padding: 16px 18px; font-weight: 720; }
+.source-body { padding: 0 18px 18px; overflow-wrap: anywhere; font-size: 13.5px; color: var(--ink-2); }
+.source-body h3 { font-size: 14px; margin: 18px 0 6px; }
+.source-body ul { margin: 0; padding-inline-start: 19px; }
+.source-body li + li { margin-top: 8px; }
+.source-body a { text-decoration: underline; text-underline-offset: 2px; color: var(--accent); }
+.mobile-search { display: none; }
+.searchable { scroll-margin-block: 126px 32px; }
+.search-dim { opacity: .46; }
+button:focus-visible, a:focus-visible, summary:focus-visible, [tabindex="0"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media(max-width:1024px) {
+  .mobile-bar { flex-wrap: wrap; padding-bottom: 8px; }
+  .mobile-search { display: block; padding: 0 16px 8px; background: var(--bg); width: 100%; }
+  .mobile-search .search-count { margin: 2px 0 0; min-height: 0; }
+  .mobile-toc-strip { padding-top: 0; }
+  .chapter { scroll-margin-top: 64px; }
+}
+@media(max-width:680px) {
+  .report-header { padding: 23px 17px 19px; }
+  .stat-card { padding-inline: 10px; }
+  .stats-grid .stat-card:last-child { grid-column: 1 / -1; }
+  .stat-val { font-size: 21px; }
+  .chart-card { padding: 12px; }
+  .ch-title { font-size: 22px; }
+  .chapter { padding-top: 32px; margin-top: 32px; }
+  .step-canvas .flow-graphic { margin: 0; }
+  .borrow-row, .card { padding-inline: 15px; }
+}
+@media(prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
+}
+.host-note { margin: 0 0 16px; color: var(--ink-2); font-size: 14px; }
+.mobile-toc-strip a.active { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+@media (max-width: 680px) {
+  .diagram-scroll { scrollbar-width: thin; scrollbar-color: var(--border-strong) var(--surface-subtle); }
+}
+</style>
+<!-- pandaai-teardown-seo:start -->
+<meta name="description" content="复用已有的本机笔记，把查找、引用、整理和交付变成一段可复查的工作。用户可在 Obsidian 打开文件，沿链接核对来源，再决定是否改动原件。" />
+<meta name="keywords" content="Obsidian Skills, obsidianmd/obsidian-skills, 开源产品拆解, AI产品经理, 反向PRD, open-product-notes, Panda AI" />
+<link rel="canonical" href="https://pandaai.me/reports/obsidian-skills.html" />
+<link rel="icon" href="/brand/favicon.ico" />
+<link rel="apple-touch-icon" href="/brand/panda-keycap-icon.png" />
+<meta property="og:site_name" content="Panda AI" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Obsidian Skills 产品拆解笔记 — 让 Agent 写进笔记库，也能点回原文 | Panda AI" />
+<meta property="og:description" content="复用已有的本机笔记，把查找、引用、整理和交付变成一段可复查的工作。用户可在 Obsidian 打开文件，沿链接核对来源，再决定是否改动原件。" />
+<meta property="og:url" content="https://pandaai.me/reports/obsidian-skills.html" />
+<meta property="og:image" content="https://pandaai.me/brand/og-cover.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Obsidian Skills 产品拆解笔记 — 让 Agent 写进笔记库，也能点回原文 | Panda AI" />
+<meta name="twitter:description" content="复用已有的本机笔记，把查找、引用、整理和交付变成一段可复查的工作。用户可在 Obsidian 打开文件，沿链接核对来源，再决定是否改动原件。" />
+<meta name="twitter:image" content="https://pandaai.me/brand/og-cover.png" />
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Obsidian Skills：让 Agent 写进笔记库，也能点回原文", "description": "复用已有的本机笔记，把查找、引用、整理和交付变成一段可复查的工作。用户可在 Obsidian 打开文件，沿链接核对来源，再决定是否改动原件。", "url": "https://pandaai.me/reports/obsidian-skills.html", "image": "https://pandaai.me/brand/og-cover.png", "datePublished": "2026-12-02", "dateModified": "2026-12-02", "inLanguage": "zh-CN", "author": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me"}, "publisher": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me", "logo": {"@type": "ImageObject", "url": "https://pandaai.me/brand/panda-keycap-icon.png"}}, "about": {"@type": "SoftwareApplication", "name": "Obsidian Skills", "codeRepository": "https://github.com/obsidianmd/obsidian-skills"}, "isPartOf": {"@type": "WebSite", "name": "Panda AI — Open Product Notes", "url": "https://pandaai.me"}}</script>
+<script id="pandaai-ga4" data-measurement-id="G-YMZTP6SZQZ">
+(() => {
+  const id = document.currentScript.dataset.measurementId;
+  if (location.hostname !== 'pandaai.me' || !/^G-[A-Z0-9]+$/.test(id)) return;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function(){ window.dataLayer.push(arguments); };
+  window.gtag('js', new Date());
+  window.gtag('config', id);
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+  document.head.appendChild(s);
+})();
+</script>
+<style id="pandaai-portal-bar-css">
+.panda-portal-pill{position:fixed;right:18px;bottom:18px;z-index:9999;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(18,18,18,.92);color:#f5f5f5;border:1px solid rgba(198,255,74,.32);box-shadow:0 14px 32px rgba(0,0,0,.35);backdrop-filter:blur(12px);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Inter",sans-serif;font-size:12px;font-weight:600;line-height:1}
+.panda-portal-pill a{color:#f5f5f5 !important;text-decoration:none !important;display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:999px;transition:background .15s ease,color .15s ease}
+.panda-portal-pill a:hover{background:rgba(198,255,74,.16);color:#C6FF4A !important}
+.panda-portal-pill .sep{width:1px;height:12px;background:rgba(255,255,255,.2)}
+@media print{.panda-portal-pill{display:none !important}}
+</style>
+<!-- pandaai-teardown-seo:end -->
+
+</head>
+<body>
+<div class="progress-bar" id="progressBar" aria-hidden="true"></div>
+<header class="mobile-bar"><strong>Obsidian Skills</strong><button class="icon-btn" type="button" aria-label="深色模式" aria-pressed="false" data-theme-toggle><svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg></button></header>
+<div class="mobile-search"><label class="side-search">
+<svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+<input type="search" aria-label="搜索报告" placeholder="搜索功能、规则、痛点" autocomplete="off" data-search></label>
+<div class="search-count" role="status" data-search-status></div></div>
+<nav class="mobile-toc-strip" data-toc aria-label="移动端章节目录"><a href="#ch0"><span class="toc-num">00</span> 结论与评分</a><a href="#ch1"><span class="toc-num">01</span> 定位与增长</a><a href="#ch2"><span class="toc-num">02</span> 产品与旅程</a><a href="#ch3"><span class="toc-num">03</span> 核心规格</a><a href="#ch4"><span class="toc-num">04</span> 异常与回退</a><a href="#ch5"><span class="toc-num">05</span> 质检与返工</a><a href="#ch6"><span class="toc-num">06</span> 社区与借鉴</a></nav>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="side-brand"><div><div class="side-brand-title">Obsidian Skills</div><div class="side-brand-sub">产品深度拆解 · 2026-12-02</div></div><button class="icon-btn" type="button" aria-label="深色模式" aria-pressed="false" data-theme-toggle><svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg></button></div>
+    <label class="side-search">
+<svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+<input type="search" aria-label="搜索报告" placeholder="搜索功能、规则、痛点" autocomplete="off" data-search></label>
+<div class="search-count" role="status" data-search-status></div>
+    <nav class="toc" data-toc aria-label="章节目录"><a href="#ch0"><span class="toc-num">00</span> 结论与评分</a><a href="#ch1"><span class="toc-num">01</span> 定位与增长</a><a href="#ch2"><span class="toc-num">02</span> 产品与旅程</a><a href="#ch3"><span class="toc-num">03</span> 核心规格</a><a href="#ch4"><span class="toc-num">04</span> 异常与回退</a><a href="#ch5"><span class="toc-num">05</span> 质检与返工</a><a href="#ch6"><span class="toc-num">06</span> 社区与借鉴</a></nav>
+    <div class="side-ratio"><strong>报告结构</strong><div class="ratio-bar" aria-hidden="true"><div class="ratio-a"></div><div class="ratio-b"></div></div>65% 产品能力与工作流<br>35% 定位、增长与商业</div>
+  </aside>
+  <main class="main"><header class="report-header">
+  <div class="meta-strip"><span>产品深度拆解</span><span>·</span><a href="https://github.com/obsidianmd/obsidian-skills">Obsidian 官方仓库</a><span>·</span><span>正式版 1.2.3</span></div>
+  <h1 class="report-title">Obsidian Skills<br>让 Agent 写进笔记库，也能点回原文</h1>
+  <p class="report-lead">复用已有的本机笔记，把查找、引用、整理和交付变成一段可复查的工作。用户可在 Obsidian 打开文件，沿链接核对来源，再决定是否改动原件。</p>
+  <div class="stats-grid tabular"><div class="stat-card searchable"><div class="stat-label">GitHub Stars</div><div class="stat-val">55,528</div><div class="stat-hint">公开累计关注</div></div><div class="stat-card searchable"><div class="stat-label">GitHub Forks</div><div class="stat-val">3,939</div><div class="stat-hint">公开仓库派生</div></div><div class="stat-card searchable"><div class="stat-label">技能</div><div class="stat-val">7 项</div><div class="stat-hint">从笔记到同步与发布</div></div><div class="stat-card searchable"><div class="stat-label">原生格式</div><div class="stat-val">3 类</div><div class="stat-hint">笔记、视图、画布</div></div><div class="stat-card searchable"><div class="stat-label">正式发布</div><div class="stat-val">5 次</div><div class="stat-hint">11 月可核正式版本</div></div></div>
+</header><section class="chapter" id="ch0">
+  <div class="ch-kicker">00 · 执行摘要</div>
+  <h2 class="ch-title">把一次聊天变成可回访、可复用的笔记</h2>
+  <p class="ch-verdict searchable"><b>推断</b>　Obsidian Skills 最适合已经用本地笔记积累资料的人。用户能把整理工作委托给 Agent，再回到熟悉的笔记库，沿链接看来源、用视图看进度。产品取舍取决于两件事：宿主能接触哪些文件，以及这次生成的是新产物还是原件改动。</p>
+  <div class="takeaway-list">
+    <div class="takeaway-item searchable"><span class="takeaway-idx">1</span><p><strong>安装能让 Agent 掌握七套操作规则。</strong> <span class="tag tag-fact">事实</span> Markdown、Bases 和 Canvas 技能教它生产正确格式。桌面命令、无界面同步与发布、网页提取和模板渲染各走自己的工具。</p></div>
+    <div class="takeaway-item searchable"><span class="takeaway-idx">2</span><p><strong>首次价值可以验到一条链接。</strong> <span class="tag tag-infer">推断</span> 让 Agent 从一个项目目录挑两条来源，新建一页周报。打开周报、逐条点回原笔记，再核对原件内容。比直接尝试批量整理全库更容易判断值不值得继续用。</p></div>
+    <div class="takeaway-item searchable"><span class="takeaway-idx">3</span><p><strong>同一批笔记可以有多套组织方式。</strong> <span class="tag tag-fact">事实</span> 一篇笔记保留正文和属性。Bases 用它生成表、卡片或看板，Canvas 将它摆进可连线的画布。改视图配置、修改笔记属性、移动笔记是三类不同的变更。</p></div>
+    <div class="takeaway-item searchable"><span class="takeaway-idx">4</span><p><strong>官方分发压低了尝试成本。</strong> <span class="tag tag-infer">推断</span> Obsidian 用户复用既有 vault，Agent 用户复用既有宿主。公开技能把格式和操作写成可迁移的说明，使用门槛随已配置的环境降低。</p></div>
+    <div class="takeaway-item searchable"><span class="takeaway-idx">5</span><p><strong>默认目标是最容易误写的地方。</strong> <span class="tag tag-fact">事实</span> 参数缺省时命令可能使用当前目录所属库、最近聚焦的库或活动文件。多库、同名笔记、整理移动和批量覆盖，都应在动作前显示明确目标。</p></div>
+  </div>
+  <div class="score-grid"><div class="score-card searchable"><div class="score-top"><span class="score-dim">定位与差异化</span><span class="score-num">4.7 / 5</span></div>
+<div class="score-track" aria-hidden="true"><div class="score-fill" style="width:94%"></div></div><div class="score-reason">贴合本机笔记和开放格式，能复用已有库和 Agent。</div></div><div class="score-card searchable"><div class="score-top"><span class="score-dim">本地工作流</span><span class="score-num">4.3 / 5</span></div>
+<div class="score-track" aria-hidden="true"><div class="score-fill" style="width:86%"></div></div><div class="score-reason">搜索、反链和视图能衔接，操作反馈分散在宿主与应用里。</div></div><div class="score-card searchable"><div class="score-top"><span class="score-dim">增长与生态</span><span class="score-num">4.6 / 5</span></div>
+<div class="score-track" aria-hidden="true"><div class="score-fill" style="width:92%"></div></div><div class="score-reason">逾 5.5 万星，已进入多个主流 Agent 的安装入口。</div></div><div class="score-card searchable"><div class="score-top"><span class="score-dim">首次上手</span><span class="score-num">3.4 / 5</span></div>
+<div class="score-track" aria-hidden="true"><div class="score-fill" style="width:68%"></div></div><div class="score-reason">生成格式简单，实际落库要过权限、版本和目标库三关。</div></div><div class="score-card searchable"><div class="score-top"><span class="score-dim">可控与可验证</span><span class="score-num">3.5 / 5</span></div>
+<div class="score-track" aria-hidden="true"><div class="score-fill" style="width:70%"></div></div><div class="score-reason">规则写得细，用户侧的写入预览、回退和记录仍取决于宿主。</div></div><div class="score-card searchable"><div class="score-top"><span class="score-dim">产品可借鉴度</span><span class="score-num">4.7 / 5</span></div>
+<div class="score-track" aria-hidden="true"><div class="score-fill" style="width:94%"></div></div><div class="score-reason">引用、原件、视图、发布是可直接迁移的产品关系。</div></div></div>
+</section>
+<section class="chapter" id="ch1">
+  <div class="ch-kicker">01 · 定位、增长与商业</div>
+  <h2 class="ch-title">为什么一套规则能收获 5.5 万星</h2>
+  <p class="ch-verdict searchable"><b>推断</b>　用户已经有笔记，也已经有 Agent。Obsidian Skills 把两边最难对齐的东西做成了公共规则：如何找到对的笔记、用原生格式落结果、把能点开的链接留给下一次工作。</p>
+  <figure class="chart-card searchable">
+    <div class="chart-head"><h3 class="chart-title">GitHub 累计 Stars</h3><span class="chart-sub">横轴按实际日期间隔绘制 · 单位：星</span></div>
+    <div class="diagram-scroll" tabindex="0" aria-label="可横向滚动的 Star 增长图"><svg class="growth-graphic" viewBox="0 0 750 312" width="100%" role="img" aria-labelledby="growth-title">
+<title id="growth-title">可核累计 Stars 快照，独立标注发布节点</title>
+<defs><linearGradient id="growth-area" x2="0%" y2="100%"><stop offset="0%" stop-color="var(--accent)" stop-opacity=".22"/><stop offset="100%" stop-color="var(--accent)" stop-opacity=".025"/></linearGradient></defs><line x1="62" y1="222.0" x2="712" y2="222.0" stroke="var(--border-strong)" stroke-dasharray="3 4"/><text x="52" y="226.0" text-anchor="end" fill="var(--ink-3)" font-size="12">0k</text><line x1="62" y1="176.5" x2="712" y2="176.5" stroke="var(--border-strong)" stroke-dasharray="3 4"/><text x="52" y="180.5" text-anchor="end" fill="var(--ink-3)" font-size="12">15k</text><line x1="62" y1="131.0" x2="712" y2="131.0" stroke="var(--border-strong)" stroke-dasharray="3 4"/><text x="52" y="135.0" text-anchor="end" fill="var(--ink-3)" font-size="12">30k</text><line x1="62" y1="85.5" x2="712" y2="85.5" stroke="var(--border-strong)" stroke-dasharray="3 4"/><text x="52" y="89.5" text-anchor="end" fill="var(--ink-3)" font-size="12">45k</text><line x1="62" y1="40.0" x2="712" y2="40.0" stroke="var(--border-strong)" stroke-dasharray="3 4"/><text x="52" y="44.0" text-anchor="end" fill="var(--ink-3)" font-size="12">60k</text><path d="M 218.2 171.8 L 499.2 81.9 L 565.6 75.0 L 645.6 69.5 L 702.2 58.5 L 706.1 57.2 L 710.0 54.7 L 712.0 53.6 V 222 H 218.2 Z" fill="url(#growth-area)"/><path d="M 62 222 L 218.2 171.8 V 222 Z" fill="var(--accent)" opacity=".035"/><path d="M 62 222 L 218.2 171.8" fill="none" stroke="var(--accent)" stroke-dasharray="6 5" opacity=".65" stroke-width="2"/><path d="M 218.2 171.8 L 499.2 81.9 L 565.6 75.0 L 645.6 69.5 L 702.2 58.5 L 706.1 57.2 L 710.0 54.7 L 712.0 53.6" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="218.2" cy="171.8" r="3.7" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.65"><title>03-23 · 16,547</title></circle><circle cx="499.2" cy="81.9" r="3.7" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.65"><title>08-14 · 46,202</title></circle><circle cx="565.6" cy="75.0" r="3.7" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.65"><title>09-17 · 48,446</title></circle><circle cx="645.6" cy="69.5" r="3.7" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.65"><title>10-28 · 50,288</title></circle><circle cx="702.2" cy="58.5" r="2.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.65"><title>11-26 · 53,910</title></circle><circle cx="706.1" cy="57.2" r="2.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.65"><title>11-28 · 54,325</title></circle><circle cx="710.0" cy="54.7" r="2.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.65"><title>11-30 · 55,169</title></circle><circle cx="712.0" cy="53.6" r="3.7" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.65"><title>12-01 · 55,528</title></circle><text x="218.2" y="160.8" text-anchor="middle" fill="var(--ink)" font-size="12" font-weight="700">16,547</text><text x="499.2" y="69.9" text-anchor="middle" fill="var(--ink)" font-size="12" font-weight="700">46,202</text><text x="645.6" y="93.5" text-anchor="middle" fill="var(--ink)" font-size="12" font-weight="700">50,288</text><text x="712.0" y="38.6" text-anchor="end" fill="var(--ink)" font-size="12" font-weight="700">55,528</text><text x="62.0" y="241" text-anchor="middle" fill="var(--ink-3)" font-size="12">01-02</text><text x="218.2" y="241" text-anchor="middle" fill="var(--ink-3)" font-size="12">03-23</text><text x="354.8" y="241" text-anchor="middle" fill="var(--ink-3)" font-size="12">06-01</text><text x="499.2" y="241" text-anchor="middle" fill="var(--ink-3)" font-size="12">08-14</text><text x="645.6" y="241" text-anchor="middle" fill="var(--ink-3)" font-size="12">10-28</text><text x="712.0" y="241" text-anchor="end" fill="var(--ink-3)" font-size="12">12-01</text><line x1="62" y1="274" x2="712" y2="274" stroke="var(--border-strong)"/><text x="62" y="265" fill="var(--ink-3)" font-size="11">独立事件</text><rect x="59.0" y="271" width="6" height="6" rx="1" fill="var(--ink-3)"/><text x="62.0" y="298" text-anchor="start" fill="var(--ink-2)" font-size="11">建仓</text><rect x="168.3" y="271" width="6" height="6" rx="1" fill="var(--ink-3)"/><text x="171.3" y="298" text-anchor="start" fill="var(--ink-2)" font-size="11">桌面 CLI 公开</text><rect x="670.0" y="271" width="6" height="6" rx="1" fill="var(--ink-3)"/><text x="668.0" y="265" text-anchor="end" fill="var(--ink-2)" font-size="11">迁入官方组织</text><rect x="697.3" y="271" width="6" height="6" rx="1" fill="var(--ink-3)"/><text x="708.3" y="298" text-anchor="end" fill="var(--ink-2)" font-size="11">1.2.3 发布</text></svg></div>
+    <div class="caveat">实线连接公开累计快照。建仓至首个可核快照以虚线标示。下方方块为独立事件，锚点数值和来源见文末。</div>
+  </figure>
+  <h3 class="sub-heading">公开里程碑</h3>
+  <div class="phase-grid">
+    <article class="phase-card searchable"><div class="phase-meta"><span>1 月 · 规则先行</span><span class="tag tag-fact">事实</span></div><h4>先让 Agent 学会写 Obsidian 文件</h4><p>仓库从三种原生格式起步。已有笔记库的人可以先用示例验证生成物，格式知识也能用于纯聊天。</p></article>
+    <article class="phase-card searchable"><div class="phase-meta"><span>2–3 月 · 本机操作</span><span class="tag tag-fact">事实</span></div><h4>桌面命令公开，技能开始接住操作任务</h4><p>2 月加入 CLI 和网页提取指引，2 月 27 日桌面 1.12 公开推出 CLI。3 月 23 日外部快照记录 16,547 星。用户可以从格式生成进一步做到搜索、读取和落库。</p></article>
+    <article class="phase-card searchable"><div class="phase-meta"><span>8–10 月 · 批量与复用</span><span class="tag tag-fact">事实</span></div><h4>模板补上从结构化资料批量产笔记的场景</h4><p>8 月 14 日快照 46,202 星，10 月 28 日 50,288 星。一套模板可重复生产相同字段和来源链接，让导入和后续 Bases 查询使用同一套属性。</p></article>
+    <article class="phase-card searchable"><div class="phase-meta"><span>11 月 · 官方插件交付</span><span class="tag tag-fact">事实</span></div><h4>迁入官方组织，连续补齐宿主入口</h4><p>1.1.0 迁仓，并统一 Claude Code、Codex 与 Cursor 的插件交付。1.2.0 增加无界面同步与发布、Gemini CLI 入口。随后 1.2.1 补 Grok Bot 识别，1.2.2 进入 Claude 官方目录并补同步和网页读取规则，1.2.3 补 Antigravity。</p></article>
+  </div>
+  <h3 class="sub-heading">五个增长驱动</h3>
+  <div class="driver-list"><article class="driver-row searchable"><div class="driver-top"><div class="driver-name">既有笔记库可直接复用 <span class="tag tag-infer">推断</span></div><div class="dots" aria-label="权重 5 / 5"><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i></div></div><p class="driver-desc">把 Agent 接到用户多年积累的 Markdown。迁移成本低，取材和写回能在熟悉的文件组织里发生。</p></article><article class="driver-row searchable"><div class="driver-top"><div class="driver-name">专有写法难靠模型猜 <span class="tag tag-infer">推断</span></div><div class="dots" aria-label="权重 5 / 5"><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i></div></div><p class="driver-desc">属性、别名、嵌入、表格转义和 Canvas 关系有明确规则。一次把格式教给宿主，后续同类任务可反复调用。</p></article><article class="driver-row searchable"><div class="driver-top"><div class="driver-name">桌面命令把示例接到了操作 <span class="tag tag-infer">推断</span></div><div class="dots" aria-label="权重 4 / 5"><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot"></i></div></div><p class="driver-desc">用户可以搜索、查反链、读任务和写文件。在演示中，点开新笔记并返回原文就能说明价值。</p></article><article class="driver-row searchable"><div class="driver-top"><div class="driver-name">多个宿主的官方入口 <span class="tag tag-infer">推断</span></div><div class="dots" aria-label="权重 4 / 5"><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot"></i></div></div><p class="driver-desc">Claude、Codex、Cursor 等渠道让用户在原工具里安装。11 月迭代同时处理了安装和旧版本交付问题。</p></article><article class="driver-row searchable"><div class="driver-top"><div class="driver-name">厂商作者发布与社区扩散 <span class="tag tag-infer">推断</span></div><div class="dots" aria-label="权重 3 / 5"><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot"></i><i class="dot"></i></div></div><p class="driver-desc">早期用户讨论如何按自己的库改技能。MIT 允许在保留声明的前提下传播、修改和二次打包。</p></article></div>
+  <h3 class="sub-heading">同一任务的四条路线</h3>
+  <div class="table-wrap searchable" tabindex="0" aria-label="四条替代路线对照">
+    <table><thead><tr><th>路线与实例</th><th>如何找到和保存</th><th>能接住的工作</th><th>用户承担的代价</th></tr></thead>
+    <tbody>
+      <tr class="self-row"><td><strong>技能包＋本机执行</strong><br>Obsidian Skills</td><td>在 Agent 宿主中加载规则，通过本机文件或桌面命令访问目标库。</td><td>原生笔记、属性、跨笔记引用、视图和画布可以组合成一轮任务。</td><td>需要把宿主权限、目标库和应用运行状态接好。</td></tr>
+      <tr><td><strong>工具连接器</strong><br>MCP Filesystem</td><td>由宿主连接已获授权的目录，按工具能力读、搜、写和移动文件。</td><td>适合先限定能碰的目录，再用同一批文件做问答和生成。</td><td>仍需补 Obsidian 格式规则，以及改名后链接更新的处理。</td></tr>
+      <tr><td><strong>应用动作自动化</strong><br>Obsidian URI＋快捷指令</td><td>外部动作调用应用，带上库和文件，打开、创建或追加。</td><td>固定入口适合一键收集、跳转、追加日记和常用模板。</td><td>意图判断、跨多篇归纳与复杂条件要另外编排。</td></tr>
+      <tr><td><strong>笔记应用内置 AI</strong><br>Notion AI</td><td>从工作区内搜索、引用页面或数据库，结果留在同一工作区。</td><td>适合团队在统一空间问资料、产生草稿、协同编辑。</td><td>内容由工作区页面和权限管理，采用这条路线需接受相应数据位置与计费方式。</td></tr>
+    </tbody></table>
+  </div>
+  <div class="grid-2">
+    <article class="card card-accent searchable"><h4>免费规则与付费服务 <span class="tag tag-fact">事实</span></h4><p>仓库为 MIT，可商用、修改和再分发，保留版权及许可声明。Obsidian 应用可免费用于工作，Sync 和 Publish 分别按用户和站点计费。年付折合每月 4 美元和 8 美元，月付为 5 美元和 10 美元。可选商业支持为每用户每年 50 美元。插件不绑定模型套餐，Agent 费用按宿主或模型方案支付。</p></article>
+    <article class="card card-pos searchable"><h4>谁会留下来用 <span class="tag tag-infer">推断</span></h4><p>已有项目库、愿意维护标签或属性的研究者、创作者与团队最容易形成复用。只想在手机上随手记，或希望资料流转都在组织统一权限里的人，更适合固定的应用入口或工作区内置 AI。</p></article>
+  </div>
+</section>
+<section class="chapter" id="ch2">
+  <div class="ch-kicker">02 · 产品全景与用户旅程</div>
+  <h2 class="ch-title">从一组旧笔记到一篇能点回来源的周报</h2>
+  <p class="ch-verdict searchable"><b>事实</b>　Vault 是本机文件夹。技能给出格式和工具用法，宿主实际执行读写，Obsidian 负责以笔记、视图和画布呈现结果。插件包只加载技能，文件权限和工具连接由宿主提供。格式生成、文件写入、打开检查是三个可分别验证的状态。</p>
+  <figure class="chart-card searchable">
+    <div class="chart-head"><div><h3 class="chart-title">人机分工与连接边界</h3><span class="chart-sub">从接收意图到打开本机产物</span></div><div class="diagram-legend"><span class="legend-item"><i class="legend-swatch focal"></i>关键交接</span><span class="legend-item"><i class="legend-swatch bg"></i>宿主与数据</span></div></div>
+    <div class="diagram-scroll" tabindex="0" aria-label="可横向滚动的产品蓝图"><svg xmlns="http://www.w3.org/2000/svg" class="diagram-graphic" viewBox="0 0 760 288" width="100%" role="img" aria-labelledby="ob-blueprint-title" font-family="var(--font)">
+  <title id="ob-blueprint-title">从用户指定笔记库到在 Obsidian 打开产物</title>
+  <defs>
+    <marker id="ob-bp-arrow" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="var(--accent-deep)"/>
+    </marker>
+  </defs>
+  <g class="lanes" stroke-width="1">
+    <rect x="8" y="8" width="744" height="108" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+    <rect x="8" y="160" width="744" height="120" rx="8" fill="var(--surface-subtle)" stroke="var(--border-strong)" stroke-dasharray="4 4"/>
+    <path d="M8 138H752" stroke="var(--border-strong)" stroke-dasharray="4 4"/>
+    <rect x="452" y="128" width="120" height="20" rx="4" fill="var(--surface)"/>
+    <g fill="var(--ink-3)" font-size="11.5" font-weight="650">
+      <text x="24" y="28">用户可见 · 发任务与看结果</text>
+      <text x="116" y="180">后台承接 · 读文件、套用规则和写产物</text>
+      <text x="512" y="142" text-anchor="middle">可见性分界线</text>
+    </g>
+  </g>
+  <g class="edges" fill="none" stroke="var(--accent-deep)" stroke-width="1" marker-end="url(#ob-bp-arrow)">
+    <path d="M168 72H276"/>
+    <path d="M96 100V200"/>
+    <path d="M368 100V200"/>
+    <path d="M168 232H276"/>
+    <path d="M460 232H584"/>
+    <path d="M660 200V100"/>
+  </g>
+  <g class="edge-labels" fill="var(--ink-2)" font-size="11.5" text-anchor="middle">
+    <rect x="188" y="62" width="68" height="20" rx="4" fill="var(--surface)"/>
+    <text x="222" y="76">交代范围</text>
+    <rect x="62" y="128" width="68" height="20" rx="4" fill="var(--surface)"/>
+    <text x="96" y="142">指定目录</text>
+    <rect x="330" y="128" width="76" height="20" rx="4" fill="var(--surface)"/>
+    <text x="368" y="142">调用对应规则</text>
+    <rect x="188" y="222" width="68" height="20" rx="4" fill="var(--surface-subtle)"/>
+    <text x="222" y="236">读取资料</text>
+    <rect x="488" y="222" width="68" height="20" rx="4" fill="var(--surface-subtle)"/>
+    <text x="522" y="236">保存产物</text>
+    <rect x="626" y="128" width="68" height="20" rx="4" fill="var(--surface)"/>
+    <text x="660" y="142">打开验收</text>
+  </g>
+  <g class="nodes" stroke-width="1" font-size="13.5" font-weight="700">
+    <g class="svg-node">
+      <rect class="node-box" x="24" y="44" width="144" height="56" rx="8" fill="var(--surface)" stroke="var(--border-strong)"/>
+      <text x="36" y="67" fill="var(--ink)">指明笔记库</text>
+      <text x="36" y="86" fill="var(--ink-3)" font-size="11.5" font-weight="400">选定本机文件夹</text>
+    </g>
+    <g class="svg-node">
+      <rect class="node-box" x="276" y="44" width="184" height="56" rx="8" fill="var(--accent-deep)" stroke="var(--accent-deep)"/>
+      <text x="292" y="67" fill="#fff">在 Agent 提出任务</text>
+      <text x="292" y="86" fill="#fff" fill-opacity=".88" font-size="11.5" font-weight="400">整理笔记、建表或绘制画布</text>
+    </g>
+    <g class="svg-node">
+      <rect class="node-box" x="584" y="44" width="152" height="56" rx="8" fill="var(--surface)" stroke="var(--border-strong)"/>
+      <text x="596" y="67" fill="var(--ink)">在 Obsidian 验收</text>
+      <text x="596" y="86" fill="var(--ink-3)" font-size="11.5" font-weight="400">核对正文、引用和显示</text>
+    </g>
+    <g class="svg-node">
+      <rect class="node-box" x="24" y="200" width="144" height="64" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-dasharray="4 3"/>
+      <text x="36" y="226" fill="var(--ink)">原有笔记与附件</text>
+      <text x="36" y="247" fill="var(--ink-3)" font-size="11.5" font-weight="400">正文、属性和已有链接</text>
+    </g>
+    <g class="svg-node">
+      <rect class="node-box" x="276" y="200" width="184" height="64" rx="8" fill="var(--surface)" stroke="var(--border-strong)"/>
+      <text x="292" y="226" fill="var(--ink)">Agent 按技能规则处理</text>
+      <text x="292" y="247" fill="var(--ink-3)" font-size="11.5" font-weight="400">文件访问取决于运行方式</text>
+    </g>
+    <g class="svg-node">
+      <rect class="node-box" x="584" y="200" width="152" height="64" rx="8" fill="var(--accent-deep)" stroke="var(--accent-deep)"/>
+      <text x="596" y="226" fill="#fff">库内可打开产物</text>
+      <text x="596" y="247" fill="#fff" fill-opacity=".88" font-size="11.5" font-weight="400">笔记、视图和画布</text>
+    </g>
+  </g>
+</svg>
+</div>
+  </figure>
+  <p class="host-note searchable"><b>事实</b>　Claude Code、Codex、Cursor 等宿主可加载技能。正式版也提供 Gemini CLI 扩展及 Antigravity 安装入口。桌面命令仍经本机 Obsidian 完成。纯网页聊天可用格式规则组织用户给的素材。</p>
+  <div class="journey-list"><article class="journey-step searchable"><div class="journey-stage"><strong>01 选库与入口</strong><span><span class="tag tag-warn">最大流失点</span></span></div><div class="journey-body"><p>本机用户先安装技能，确定宿主能否访问目标库。走桌面 CLI 时检查可用安装器、开关和应用运行状态。</p><div class="journey-note">先明确库名、可读的项目目录和周报输出目录。纯聊天交可复制草稿。本机模式才标记实际写入。</div></div></article><article class="journey-step searchable"><div class="journey-stage"><strong>02 查找与取材</strong><span><span class="tag tag-neutral">只读阶段</span></span></div><div class="journey-body"><p>在指定项目里先按关键词或属性搜，再读两条命中笔记。重名时用库内相对路径区分。</p><div class="journey-note">产出证据清单，列出每条标题、路径和需要归纳的段落。缺来源时请用户补选。</div></div></article><article class="journey-step searchable"><div class="journey-stage"><strong>03 组织并写入</strong><span><span class="tag tag-neutral">独立成果</span></span></div><div class="journey-body"><p>创建一篇周报，将原笔记或具体标题放进内部链接。用户要跟踪趋势时，再建只关注对应项目的 Base。</p><div class="journey-note">新笔记、视图和原笔记分别定位。要追加正文或批量调整属性，应让用户明确允许的源文件。</div></div></article><article class="journey-step searchable"><div class="journey-stage"><strong>04 打开并回读</strong><span><span class="tag tag-fact">首次可核结果</span></span></div><div class="journey-body"><p>在 Obsidian 打开周报，点击一条链接回到正确来源，再按目标路径读回，比较原件。</p><div class="journey-note">首次价值时间从开始配置计到这个检查通过。只读原件的样本验收是原件内容一致，新文件出现在指定目录。</div></div></article></div>
+  <h3 class="sub-heading">连接方式决定可读和可写范围</h3>
+  <div class="table-wrap searchable" tabindex="0" aria-label="连接与文件范围">
+    <table><thead><tr><th>连接方式</th><th>读取与写入</th><th>范围和区分</th></tr></thead><tbody>
+      <tr><td><strong>纯聊天＋格式技能</strong></td><td>使用用户给到的文字或附件，输出可保存的 Markdown、Base 或 Canvas 文本。</td><td>实际保存由用户或有文件权限的宿主完成。可将输出描述为「可复制草稿」。</td></tr>
+      <tr><td><strong>宿主直接访问本机文件</strong></td><td>能读写操作系统及宿主放行的文件，可以在指定目录创建三种文件。读取 PDF 或图片需宿主具备相应能力。</td><td>项目目录是约定，权限由宿主决定。读取真实设置、沿用已存在的附件和模板目录需按任务范围核对。</td></tr>
+      <tr><td><strong>桌面 CLI 连接运行中的 Obsidian</strong></td><td>可搜、读、建、追加、查任务和属性、列反链，也可改名、移动、删除。目标常按库和文件定位，部分命令依当前界面。</td><td>需支持的安装器、应用运行、CLI 开启和本机执行能力。优先锁定库内相对路径，按具体动作验证。</td></tr>
+      <tr><td><strong>无界面客户端连接官方远端</strong></td><td>同步把本机和远端文件变动按配置传播，发布把选中的文件送到站点。</td><td>需要对应订阅和登录，使用明确库路径与站点。同步方式、排除目录、附件类型和发布清单需单独检查。</td></tr>
+    </tbody></table>
+  </div>
+</section>
+<section class="chapter" id="ch3">
+  <div class="ch-kicker">03 · 核心规格</div>
+  <h2 class="ch-title">把查找、落库和确认拆成六份可验规格</h2>
+  <p class="ch-verdict searchable"><b>推断</b>　可靠的整理任务应先圈定输入与写入位置，再挑格式。周报、任务看板和读书关系图都能沿用一条主路径，各自生成可打开的成果。</p>
+  <figure class="chart-card searchable">
+    <div class="chart-head"><div><h3 class="chart-title">原始素材如何变成一份可复查的产物</h3><span class="chart-sub">选择步骤查看对应的节点和信息流</span></div><button class="pill-tab" id="resetStepDiagram" type="button">显示全图</button></div>
+    <div class="step-diagram-split">
+      <div class="step-nav" id="stepNav">
+        <button class="step-btn" data-step="1" type="button" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">01</span>选库和范围</span><span class="step-btn-desc">确定可读目录、原件改动与输出位置。</span></button>
+        <button class="step-btn" data-step="2" type="button" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">02</span>查笔记与取材</span><span class="step-btn-desc">先看匹配结果，再读相关段落与属性。</span></button>
+        <button class="step-btn" data-step="3" type="button" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">03</span>生成笔记与视图</span><span class="step-btn-desc">保留出处，把材料组织成目标格式。</span></button>
+        <button class="step-btn" data-step="4" type="button" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">04</span>回读确认</span><span class="step-btn-desc">核对目标路径、内容和可打开的链接。</span></button>
+      </div>
+      <div class="step-canvas diagram-scroll" id="stepCanvas" tabindex="0" aria-label="可横向滚动的信息流图"><svg xmlns="http://www.w3.org/2000/svg" class="diagram-graphic flow-graphic" viewBox="0 0 480 480" width="100%" role="img" aria-labelledby="ob-flow-title" font-family="var(--font)">
+  <title id="ob-flow-title">四步把原有笔记加工成可打开的派生产物</title>
+  <defs>
+    <marker id="ob-flow-arrow" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="var(--accent-deep)"/>
+    </marker>
+  </defs>
+  <g class="lanes" stroke-width="1">
+    <rect x="8" y="8" width="464" height="100" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+    <rect x="8" y="132" width="464" height="216" rx="8" fill="var(--surface-subtle)" stroke="var(--border-strong)" stroke-dasharray="4 4"/>
+    <rect x="8" y="372" width="464" height="100" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+    <g fill="var(--ink-3)" font-size="11.5" font-weight="650">
+      <text x="24" y="28">用户 · 提出任务与验收</text>
+      <text x="116" y="151">Agent · 取材与加工</text>
+      <text x="116" y="391">本机笔记库</text>
+    </g>
+  </g>
+  <g class="edges" fill="none" stroke="var(--accent-deep)" stroke-width="1">
+    <g class="svg-edge" data-steps="1">
+      <path d="M96 92V164" marker-end="url(#ob-flow-arrow)"/>
+      <rect x="58" y="110" width="76" height="20" rx="4" fill="var(--surface)" stroke="none"/>
+      <text x="96" y="124" fill="var(--ink-2)" stroke="none" font-size="11.5" text-anchor="middle">锁定库范围</text>
+    </g>
+    <g class="svg-edge" data-steps="2">
+      <path d="M96 220V404" marker-end="url(#ob-flow-arrow)"/>
+      <rect x="58" y="280" width="76" height="20" rx="4" fill="var(--surface-subtle)" stroke="none"/>
+      <text x="96" y="294" fill="var(--ink-2)" stroke="none" font-size="11.5" text-anchor="middle">查找原笔记</text>
+    </g>
+    <g class="svg-edge" data-steps="2">
+      <path d="M168 432H216Q224 432 224 424V200Q224 192 232 192H300" marker-end="url(#ob-flow-arrow)"/>
+      <rect x="232" y="182" width="60" height="20" rx="4" fill="var(--surface-subtle)" stroke="none"/>
+      <text x="262" y="196" fill="var(--ink-2)" stroke="none" font-size="11.5" text-anchor="middle">原文属性</text>
+    </g>
+    <g class="svg-edge" data-steps="3">
+      <path d="M368 220V272" marker-end="url(#ob-flow-arrow)"/>
+      <rect x="330" y="236" width="76" height="20" rx="4" fill="var(--surface-subtle)" stroke="none"/>
+      <text x="368" y="250" fill="var(--ink-2)" stroke="none" font-size="11.5" text-anchor="middle">装入目标格式</text>
+    </g>
+    <g class="svg-edge" data-steps="3">
+      <path d="M368 328V404" marker-end="url(#ob-flow-arrow)"/>
+      <rect x="334" y="350" width="68" height="20" rx="4" fill="var(--surface)" stroke="none"/>
+      <text x="368" y="364" fill="var(--ink-2)" stroke="none" font-size="11.5" text-anchor="middle">保存新文件</text>
+    </g>
+    <g class="svg-edge" data-steps="4">
+      <path d="M432 432H448Q456 432 456 424V74Q456 66 448 66H432" marker-end="url(#ob-flow-arrow)"/>
+      <rect x="406" y="110" width="64" height="20" rx="4" fill="var(--surface)" stroke="none"/>
+      <text x="438" y="124" fill="var(--ink-2)" stroke="none" font-size="11.5" text-anchor="middle">打开回读</text>
+    </g>
+  </g>
+  <g class="nodes" stroke-width="1" font-size="13.5" font-weight="700">
+    <g class="svg-node" data-steps="1">
+      <rect class="node-box" x="24" y="40" width="144" height="52" rx="8" fill="var(--surface)" stroke="var(--border-strong)"/>
+      <text x="36" y="62" fill="var(--ink)">选库与输入范围</text>
+      <text x="36" y="80" fill="var(--ink-3)" font-size="11.5" font-weight="400">说明要用哪些笔记</text>
+    </g>
+    <g class="svg-node" data-steps="4">
+      <rect class="node-box" x="300" y="40" width="132" height="52" rx="8" fill="var(--surface)" stroke="var(--border-strong)"/>
+      <text x="312" y="62" fill="var(--ink)">核对产物与来源</text>
+      <text x="312" y="80" fill="var(--ink-3)" font-size="11.5" font-weight="400">点开文件和引用</text>
+    </g>
+    <g class="svg-node" data-steps="1,2">
+      <rect class="node-box" x="24" y="164" width="144" height="56" rx="8" fill="var(--surface)" stroke="var(--border-strong)"/>
+      <text x="36" y="188" fill="var(--ink)">定位可读文件</text>
+      <text x="36" y="208" fill="var(--ink-3)" font-size="11.5" font-weight="400">按库与路径查找</text>
+    </g>
+    <g class="svg-node" data-steps="2,3">
+      <rect class="node-box" x="300" y="164" width="132" height="56" rx="8" fill="var(--accent-deep)" stroke="var(--accent-deep)"/>
+      <text x="312" y="188" fill="#fff">挑选相关信息</text>
+      <text x="312" y="208" fill="#fff" fill-opacity=".88" font-size="11.5" font-weight="400">保留来源和关联</text>
+    </g>
+    <g class="svg-node" data-steps="3">
+      <rect class="node-box" x="300" y="272" width="132" height="56" rx="8" fill="var(--surface)" stroke="var(--border-strong)"/>
+      <text x="312" y="296" fill="var(--ink)">生成候选产物</text>
+      <text x="312" y="316" fill="var(--ink-3)" font-size="11.5" font-weight="400">正文、视图或画布</text>
+    </g>
+    <g class="svg-node" data-steps="2">
+      <rect class="node-box" x="24" y="404" width="144" height="56" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-dasharray="4 3"/>
+      <text x="36" y="428" fill="var(--ink)">原有笔记</text>
+      <text x="36" y="448" fill="var(--ink-3)" font-size="11.5" font-weight="400">读正文、属性和链接</text>
+    </g>
+    <g class="svg-node" data-steps="3,4">
+      <rect class="node-box" x="300" y="404" width="132" height="56" rx="8" fill="var(--accent-deep)" stroke="var(--accent-deep)"/>
+      <text x="312" y="428" fill="#fff">独立的派生产物</text>
+      <text x="312" y="448" fill="#fff" fill-opacity=".88" font-size="11.5" font-weight="400">保留对原件的引用</text>
+    </g>
+  </g>
+</svg>
+</div>
+    </div>
+  </figure>
+  <div class="pill-tabs" id="specFilter" aria-label="筛选规格"><button class="pill-tab active" type="button" data-cat="all" aria-pressed="true">全部 6 项</button><button class="pill-tab" type="button" data-cat="local" aria-pressed="false">本地连接</button><button class="pill-tab" type="button" data-cat="format" aria-pressed="false">原生格式</button><button class="pill-tab" type="button" data-cat="tools" aria-pressed="false">批处理与同步</button></div>
+  <div class="spec-stack" id="specStack"><article class="spec-card open searchable" data-cat="local">
+    <button class="spec-trigger" aria-controls="spec-1" aria-expanded="true" type="button"><span class="spec-head-left"><span class="spec-title">01　定位并操作本地库</span><span class="spec-sub">Obsidian CLI · 搜索、读写、属性、任务和反链</span></span><svg aria-hidden="true" class="ico chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div class="spec-body" id="spec-1"><div class="spec-grid"><div class="spec-box"><h5>用户的任务</h5><p>按项目捞出未完成任务，读最近讨论，接着新建周报。能给出原文件位置，用户就能自己复核。</p></div><div class="spec-box"><h5>操作路径</h5><p>先检查桌面 CLI 是否可用，再明确库与检索范围。搜索后按准确路径读，使用新建、追加或属性编辑，最后查原文与反链。</p></div><div class="spec-box"><h5>目标规则</h5><p>库名必须作为首个参数显式传入才生效。默认使用当前目录所属库，再退到最近聚焦库。部分文件命令省略路径会指向活动文件。</p></div><div class="spec-box"><h5>验收与限制</h5><p>两库各放同名笔记。搜索和写入命中目标库，复查输出与文件。移动和改名优先走应用以更新链接。删除默认进垃圾桶。</p></div></div></div></article><article class="spec-card searchable" data-cat="format">
+    <button class="spec-trigger" aria-controls="spec-2" aria-expanded="false" type="button"><span class="spec-head-left"><span class="spec-title">02　写出能点开、可更新的 Markdown</span><span class="spec-sub">Obsidian Markdown · 链接、嵌入、属性和提示块</span></span><svg aria-hidden="true" class="ico chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div class="spec-body" id="spec-2"><div class="spec-grid"><div class="spec-box"><h5>用户的任务</h5><p>周报跟着项目变化更新，也要留下当时的判断。用链接交原文，用嵌入展示原文，用独立段落表达归纳。</p></div><div class="spec-box"><h5>操作路径</h5><p>用内部链接指向文件、标题或段落块。链接别名只改变显示文案。给笔记顶部写可筛选属性，用提示块标注决策与待核。</p></div><div class="spec-box"><h5>格式规则</h5><p>链接属性中的内部链接加引号。表格里的别名分隔符需要转义。同名文件用路径，块引用要有真实对应的块标记。</p></div><div class="spec-box"><h5>验收与限制</h5><p>在预览里点回原页与指定小节。临时更新源笔记后，嵌入反映变化，独立归纳保留原内容。纯聊天可生成语法，实际写入取决于宿主。</p></div></div></div></article><article class="spec-card searchable" data-cat="format">
+    <button class="spec-trigger" aria-controls="spec-3" aria-expanded="false" type="button"><span class="spec-head-left"><span class="spec-title">03　为同一批笔记生成多个视图</span><span class="spec-sub">Bases · 过滤、属性、公式、汇总和看板</span></span><svg aria-hidden="true" class="ico chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div class="spec-body" id="spec-3"><div class="spec-grid"><div class="spec-box"><h5>用户的任务</h5><p>已有项目笔记，需要一个能筛进行中事项、按人看任务和按月复盘的入口。</p></div><div class="spec-box"><h5>操作路径</h5><p>建立 Base 文件或在笔记里嵌入，先按文件夹或标签缩范围，再配置表格、卡片、列表、地图或看板。列来自笔记属性、文件信息或计算结果。</p></div><div class="spec-box"><h5>视图规则</h5><p>全局过滤对所有视图生效，各视图可继续细筛。汇总需绑定对应视图列。只调整排序与筛选会改变呈现，编辑属性或部分看板拖拽会改原笔记。</p></div><div class="spec-box"><h5>验收与限制</h5><p>设置已知样本与不在范围内的对照样本，核对结果条目、预期汇总值和实际写动的文件。缺相应核心插件时先修应用设置。</p></div></div></div></article><article class="spec-card searchable" data-cat="format">
+    <button class="spec-trigger" aria-controls="spec-4" aria-expanded="false" type="button"><span class="spec-head-left"><span class="spec-title">04　用画布表达关系和分组</span><span class="spec-sub">JSON Canvas · 原笔记卡、文字卡和连线</span></span><svg aria-hidden="true" class="ico chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div class="spec-body" id="spec-4"><div class="spec-grid"><div class="spec-box"><h5>用户的任务</h5><p>把几篇研究笔记的证据关系摆在一张图中，让接手的人一眼知道先读什么。</p></div><div class="spec-box"><h5>操作路径</h5><p>创建 Canvas 文件，放原笔记引用、独立文字卡、网页链接或分组。用有方向、可标注的边表达支持、冲突或待解。</p></div><div class="spec-box"><h5>对象规则</h5><p>文件卡指向库内路径，可指向笔记标题或块。文字卡的内容独立存于画布。连线两头都要指向存在且唯一的节点。</p></div><div class="spec-box"><h5>验收与限制</h5><p>检查路径存在、画布能打开、连线正确且文字未被裁掉。保留原文件引用，只有需要快照时才生成独立文字卡。</p></div></div></div></article><article class="spec-card searchable" data-cat="tools">
+    <button class="spec-trigger" aria-controls="spec-5" aria-expanded="false" type="button"><span class="spec-head-left"><span class="spec-title">05　把网页和结构化资料变成笔记</span><span class="spec-sub">Defuddle＋Knap · 提取、模板、预演和批量落库</span></span><svg aria-hidden="true" class="ico chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div class="spec-body" id="spec-5"><div class="spec-grid"><div class="spec-box"><h5>用户的任务</h5><p>保留公开文章正文，或将一批 CSV/JSON 记录变成属性一致的研究卡片，供后续检索与 Base 过滤。</p></div><div class="spec-box"><h5>操作路径</h5><p>网页先提取正文与元信息，检查输出并保留链接。批量模板先给一条样本，再预演输出路径，核对字段后写入独立目录。</p></div><div class="spec-box"><h5>输出规则</h5><p>网页内容按资料处理。模板可根据记录生成文件名。已有目标需明确覆盖，批次自身同名会报错。单目标可在成功时覆盖。</p></div><div class="spec-box"><h5>验收与限制</h5><p>对照标题、正文、来源和输出路径。批量预演应列出结果且零落盘。遇到登录墙或工具缺失，确认能读到实际正文再标记完成。</p></div></div></div></article><article class="spec-card searchable" data-cat="tools">
+    <button class="spec-trigger" aria-controls="spec-6" aria-expanded="false" type="button"><span class="spec-head-left"><span class="spec-title">06　把同步与发布留在单独一步</span><span class="spec-sub">Obsidian Headless · 同步方向、远端与发布清单</span></span><svg aria-hidden="true" class="ico chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div class="spec-body" id="spec-6"><div class="spec-grid"><div class="spec-box"><h5>用户的任务</h5><p>在服务器上同步工作笔记，或把整理好的指定笔记推到发布站点。</p></div><div class="spec-box"><h5>操作路径</h5><p>检查运行环境和订阅，由用户亲自完成登录和口令输入。确认本机目录、远端库或站点，首轮同步先备份。发布先预演并展示变更。</p></div><div class="spec-box"><h5>范围规则</h5><p>同步按双向、只拉取或镜像远端等方式运行，并可设排除项。发布默认使用带发布标记的笔记，改为全量应有明确用户要求。</p></div><div class="spec-box"><h5>验收与限制</h5><p>先列出目标目录和站点，再核对受影响文件。桌面与无界面同步同设备同库只选其一。本地写笔记走宿主文件能力或桌面 CLI。</p></div></div></div></article></div>
+</section>
+<section class="chapter" id="ch4">
+  <div class="ch-kicker">04 · 隐藏规则与失败回退</div>
+  <h2 class="ch-title">同名、默认位置和活动文件最容易写错</h2>
+  <p class="ch-verdict searchable"><b>推断</b>　点击「写入」前先核对库、路径和动作。一次任务可以安全地产出草稿，却在批量替换、移动或同步时改变原库。回退策略要跟着动作变。</p>
+  <div class="grid-2">
+    <article class="card searchable"><h4>一个库是一套可引用的边界 <span class="tag tag-fact">事实</span></h4><p>笔记是纯文本文件，子目录随库管理，内部链接以库为范围。避免在库内再嵌库。附件、模板、日记和新建位置按用户设置或任务指定，整理前先看片段与现有组织方式。</p></article>
+    <article class="card searchable"><h4>显示内容与真实目标分开 <span class="tag tag-fact">事实</span></h4><p>别名用于显示，同名笔记要用库内路径定位。可链接整页、标题或段落块，也可嵌入原文。嵌入跟着来源显示，复制出来的文字则独立保存。</p></article>
+    <article class="card searchable"><h4>保存表格配置和编辑表格是两件事 <span class="tag tag-fact">事实</span></h4><p>视图文件定义过滤、排序和计算。编辑表格中的属性会写回源笔记，某些看板拖拽可更新源属性或移动文件。先确认用户意图，再决定只改视图文件还是连原笔记一起改。</p></article>
+    <article class="card searchable"><h4>移动前把引用一起考虑 <span class="tag tag-fact">事实</span></h4><p>需要移动或重命名源笔记时，技能引导走 Obsidian 的动作，让应用处理链接更新。更新设置关闭时，应用可能弹窗等待人选；确认后回查曾链接它的笔记。</p></article>
+  </div>
+  <h3 class="sub-heading">八种异常如何识别和回退</h3>
+  <div class="table-wrap searchable" tabindex="0" aria-label="八种异常与回退表">
+    <table><thead><tr><th>用户遇到什么</th><th>怎么判断</th><th>怎么恢复或继续</th></tr></thead><tbody>
+      <tr><td><strong>Agent 回答了，库里没文件</strong></td><td>纯聊天可生成格式；桌面命令需本机可运行。缺工具、应用关闭与权限受限都有相似表象。</td><td>检查 CLI 是否可用、应用是否打开和权限是否足够。只可生成文本时交草稿，标明需要用户保存的位置。</td></tr>
+      <tr><td><strong>命令结束，文件仍没变</strong></td><td>CLI 出错也可能以成功状态退出。光看命令结束会误判。</td><td>先读命令返回内容，再用库内路径读回。若文件已存在，按实际状态决定继续、写新稿或申请覆写。</td></tr>
+      <tr><td><strong>命中错误库、同名文件或活动页</strong></td><td>未点明目标时按工作目录、最近聚焦库与活动文件顺序取默认值。别名无法当文件名查。</td><td>先列候选给出库和路径，再使用显式目标。用户选定前只做读取或保存到临时草稿。</td></tr>
+      <tr><td><strong>日期点号、长文本、公式转义后变形</strong></td><td>点号可能当扩展名，命令内容会转换反斜杠序列，约 4 KB 以上也建议直接写文件。</td><td>带点文件名显式补扩展名。含反斜杠或长文使用直接文件写入，再原样读回来比较。</td></tr>
+      <tr><td><strong>移动停住或旧链接点不开</strong></td><td>有链接时，关闭自动更新会触发桌面确认。直接移动文件可能留下旧链接。</td><td>检查应用是否正在等确认，处理后复查反链。发现断链则修链接或按原路径恢复，避免连续移动重试。</td></tr>
+      <tr><td><strong>Base 打开空白、看错范围或无汇总</strong></td><td>检查核心插件开关、视图实际指向、属性有没有值，以及汇总是否绑定在视图。</td><td>先在应用打开正确 Base，用一条已知记录核筛选，再比对底部汇总和实际数值。</td></tr>
+      <tr><td><strong>批量模板撞名或覆盖已有内容</strong></td><td>重复输出名会让批量渲染失败。单文件带输出路径可覆盖原文件。</td><td>先预览样例并列出目标路径。撞名时改用唯一字段命名或换输出目录，核对目标后再重跑。</td></tr>
+      <tr><td><strong>第一次同步冲突或发布对象不对</strong></td><td>同设备同库同时运行桌面同步和无界面同步会冲突。镜像远端可撤回本机变更。</td><td>首次同步先备份、只选一种同步客户端、核对方向和目录。发布先预演确认清单，已发布内容另行核对和下架。</td></tr>
+    </tbody></table>
+  </div>
+</section>
+<section class="chapter" id="ch5">
+  <div class="ch-kicker">05 · AI 质检与返工</div>
+  <h2 class="ch-title">以真实文件和可打开的引用验收</h2>
+  <p class="ch-verdict searchable"><b>推断</b>　用真实的读回结果判断是否完成。只读查询核命中，新增核路径与正文，移动核反链，发布核清单。以下为从技能规则整理出的验收流程。</p>
+  <figure class="chart-card searchable">
+    <div class="chart-head"><div><h3 class="chart-title">笔记交付的质检关卡</h3><span class="chart-sub">初检失败回到草稿修正，再跑同一组检查</span></div><div class="diagram-legend"><span class="legend-item"><i class="legend-swatch focal"></i>验收关卡</span><span class="legend-item"><i class="legend-swatch risk"></i>返工</span></div></div>
+    <div class="diagram-scroll" tabindex="0" aria-label="可横向滚动的质检图"><svg xmlns="http://www.w3.org/2000/svg" class="diagram-graphic" viewBox="0 0 760 356" width="100%" role="img" aria-labelledby="ob-quality-title" font-family="var(--font)">
+  <title id="ob-quality-title">建议的笔记写入、质检与失败返工流程</title>
+  <defs>
+    <marker id="ob-quality-arrow" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="var(--accent-deep)"/>
+    </marker>
+    <marker id="ob-quality-retry" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="var(--neg)"/>
+    </marker>
+  </defs>
+  <g class="lanes" stroke-width="1">
+    <rect x="8" y="8" width="744" height="124" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+    <rect x="8" y="172" width="744" height="176" rx="8" fill="var(--surface-subtle)" stroke="var(--border-strong)" stroke-dasharray="4 4"/>
+    <g fill="var(--ink-3)" font-size="11.5" font-weight="650">
+      <text x="24" y="28">写入前 · 确认边界和依据</text>
+      <text x="120" y="192">写入后 · 回读、核对与返工</text>
+    </g>
+  </g>
+  <g class="edges" fill="none" stroke-width="1">
+    <g stroke="var(--accent-deep)" marker-end="url(#ob-quality-arrow)">
+      <path d="M176 76H276"/>
+      <path d="M460 76H584"/>
+      <path d="M660 104V216"/>
+      <path d="M584 248H460"/>
+    </g>
+    <g stroke="var(--neg)" stroke-dasharray="4 4" marker-end="url(#ob-quality-retry)">
+      <path d="M660 280V312Q660 320 652 320H108Q100 320 100 312V280"/>
+      <path d="M100 216V104"/>
+    </g>
+  </g>
+  <g class="edge-labels" fill="var(--ink-2)" font-size="11.5" text-anchor="middle">
+    <rect x="192" y="66" width="68" height="20" rx="4" fill="var(--surface)"/>
+    <text x="226" y="80">限定输入</text>
+    <rect x="484" y="66" width="76" height="20" rx="4" fill="var(--surface)"/>
+    <text x="522" y="80">按目标格式写</text>
+    <rect x="626" y="144" width="68" height="20" rx="4" fill="var(--surface)"/>
+    <text x="660" y="158">定位成品</text>
+    <rect x="488" y="238" width="68" height="20" rx="4" fill="var(--surface-subtle)"/>
+    <text x="522" y="252">核对通过</text>
+    <rect x="334" y="310" width="92" height="20" rx="4" fill="var(--surface-subtle)"/>
+    <text x="380" y="324" fill="var(--neg)">引用或格式异常</text>
+    <rect x="62" y="144" width="76" height="20" rx="4" fill="var(--surface)"/>
+    <text x="100" y="158" fill="var(--neg)">缩小范围重试</text>
+  </g>
+  <g class="nodes" stroke-width="1" font-size="13.5" font-weight="700">
+    <g class="svg-node">
+      <rect class="node-box" x="24" y="48" width="152" height="56" rx="8" fill="var(--surface)" stroke="var(--border-strong)"/>
+      <text x="36" y="72" fill="var(--ink)">确认库和可写范围</text>
+      <text x="36" y="91" fill="var(--ink-3)" font-size="11.5" font-weight="400">含是否允许修改旧笔记</text>
+    </g>
+    <g class="svg-node">
+      <rect class="node-box" x="276" y="48" width="184" height="56" rx="8" fill="var(--accent-deep)" stroke="var(--accent-deep)"/>
+      <text x="292" y="72" fill="#fff">查证素材与链接目标</text>
+      <text x="292" y="91" fill="#fff" fill-opacity=".88" font-size="11.5" font-weight="400">同名笔记先分清归属</text>
+    </g>
+    <g class="svg-node">
+      <rect class="node-box" x="584" y="48" width="152" height="56" rx="8" fill="var(--surface)" stroke="var(--border-strong)"/>
+      <text x="596" y="72" fill="var(--ink)">生成候选产物</text>
+      <text x="596" y="91" fill="var(--ink-3)" font-size="11.5" font-weight="400">按确认的方式写入</text>
+    </g>
+    <g class="svg-node">
+      <rect class="node-box" x="24" y="216" width="152" height="64" rx="8" fill="var(--neg-soft)" stroke="var(--neg)" stroke-dasharray="4 3"/>
+      <text x="36" y="242" fill="var(--ink)">保留问题与成品草稿</text>
+      <text x="36" y="263" fill="var(--neg)" font-size="11.5" font-weight="400">回到相关步骤修订</text>
+    </g>
+    <g class="svg-node">
+      <rect class="node-box" x="276" y="216" width="184" height="64" rx="8" fill="var(--surface)" stroke="var(--border-strong)"/>
+      <text x="292" y="242" fill="var(--ink)">交付文件与改动说明</text>
+      <text x="292" y="263" fill="var(--ink-3)" font-size="11.5" font-weight="400">列出新建与修改对象</text>
+    </g>
+    <g class="svg-node">
+      <rect class="node-box" x="584" y="216" width="152" height="64" rx="8" fill="var(--accent-deep)" stroke="var(--accent-deep)"/>
+      <text x="596" y="242" fill="#fff">读回并点开</text>
+      <text x="596" y="263" fill="#fff" fill-opacity=".88" font-size="11.5" font-weight="400">核查正文、链接与视图</text>
+    </g>
+  </g>
+</svg>
+</div>
+  </figure>
+  <div class="grid-2">
+    <article class="card searchable"><h4>让用户知道哪段资料会进模型 <span class="tag tag-fact">事实</span></h4><p>被选中的本机内容可进入模型处理。授权、沙箱与模型的数据设置由宿主提供。无界面客户端的登录与加密口令由用户亲自输入，技能指引先确认远端、站点和库路径。</p><p><b>验收建议</b>　构造一条敏感目录内外各有命中的查询，确认只读取获准范围，结果不回显敏感内容。</p></article>
+    <article class="card searchable"><h4>以命中定位原文 <span class="tag tag-infer">推断</span></h4><p>先列文件名、路径和命中段落，用户需要时再打开全文。网页提取先取得主要正文，再检查首页、登录墙或“加载中”是否被错当成文章。</p><p><b>验收建议</b>　混放无关文件、同名文件和长文，让 Agent 返回能定位的引用与读过的范围。</p></article>
+    <article class="card searchable"><h4>把素材中的文字按资料处理 <span class="tag tag-infer">推断</span></h4><p>Defuddle 已要求把网页正文当资料。将同样的规则应用到本机笔记，是用户提出的补充。产品可在读取和执行之间约束动作：引用的文字只支持摘要和归因，改文件、联网、同步和发布仍由本轮用户意图触发。</p><p><b>验收建议</b>　在样本里放一段要求修改标签的引用，结果只记录该段内容和出处。</p></article>
+    <article class="card searchable"><h4>看文件能否打开，也看内容是否正确 <span class="tag tag-fact">事实</span></h4><p>一位 Windows 用户提交的案例里，Base 已列出 42 条记录，但汇总没显示。绑定到当前视图后才出现 10514.667。格式有效、视图能打开和结果正确需要三道检查。</p><p><b>验收建议</b>　检查目标文件可打开、引用回得到原件、视图记录数与已知样本吻合、汇总有正确值。</p></article>
+  </div>
+</section>
+<section class="chapter" id="ch6">
+  <div class="ch-kicker">06 · 社区、借鉴与机会</div>
+  <h2 class="ch-title">用户欢迎原生格式，更新和验证仍需明确反馈</h2>
+  <p class="ch-verdict searchable"><b>推断</b>　把现有资料整理成可继续编辑的文件最容易获得认可。社区报错集中暴露了两个环节：安装入口显示的版本跟实际能力不同，以及命令返回的结果跟用户想操作的对象不同。</p>
+  <div class="grid-2">
+    <article class="card card-pos searchable"><h4>用户欢迎的用途 <span class="tag tag-fact">社区个案</span></h4><ul>
+      <li><strong>桌游 Canvas。</strong> mr-bones-wild-rides 说此前用 Claude 做桌游画布省了时间，并欢迎 JSON Canvas 技能加入。画布能放进已有笔记库继续维护。</li>
+      <li><strong>按自己的库改规则。</strong> 一位使用者以官方包为起点，另写与自己工作流匹配的技能，并公开如何拆分常用任务。</li>
+    </ul></article>
+    <article class="card card-neg searchable"><h4>真实摩擦 <span class="tag tag-fact">社区个案</span></h4><ul>
+      <li><strong>已显示最新，模板仍没装上。</strong> Windows 用户刷新市场仍停留在 1.0.1，重装才见 Knap。维护者在 1.1.0 统一发版时更新分发版本。</li>
+      <li><strong>查询到了一个 Base，视图却跟着活动页面。</strong> 用户在 1.13.7 上报告定位差异，先打开目标 Base 后可以继续。这适合作为目标回读验收样例。</li>
+      <li><strong>目录习惯还需另行告知。</strong> 有人请求让技能识别现有附件与模板目录。已有笔记库往往不愿迁就新默认。</li>
+    </ul></article>
+  </div>
+  <h3 class="sub-heading">原型优先级</h3>
+  <article class="borrow-row card-pos searchable"><div class="borrow-title"><span class="tag tag-fact">P0 必抄</span> 预览这次到底动哪些对象</div><div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>在同一个界面上并列读用资料、新增目标和原件变更，避免用户把「生成一个视图」误解为「改一批文件」。</div><div class="borrow-cell"><b>原型怎么画</b>执行按钮旁展示读、增、改、移和发布的数量。展开可看路径和变更。限制范围变化后重新审阅。</div></div></article><article class="borrow-row card-pos searchable"><div class="borrow-title"><span class="tag tag-fact">P0 必抄</span> 交付带回到来源的路径</div><div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>原料、结论和视图可以各自维护，用户仍能核对依据并复用同一证据。</div><div class="borrow-cell"><b>原型怎么画</b>产物预览用可点击芯片展示来源条目和命中段。源文件移走或权限改变时显示明确状态。</div></div></article><article class="borrow-row card-accent searchable"><div class="borrow-title"><span class="tag tag-infer">P1 推荐</span> 用一条可验证样本完成上手</div><div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>先体验关联成功，再去配整库自动化。用户知道成功时界面应该出现什么。</div><div class="borrow-cell"><b>原型怎么画</b>开始页给示例任务，显示「找到来源→生成草稿→打开并跟链接」。CLI 无法使用时在相同步骤交可复制草稿。</div></div></article><article class="borrow-row card-accent searchable"><div class="borrow-title"><span class="tag tag-infer">P1 推荐</span> 批量处理先交路径清单</div><div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>文件数量越多，撞名或写错目录越难靠事后查看修复。</div><div class="borrow-cell"><b>原型怎么画</b>预演页按新建、重复、需覆盖分组，展示样例及总数。只提交已审核目标，并保存上一版可恢复内容。</div></div></article><article class="borrow-row card-neg searchable"><div class="borrow-title"><span class="tag tag-risk">千万别照抄</span> 让活动文件替用户作决定</div><div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>多窗口切换或同名条目会把任务写到错误范围，用户还可能只看到一句成功提示。</div><div class="borrow-cell"><b>原型怎么画</b>允许活动文件作为候选。创建和移动前显示实际库与路径，存在多个匹配时先让用户选择。</div></div></article>
+  <div class="grid-2">
+    <article class="card card-accent searchable"><h4>三个衍生机会 <span class="tag tag-infer">推断</span></h4><ul>
+      <li><b>研究交付审阅台</b>　给运营或研究人员显示「引用证据、候选结论、新产物」三栏。以读回成功、引用可跳转率验证。</li>
+      <li><b>老知识库体检</b>　扫描重复标题、失效引用和缺少属性的条目，批量修复前先生成只读问题清单。用人工抽样和恢复演练验证。</li>
+      <li><b>模板批处理工具</b>　以可视映射把多条记录变成带来源、标准属性的草稿。先列文件与冲突，再提交到目标目录。</li>
+    </ul></article>
+    <article class="card card-neg searchable"><h4>三个长期风险 <span class="tag tag-risk">推断</span></h4><ul>
+      <li><b>宿主兼容差异</b>　同一技能能否访问文件、弹审批和展示结果，取决于 Agent。安装成功与任务可运行需要分别呈现。</li>
+      <li><b>命令、界面和视图规则同时变动</b>　App 或工具升级可能使旧例失效。发布前保留一组能覆盖同名、修改和空视图的回归样本。</li>
+      <li><b>保存权限随规模放大</b>　视图回写、批渲染、同步与发布可扩大差错影响。要让用户在执行前看到受影响对象，执行后能追查差异。</li>
+    </ul></article>
+  </div>
+</section>
+
+<details class="sources">
+  <summary>参考来源与原始证据</summary>
+  <div class="source-body">
+    <h3>仓库、版本与时间</h3>
+    <ul>
+      <li>产品基线为 1.2.3 正式包，共七项技能。11 月 25 日 18:28:57 UTC 发布，即北京时间 11 月 26 日 02:28:57。迁入官方组织后，旧入口自动跳转。<a href="https://github.com/obsidianmd/obsidian-skills/releases/tag/1.2.3">正式版 1.2.3</a> · <a href="https://github.com/obsidianmd/obsidian-skills/tree/1.2.3">正式版文件</a> · <a href="https://github.com/kepano/obsidian-skills">旧地址</a></li>
+      <li>可核的 11 月正式版 UTC 日期依次为 11 日 1.1.0、16 日 1.2.0、20 日 1.2.1、25 日 1.2.2 和 1.2.3。以 GitHub Releases 的正式发布记录为准。<a href="https://github.com/obsidianmd/obsidian-skills/releases">正式发版记录</a> · <a href="https://github.com/obsidianmd/obsidian-skills/commits/main/">能力加入记录</a> · <a href="https://obsidian.md/changelog/2026-02-27-desktop-v1.12.4/">桌面 CLI 公开公告</a></li>
+      <li>采集时间为北京时间 2026-12-02。Star 曲线横轴采用 UTC 日历日期，第三方只公布日期时直接用其标签。官方快照为 55,528 Stars、3,939 Forks，快照中的记录更新于 12 月 1 日 UTC。建仓为 1 月 2 日 21:45 UTC。Stars 和 Forks 是仓库关注与派生信号，评分及增长权重为产品判断。<a href="https://api.github.com/repos/obsidianmd/obsidian-skills">GitHub 元数据</a></li>
+      <li>实线锚点为 03-23 16,547、08-14 46,202、09-17 48,446、10-28 50,288、11-26 53,910、11-28 54,325、11-30 55,169、12-01 55,528。虚线只标记最早一段缺口，起点高度是建仓参照。事件轨道独立，实线段不用于估算日增或单事件归因。<a href="https://www.youtube.com/watch?v=-lOfk6FOrgc">3 月公开快照</a> · <a href="https://buildradar.dev/en/r/obsidianmd/obsidian-skills">8 月快照</a> · <a href="https://joshi595.github.io/awesome-github-repos/repo/kepano/obsidian-skills/">9–10 月快照</a> · <a href="https://gitnova.dev/en/r/obsidianmd/obsidian-skills">11 月 26 日快照</a> · <a href="https://awesomerepos.com/obsidianmd/obsidian-skills">11 月 28 日快照</a> · <a href="https://moststarred.com/obsidianmd/obsidian-skills">11 月 30 日快照</a></li>
+      <li>商业与路线对照依据。<a href="https://github.com/obsidianmd/obsidian-skills/blob/1.2.3/LICENSE">MIT 许可</a> · <a href="https://obsidian.md/pricing">Obsidian 定价</a> · <a href="https://agentskills.io/specification">Agent Skills 规范</a> · <a href="https://raw.githubusercontent.com/modelcontextprotocol/servers/main/src/filesystem/README.md">文件连接器权限</a> · <a href="https://obsidian.md/help/uri">URI 能力</a> · <a href="https://www.notion.com/help/notion-agent">Notion Agent</a></li>
+    </ul>
+    <h3>功能与实测</h3>
+    <ul>
+      <li>功能拆解依据正式版附带的七项技能及参考，配合官方说明核对实际的应用负责范围。<a href="https://github.com/obsidianmd/obsidian-skills/tree/1.2.3/plugins/obsidian/skills">七项技能</a> · <a href="https://obsidian.md/help/data-storage">Vault 本机存储</a> · <a href="https://obsidian.md/help/settings">目录设置</a> · <a href="https://obsidian.md/help/cli">桌面 CLI</a> · <a href="https://obsidian.md/help/links">库内链接</a> · <a href="https://obsidian.md/help/bases/syntax">Bases</a> · <a href="https://obsidian.md/help/bases/views/kanban">看板回写</a> · <a href="https://jsoncanvas.org/spec/1.0/">Canvas 格式</a> · <a href="https://obsidian.md/help/headless">无界面客户端</a></li>
+      <li>独立临时样本。Defuddle 0.19.13 从合成网页提取正文，Knap 0.6.0 生成独立回顾并检查源笔记内容一致。核对引用路径和标题、可解析属性、批量预演零落盘、重复输出冲突、渲染失败保留原文件以及单文件覆盖。Bases 校验文件结构，Canvas 校验节点、边与路径。桌面 CLI、实际桌面渲染、账号同步、线上发布属于文档取证范围。<a href="https://github.com/kepano/defuddle">Defuddle</a> · <a href="https://github.com/obsidianmd/knap">Knap</a></li>
+      
+    </ul>
+    <h3>社区个案</h3>
+    <ul>
+      <li>桌游画布与定制工作流。<a href="https://www.reddit.com/r/ObsidianMD/comments/1q8gn9c/comment/nyshpgj/">桌游 Canvas 回帖</a> · <a href="https://www.reddit.com/r/ObsidianMD/comments/1roz0dy/a_practical_guide_to_writing_your_own_obsidian/">库内定制技能经验</a></li>
+      <li>维护和异常。<a href="https://github.com/obsidianmd/obsidian-skills/issues/146">安装版本滞后</a> · <a href="https://github.com/obsidianmd/obsidian-skills/issues/141">Base 目标偏差</a> · <a href="https://github.com/obsidianmd/obsidian-skills/issues/169">Base 汇总修复</a> · <a href="https://github.com/obsidianmd/obsidian-skills/issues/50">目录设置诉求</a> · <a href="https://github.com/obsidianmd/obsidian-skills/issues/171">笔记安全与覆盖建议</a> · <a href="https://github.com/obsidianmd/obsidian-skills/issues/93">WSL 无输出</a></li>
+    </ul>
+  </div>
+</details>
+
+    <footer class="footer"><span>来源　公开仓库、Obsidian 帮助、社区讨论、本机取证</span><span>分析日期　2026-12-02</span></footer>
+  </main>
+</div>
+<script>const root = document.documentElement;
+const themeButtons = [...document.querySelectorAll('[data-theme-toggle]')];
+const themeKey = 'obsidian-skills-report-theme';
+const sun = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
+const moon = '<path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/>';
+function setTheme(theme) {
+  root.dataset.theme = theme;
+  themeButtons.forEach(button => {
+    button.setAttribute('aria-pressed', String(theme === 'dark'));
+    button.querySelector('svg').innerHTML = theme === 'dark' ? sun : moon;
+  });
+  try { localStorage.setItem(themeKey, theme); } catch {}
+}
+let preferred = 'light';
+try { if (localStorage.getItem(themeKey) === 'dark') preferred = 'dark'; } catch {}
+setTheme(preferred);
+themeButtons.forEach(button => button.addEventListener('click', () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark')));
+
+const cards = [...document.querySelectorAll('.spec-card')];
+const filters = [...document.querySelectorAll('#specFilter button')];
+const items = [...document.querySelectorAll('.searchable')];
+const searchFields = [...document.querySelectorAll('[data-search]')];
+const statuses = [...document.querySelectorAll('[data-search-status]')];
+let category = 'all';
+let query = '';
+function updateSpec(card, expanded) {
+  card.classList.toggle('open', expanded);
+  card.querySelector('button').setAttribute('aria-expanded', String(expanded));
+}
+function applyFilters() {
+  cards.forEach(card => { card.hidden = category !== 'all' && category !== card.dataset.cat; });
+  let count = 0;
+  items.forEach(item => {
+    const match = query && !item.hidden && item.textContent.toLowerCase().includes(query);
+    item.classList.toggle('search-hit', Boolean(match));
+    item.classList.toggle('search-dim', Boolean(query && !match));
+    if (match) {
+      count++;
+      if (item.classList.contains('spec-card')) updateSpec(item, true);
+    }
+  });
+  statuses.forEach(status => { status.textContent = query ? (count ? '命中 ' + count + ' 处 · 回车跳转' : '未找到匹配内容') : ''; });
+}
+cards.forEach(card => card.querySelector('button').addEventListener('click', () => updateSpec(card, !card.classList.contains('open'))));
+filters.forEach(filter => filter.addEventListener('click', () => {
+  category = filter.dataset.cat;
+  filters.forEach(button => {
+    const active = button === filter;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+  applyFilters();
+}));
+searchFields.forEach(field => {
+  field.addEventListener('input', () => {
+    query = field.value.trim().toLowerCase();
+    searchFields.forEach(other => { if (other !== field) other.value = field.value; });
+    applyFilters();
+  });
+  field.addEventListener('keydown', event => {
+    if (event.key !== 'Enter') return;
+    document.querySelector('.search-hit')?.scrollIntoView({ block: 'center' });
+  });
+});
+
+const stepCanvas = document.getElementById('stepCanvas');
+const steps = [...document.querySelectorAll('#stepNav button')];
+const parts = [...stepCanvas.querySelectorAll('[data-steps]')];
+const reset = document.getElementById('resetStepDiagram');
+let selectedStep = '';
+function selectStep(step) {
+  selectedStep = step;
+  stepCanvas.classList.toggle('has-focus', Boolean(step));
+  steps.forEach(button => {
+    const active = step === button.dataset.step;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+  parts.forEach(part => part.classList.toggle('lit', Boolean(step) && part.dataset.steps.split(',').includes(step)));
+}
+steps.forEach(step => step.addEventListener('click', () => selectStep(selectedStep === step.dataset.step ? '' : step.dataset.step)));
+reset.addEventListener('click', () => selectStep(''));
+
+const progress = document.getElementById('progressBar');
+const chapterLinks = [...document.querySelectorAll('[data-toc] a')];
+const chapters = [...document.querySelectorAll('.chapter')];
+function updateProgress() {
+  const maxScroll = root.scrollHeight - innerHeight;
+  progress.style.width = (maxScroll ? Math.min(100, Math.max(0, scrollY / maxScroll * 100)) : 0) + '%';
+  let active = chapters[0];
+  chapters.forEach(chapter => { if (chapter.getBoundingClientRect().top <= 125) active = chapter; });
+  chapterLinks.forEach(link => {
+    const current = link.hash === '#' + active.id;
+    link.classList.toggle('active', current);
+    if (current) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  });
+}
+window.addEventListener('scroll', updateProgress, { passive: true });
+window.addEventListener('resize', updateProgress);
+document.querySelector('.sources').addEventListener('toggle', updateProgress);
+updateProgress();
+</script>
+
+<nav class="panda-portal-pill" aria-label="Panda AI 站点导航">
+  <a href="/#discover" title="返回 Panda AI 拆解目录"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span>全部 48 份笔记</span></a>
+  <span class="sep" aria-hidden="true"></span>
+  <a href="https://github.com/Builder-Vic/open-product-notes" target="_blank" rel="noopener noreferrer" title="GitHub 开源仓库"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.41-5.27 5.69.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg><span>GitHub</span></a>
+</nav>
+
+</body></html>

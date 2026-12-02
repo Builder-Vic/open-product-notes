@@ -1,0 +1,1639 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>last30days Skill 产品拆解笔记 — 近 30 天的社区讨论 | Panda AI</title><style>    /* ==========================================================================
+       Executive Editorial Brief Design Tokens (v6)
+       深色聚焦封面 × 清晰三级语义色阶 × 高对比重点锚点 × 克制研报呼吸感
+       ========================================================================== */
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-subtle: #f1f3f6;
+      --surface-hover: #eaedf2;
+
+      /* 深色封面与强焦点墨色 */
+      --hero-bg: linear-gradient(135deg, #0f172a 0%, #172554 58%, #1e3a8a 100%);
+      --hero-card: rgba(255, 255, 255, 0.08);
+      --hero-card-border: rgba(255, 255, 255, 0.14);
+
+      --border: #e2e6ee;
+      --border-strong: #c8d0de;
+
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --ink-3: #64748b;
+
+      --accent: #2563eb;
+      --accent-deep: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+
+      --pos: #047857;
+      --pos-soft: #ecfdf5;
+      --pos-border: #a7f3d0;
+
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --warn-border: #fcd34d;
+
+      --neg: #be123c;
+      --neg-soft: #fff1f2;
+      --neg-border: #fecdd3;
+
+      --radius-sm: 6px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.03);
+      --shadow-hero: 0 14px 36px rgba(15, 23, 42, 0.16);
+
+      --font: "Inter", "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+      --sidebar-w: 248px;
+      --content-max: 910px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --surface-subtle: #191f2e;
+      --surface-hover: #21293c;
+
+      --hero-bg: linear-gradient(135deg, #111827 0%, #1e293b 55%, #172554 100%);
+      --hero-card: rgba(255, 255, 255, 0.07);
+      --hero-card-border: rgba(255, 255, 255, 0.14);
+
+      --border: #232b3d;
+      --border-strong: #36425c;
+
+      --ink: #f8fafc;
+      --ink-2: #cbd5e1;
+      --ink-3: #94a3b8;
+
+      --accent: #60a5fa;
+      --accent-deep: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --accent-border: rgba(96, 165, 250, 0.34);
+
+      --pos: #34d399;
+      --pos-soft: rgba(52, 211, 153, 0.12);
+      --pos-border: rgba(52, 211, 153, 0.3);
+
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.12);
+      --warn-border: rgba(251, 191, 36, 0.3);
+
+      --neg: #fb7185;
+      --neg-soft: rgba(251, 113, 133, 0.12);
+      --neg-border: rgba(251, 113, 133, 0.3);
+
+      --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.25);
+      --shadow-hero: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .ico {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* ================= 顶部阅读进度条 ================= */
+    .progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2.5px;
+      width: 0%;
+      background: var(--accent);
+      z-index: 100;
+      transition: width 80ms linear;
+    }
+
+    /* ================= 主体双栏骨架（左侧吸顶目录 + 右侧研报正文） ================= */
+    .shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 28px;
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      gap: 44px;
+      align-items: start;
+    }
+
+    /* 左侧目录 */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 28px 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      overflow-y: auto;
+    }
+
+    .side-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .side-brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .side-brand-sub {
+      font-size: 12px;
+      color: var(--ink-3);
+      margin-top: 2px;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: border-color 140ms var(--ease);
+    }
+
+    .icon-btn:hover { border-color: var(--border-strong); color: var(--ink); }
+
+    .side-search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .side-search:focus-within { border-color: var(--accent); }
+
+    .side-search input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font-size: 13px;
+      font-family: var(--font);
+    }
+
+    .side-search input::placeholder { color: var(--ink-3); }
+
+    .search-count {
+      font-size: 11.5px;
+      color: var(--ink-3);
+      min-height: 18px;
+      margin-top: -12px;
+    }
+
+    .toc-group-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-3);
+      margin: 4px 0 6px 10px;
+      letter-spacing: 0.02em;
+    }
+
+    .toc {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .toc a {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      color: var(--ink-2);
+      transition: background 140ms var(--ease), color 140ms var(--ease);
+    }
+
+    .toc a:hover {
+      background: var(--surface-hover);
+      color: var(--ink);
+    }
+
+    .toc a.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .toc-num {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      opacity: 0.7;
+      width: 18px;
+    }
+
+    .side-ratio {
+      margin-top: auto;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--ink-3);
+      line-height: 1.55;
+    }
+
+    .ratio-bar {
+      height: 6px;
+      border-radius: 99px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      display: flex;
+      margin: 8px 0 6px;
+    }
+
+    .ratio-a { width: 65%; background: var(--accent); }
+    .ratio-b { width: 35%; background: var(--border-strong); }
+
+    /* 移动端顶栏 */
+    .mobile-bar {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mobile-toc-strip {
+      display: none;
+      overflow-x: auto;
+      white-space: nowrap;
+      padding: 8px 16px;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .mobile-toc-strip a {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 12.5px;
+      color: var(--ink-2);
+      background: var(--surface-subtle);
+      margin-right: 6px;
+    }
+
+    /* ================= 主阅读区 ================= */
+    .main {
+      max-width: var(--content-max);
+      padding: 36px 0 96px;
+      min-width: 0;
+    }
+
+    /* 报告封面头：深邃墨蓝 Hero 卡片，一眼建立视觉重心 */
+    .report-header {
+      background: var(--hero-bg);
+      color: #f8fafc;
+      border-radius: 20px;
+      padding: 32px 34px 28px;
+      margin-bottom: 40px;
+      box-shadow: var(--shadow-hero);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .report-header::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(600px circle at 92% 8%, rgba(96, 165, 250, 0.24), transparent 55%);
+      pointer-events: none;
+    }
+
+    .report-header > * { position: relative; z-index: 1; }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      font-size: 12.5px;
+      color: rgba(226, 232, 240, 0.78);
+      margin-bottom: 16px;
+    }
+
+    .meta-strip a {
+      color: #93c5fd;
+      font-weight: 600;
+    }
+
+    .meta-strip a:hover { text-decoration: underline; }
+
+    .report-title {
+      margin: 0 0 12px;
+      font-size: clamp(26px, 3.4vw, 36px);
+      font-weight: 800;
+      line-height: 1.24;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+      color: #ffffff;
+    }
+
+    .report-lead {
+      margin: 0 0 24px;
+      font-size: 15.5px;
+      line-height: 1.68;
+      color: rgba(226, 232, 240, 0.9);
+      max-width: 780px;
+    }
+
+    /* 关键数据条（深色封面上的高对比半透明仪表卡） */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat-card {
+      background: var(--hero-card);
+      border: 1px solid var(--hero-card-border);
+      border-radius: var(--radius-md);
+      padding: 14px 15px;
+      backdrop-filter: blur(8px);
+    }
+
+    .stat-card:first-child {
+      background: rgba(59, 130, 246, 0.24);
+      border-color: rgba(147, 197, 253, 0.45);
+    }
+
+    .stat-label {
+      font-size: 11.5px;
+      color: rgba(203, 213, 225, 0.82);
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+
+    .stat-val {
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: #ffffff;
+    }
+
+    .stat-card:first-child .stat-val { color: #fde68a; }
+
+    .stat-hint {
+      font-size: 11.5px;
+      color: rgba(203, 213, 225, 0.72);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    /* 章节排版 */
+    .chapter {
+      padding-top: 48px;
+      margin-top: 48px;
+      border-top: 1px solid var(--border);
+      scroll-margin-top: 24px;
+    }
+
+    .chapter:first-of-type {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .ch-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .ch-weight {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 1px 8px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .ch-title {
+      margin: 0 0 10px;
+      font-size: 24px;
+      font-weight: 750;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+    }
+
+    .ch-verdict {
+      margin: 0 0 24px;
+      padding: 16px 20px;
+      border-left: 4px solid var(--accent);
+      background: linear-gradient(90deg, var(--accent-soft) 0%, var(--surface) 65%);
+      border-top: 1px solid var(--accent-border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      font-size: 15.2px;
+      color: var(--ink);
+      line-height: 1.7;
+      box-shadow: var(--shadow-card);
+    }
+
+    .sub-heading {
+      margin: 30px 0 14px;
+      font-size: 17px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 证据置信度标签 */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 8px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .tag-fact { background: var(--pos-soft); color: var(--pos); border-color: var(--pos-border); }
+    .tag-infer { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+    .tag-risk { background: var(--neg-soft); color: var(--neg); border-color: var(--neg-border); }
+    .tag-warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-border); }
+    .tag-neutral { background: var(--surface-subtle); color: var(--ink-2); border-color: var(--border); }
+
+    /* 结论要点清单 */
+    .takeaway-list {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .takeaway-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 18px;
+      display: grid;
+      grid-template-columns: 30px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      box-shadow: var(--shadow-card);
+    }
+
+    .takeaway-idx {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      margin-top: 1px;
+    }
+
+    .takeaway-item:last-child .takeaway-idx {
+      background: var(--neg);
+    }
+
+    .takeaway-item strong { color: var(--ink); }
+    .takeaway-item p { margin: 0; color: var(--ink-2); font-size: 14.5px; }
+
+    /* 六维评分条 */
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .score-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .score-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+
+    .score-dim { font-size: 13.5px; font-weight: 700; }
+    .score-num { font-size: 15px; font-weight: 750; color: var(--accent); }
+
+    .score-track {
+      height: 5px;
+      border-radius: 99px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .score-fill { height: 100%; background: var(--accent); border-radius: 99px; }
+    .score-reason { font-size: 12.5px; color: var(--ink-3); line-height: 1.5; }
+
+    /* 图表容器 */
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      margin-bottom: 20px;
+    }
+
+    .chart-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .chart-title { font-size: 15.5px; font-weight: 700; margin: 0; }
+    .chart-sub { font-size: 12.5px; color: var(--ink-3); }
+
+    .caveat {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      font-size: 12.5px;
+      color: var(--ink-3);
+      line-height: 1.55;
+    }
+
+    /* 驱动因素条 */
+    .driver-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .driver-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+    }
+
+    .driver-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .driver-name { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .driver-desc { font-size: 14px; color: var(--ink-2); margin: 0; }
+
+    .dots {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .dot.on { background: var(--accent); border-color: var(--accent); }
+
+    /* 时间线阶段卡片 */
+    .phase-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .phase-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .phase-card.risk-border { border-color: var(--neg-border); background: color-mix(in srgb, var(--neg-soft) 45%, var(--surface)); }
+
+    .phase-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-3);
+    }
+
+    .phase-card h4 { margin: 0; font-size: 15.5px; font-weight: 700; }
+    .phase-card p { margin: 0; font-size: 13.8px; color: var(--ink-2); line-height: 1.62; }
+    .phase-lesson {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    /* 通用表格 */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      margin-bottom: 18px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.8px;
+      line-height: 1.58;
+    }
+
+    th {
+      text-align: left;
+      padding: 11px 14px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      color: var(--ink-2);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr.self-row td { background: var(--accent-soft); color: var(--ink); }
+    td strong { color: var(--ink); }
+
+    /* 产品架构图与 Archify 步骤联动图样式（融合 diagram-design + archify） */
+    .diagram-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--ink-3);
+      align-items: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+    }
+
+    .legend-swatch.focal { background: var(--accent-deep); border-color: var(--accent-deep); border-width: 1.5px; }
+    .legend-swatch.risk { background: var(--warn-soft); border-color: var(--warn); }
+    .legend-swatch.bg { background: var(--surface-subtle); border-style: dashed; }
+
+    .step-diagram-split {
+      display: grid;
+      grid-template-columns: 272px minmax(0, 1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .step-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .step-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      transition: border-color 140ms var(--ease), background 140ms var(--ease);
+    }
+
+    .step-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+    }
+
+    .step-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .step-btn-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    .step-btn-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink-2);
+    }
+
+    .step-btn.active .step-btn-num {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .step-btn-desc {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--ink-3);
+    }
+
+    .step-canvas {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    .svg-node, .svg-edge {
+      transition: opacity 180ms var(--ease);
+    }
+
+    .step-canvas.has-focus .svg-node:not(.lit),
+    .step-canvas.has-focus .svg-edge:not(.lit) {
+      opacity: 0.24;
+    }
+
+    .step-canvas.has-focus .svg-node.lit rect.node-box {
+      stroke: var(--accent);
+      stroke-width: 2;
+    }
+
+    /* 用户旅程横条 */
+    .journey-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .journey-step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: 126px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .journey-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .journey-stage strong { font-size: 14.5px; }
+    .journey-time { font-size: 12px; color: var(--ink-3); font-family: var(--font-mono); }
+
+    .journey-body { font-size: 14px; color: var(--ink-2); }
+    .journey-body p { margin: 0 0 6px; }
+    .journey-body p:last-child { margin-bottom: 0; }
+    .journey-note { font-size: 13.5px; color: var(--ink); background: var(--surface-subtle); padding: 8px 12px; border-radius: var(--radius-sm); margin-top: 8px; }
+
+    /* 杀手功能：交互式反向 PRD 规格卡（可展开/筛选） */
+    .pill-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .pill-tab {
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      transition: all 140ms var(--ease);
+    }
+
+    .pill-tab:hover { border-color: var(--border-strong); color: var(--ink); }
+    .pill-tab.active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+    .spec-stack {
+      display: grid;
+      gap: 14px;
+    }
+
+    .spec-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .spec-trigger {
+      width: 100%;
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: left;
+      transition: background 140ms var(--ease);
+    }
+
+    .spec-trigger:hover { background: var(--surface-hover); }
+
+    .spec-head-left { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .spec-title { font-size: 16.5px; font-weight: 750; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .spec-sub { font-size: 13.5px; color: var(--ink-3); }
+
+    .chev { transition: transform 180ms var(--ease); color: var(--ink-3); }
+    .spec-card.open .chev { transform: rotate(180deg); color: var(--ink); }
+
+    .spec-body {
+      display: none;
+      padding: 0 22px 22px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .spec-card.open .spec-body { display: block; }
+
+    .spec-grid {
+      padding-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .spec-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 17px;
+    }
+
+    .spec-box h5 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-3);
+    }
+
+    .spec-box ul {
+      margin: 0;
+      padding-left: 17px;
+      font-size: 13.8px;
+      color: var(--ink-2);
+      line-height: 1.65;
+    }
+
+    .spec-box li + li { margin-top: 6px; }
+    .spec-box strong { color: var(--ink); }
+
+    /* 双栏卡片 */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+
+    .card h4 { margin: 0 0 8px; font-size: 15.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .card p { margin: 0; font-size: 14px; color: var(--ink-2); line-height: 1.65; }
+    .card ul { margin: 8px 0 0; padding-left: 18px; font-size: 13.8px; color: var(--ink-2); line-height: 1.65; }
+    .card li + li { margin-top: 5px; }
+    .card strong { color: var(--ink); }
+
+    /* 借鉴卡：按 P0 / P1 / 避坑拉出清晰语义顶边色条 */
+    .borrow-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .borrow-row:has(.tag-fact) { border-top-color: var(--pos); }
+    .borrow-row:has(.tag-risk) {
+      border-top-color: var(--neg);
+      background: color-mix(in srgb, var(--neg-soft) 40%, var(--surface));
+    }
+
+    .chart-card, .spec-card, .card, .phase-card, .driver-row, .score-card {
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-pos { border-top: 3px solid var(--pos); }
+    .card-neg { border-top: 3px solid var(--neg); }
+    .card-warn { border-top: 3px solid var(--warn); }
+    .card-accent { border-top: 3px solid var(--accent); }
+
+    .borrow-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .borrow-title { font-size: 16px; font-weight: 750; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .borrow-cols {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .borrow-cell {
+      background: var(--surface-subtle);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      font-size: 13.5px;
+      color: var(--ink-2);
+      line-height: 1.6;
+    }
+
+    .borrow-cell b { display: block; font-size: 12px; color: var(--ink-3); margin-bottom: 3px; }
+
+    /* 搜索高亮 */
+    .search-hit { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .search-dim { opacity: 0.28; }
+
+    .footer {
+      margin-top: 56px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--ink-3);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* ================= 响应式 ================= */
+    @media (max-width: 1024px) {
+      .shell { grid-template-columns: 1fr; gap: 0; padding: 0 20px; }
+      .sidebar { display: none; }
+      .mobile-bar { display: flex; }
+      .mobile-toc-strip { display: block; }
+      .main { padding-top: 24px; }
+      .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .step-diagram-split { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .shell { padding: 0 16px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .score-grid, .phase-grid, .spec-grid, .grid-2, .borrow-cols { grid-template-columns: 1fr; }
+      .journey-step { grid-template-columns: 1fr; gap: 8px; }
+      .chart-card { padding: 16px; }
+      .spec-trigger { padding: 15px 16px; }
+      .spec-body { padding: 0 16px 16px; }
+    }
+:root { --neg: #a83d35; --neg-soft: #fff1ee; --neg-border: #f1c1bb; --flow-blue: #1d4ed8; }
+:root[data-theme="dark"] { --neg: #fb9587; --neg-soft: #3a2226; --neg-border: #703d3e; --flow-blue: #2148b3; }
+:where(a, button, summary, [tabindex]):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+[hidden] { display: none !important; }
+html { overflow-x: clip; }
+.report-header { padding-block: 36px 30px; }
+.report-title { max-width: 710px; }
+.stat-card:first-child { background: rgba(255,201,96,.11); border-color: rgba(255,220,143,.37); }
+.stat-val { overflow-wrap: anywhere; }
+.takeaway-item:nth-child(1) .takeaway-idx { background: #1d4ed8; }
+.takeaway-item:nth-child(2) .takeaway-idx { background: #047857; }
+.takeaway-item:nth-child(3) .takeaway-idx { background: #5b40a1; }
+.takeaway-item:nth-child(4) .takeaway-idx { background: #9b571b; }
+.takeaway-item:nth-child(5) .takeaway-idx { background: #a83d35; }
+.takeaway-item p { margin-top: 4px; }
+.score-note { margin: 9px 0 0; color: var(--ink-3); font-size: 12px; }
+figure { margin-inline: 0; }
+.chart-head { align-items: center; }
+.chart-sub { color: var(--ink-3); }
+.diagram-scroll, .step-canvas { min-width: 0; overflow-x: auto; border-radius: 8px; }
+.diagram-scroll:focus-visible, .step-canvas:focus-visible { outline-offset: -2px; }
+.prod-svg, .star-svg { display: block; width: 100%; height: auto; }
+.diagram-scroll .prod-svg { min-width: 610px; }
+.star-svg { min-width: 575px; }
+.chart-grid { stroke: var(--border); fill: none; }
+.history-line { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.history-gap { fill: none; stroke: var(--ink-3); stroke-width: 1.2; stroke-dasharray: 5 6; }
+.history-dot { fill: var(--accent); stroke: var(--surface); stroke-width: 1.5; }
+.chart-label { font-size: 12.5px; fill: var(--ink-3); }
+.chart-value { font-size: 13px; font-weight: 750; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.lane { fill: var(--surface-subtle); stroke: var(--border-strong); stroke-width: 1; stroke-dasharray: 4 4; }
+.lane-label { font-size: 12px; fill: var(--ink-3); font-weight: 700; }
+.node-box { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1; }
+.input .node-box { fill: var(--surface-subtle); stroke-dasharray: 4 3; }
+.focus .node-box { fill: var(--flow-blue); stroke: var(--flow-blue); }
+.node-title { font-size: 16px; font-weight: 750; fill: var(--ink); }
+.node-sub { font-size: 12.5px; fill: var(--ink-3); }
+.focus .node-title, .focus .node-sub { fill: #fff; }
+.svg-edge path { fill: none; stroke: var(--ink-3); stroke-width: 1.3; }
+.svg-edge rect { fill: var(--surface); }
+.svg-edge text { fill: var(--ink-2); font-size: 11.5px; font-weight: 650; }
+.svg-edge.feedback path { stroke: var(--neg); stroke-dasharray: 5 4; }
+.svg-edge.feedback text { fill: var(--neg); }
+.step-diagram-split { grid-template-columns: 264px minmax(0, 1fr); }
+.step-btn { min-width: 260px; }
+.step-canvas { align-items: center; justify-content: flex-start; padding: 10px; }
+.step-canvas .prod-svg { min-width: 400px; max-width: 510px; margin-inline: auto; }
+.step-canvas.has-focus .svg-edge.lit path { stroke: var(--accent); stroke-width: 2; }
+.reset-step { color: var(--accent); text-align: left; min-height: 36px; padding-left: 8px; text-decoration: underline; text-underline-offset: 3px; }
+.journey-step { margin-bottom: 10px; }
+.table-wrap table { min-width: 620px; }
+.table-wrap td:first-child { min-width: 145px; }
+.spec-trigger { list-style: none; cursor: pointer; }
+.spec-trigger::-webkit-details-marker { display: none; }
+.spec-card[open] .spec-body { display: block; }
+.spec-box p { margin: 0; color: var(--ink-2); font-size: 14px; }
+.spec-box:last-child { grid-column: 1 / -1; }
+.disclosure-icon { height: 8px; width: 8px; flex: 0 0 8px; border-right: 1.5px solid var(--ink-3); border-bottom: 1.5px solid var(--ink-3); transform: rotate(45deg); margin-right: 3px; margin-bottom: 4px; }
+details[open] > summary .disclosure-icon { transform: rotate(225deg); margin-bottom: 0; }
+.review-num { color: var(--accent); font: 700 13px var(--font-mono); }
+.review-card .borrow-title { margin: 0; }
+.evidence { margin-top: 38px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+.evidence summary { cursor: pointer; padding: 16px 20px; font-weight: 720; }
+.evidence-body { padding: 2px 20px 18px; border-top: 1px solid var(--border); font-size: 14px; color: var(--ink-2); }
+.evidence-body h3 { margin: 17px 0 5px; color: var(--ink); font-size: 15px; }
+.evidence-body p, .evidence-body ul { margin-block: 7px; }
+.evidence-body ul { padding-left: 19px; }
+.evidence-body a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.search-count:empty { display: none; }
+.search-hit { scroll-margin-top: 108px; }
+.search-dim { opacity: .58; }
+.sample-card { margin-top: 20px; }
+.sample-card + .sample-card { margin-top: 12px; }
+.mobile-bar { flex-direction: column; align-items: stretch; gap: 6px; }
+.mobile-top { display: flex; gap: 10px; align-items: center; }
+.mobile-top .side-search { flex: 1; }
+.mobile-bar .search-count { margin: 0; min-height: 0; }
+.mobile-toc-strip { padding: 0; border: 0; background: transparent; scrollbar-width: thin; }
+.mobile-toc-strip a { margin-right: 3px; }
+.mobile-toc-strip a.active { background: var(--accent-soft); color: var(--accent); }
+@media (max-width: 1024px) {
+  .mobile-toc-strip { display: block; }
+  .main { margin-inline: auto; width: 100%; }
+  .chapter { scroll-margin-top: 101px; }
+  .step-diagram-split { grid-template-columns: 1fr; }
+  .step-canvas .prod-svg { max-width: 472px; }
+}
+@media (max-width: 680px) {
+  .report-header { padding: 22px 19px; margin-bottom: 32px; }
+  .report-title { line-height: 1.27; }
+  .report-lead { font-size: 14.5px; margin-bottom: 19px; }
+  .stats-grid { gap: 7px; }
+  .stat-card { padding: 9px 10px; }
+  .stat-val { font-size: 20px; }
+  .stat-card:nth-child(3) { grid-column: auto; }
+  .stat-card:last-child { grid-column: 1 / -1; }
+  .ch-title { font-size: 22px; }
+  .ch-verdict { padding: 13px 14px; }
+  .chapter { margin-top: 36px; padding-top: 32px; }
+  .step-diagram-split { gap: 12px; }
+  .step-canvas { padding: 4px; }
+  .step-canvas .prod-svg { min-width: 300px; }
+  .step-btn { padding: 9px 11px; }
+  .grid-2 { gap: 10px; }
+}
+@media (max-width: 360px) {
+  .chart-card { padding: 12px; }
+  .step-canvas .prod-svg { min-width: 288px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: .01ms !important; }
+}
+.swipe-hint { display: none; }
+.table-wrap:focus-visible { outline-offset: 2px; }
+@media (max-width: 680px) {
+  .swipe-hint { display: block; margin: -5px 0 9px; font-size: 12px; color: var(--ink-3); }
+  .step-canvas .node-title { font-size: 18px; }
+  .step-canvas .node-sub { font-size: 14px; }
+  .step-canvas .svg-edge text { font-size: 12.25px; }
+  .step-canvas .lane-label { font-size: 13px; }
+}
+.mobile-toc-strip .toc-num { margin-right: 5px; }
+</style>
+<!-- pandaai-teardown-seo:start -->
+<meta name="description" content="输入一个研究问题。它收集近期原帖、评论和公开记录，合并重复讨论，再给出能回读原文的发现。" />
+<meta name="keywords" content="last30days Skill, mvanhorn/last30days-skill, 开源产品拆解, AI产品经理, 反向PRD, open-product-notes, Panda AI" />
+<link rel="canonical" href="https://pandaai.me/reports/last30days-skill.html" />
+<link rel="icon" href="/brand/favicon.ico" />
+<link rel="apple-touch-icon" href="/brand/panda-keycap-icon.png" />
+<meta property="og:site_name" content="Panda AI" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="last30days Skill 产品拆解笔记 — 近 30 天的社区讨论 | Panda AI" />
+<meta property="og:description" content="输入一个研究问题。它收集近期原帖、评论和公开记录，合并重复讨论，再给出能回读原文的发现。" />
+<meta property="og:url" content="https://pandaai.me/reports/last30days-skill.html" />
+<meta property="og:image" content="https://pandaai.me/brand/og-cover.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="last30days Skill 产品拆解笔记 — 近 30 天的社区讨论 | Panda AI" />
+<meta name="twitter:description" content="输入一个研究问题。它收集近期原帖、评论和公开记录，合并重复讨论，再给出能回读原文的发现。" />
+<meta name="twitter:image" content="https://pandaai.me/brand/og-cover.png" />
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "last30days Skill：近 30 天的社区讨论", "description": "输入一个研究问题。它收集近期原帖、评论和公开记录，合并重复讨论，再给出能回读原文的发现。", "url": "https://pandaai.me/reports/last30days-skill.html", "image": "https://pandaai.me/brand/og-cover.png", "datePublished": "2026-12-02", "dateModified": "2026-12-02", "inLanguage": "zh-CN", "author": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me"}, "publisher": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me", "logo": {"@type": "ImageObject", "url": "https://pandaai.me/brand/panda-keycap-icon.png"}}, "about": {"@type": "SoftwareApplication", "name": "last30days Skill", "codeRepository": "https://github.com/mvanhorn/last30days-skill"}, "isPartOf": {"@type": "WebSite", "name": "Panda AI — Open Product Notes", "url": "https://pandaai.me"}}</script>
+<script id="pandaai-ga4" data-measurement-id="G-YMZTP6SZQZ">
+(() => {
+  const id = document.currentScript.dataset.measurementId;
+  if (location.hostname !== 'pandaai.me' || !/^G-[A-Z0-9]+$/.test(id)) return;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function(){ window.dataLayer.push(arguments); };
+  window.gtag('js', new Date());
+  window.gtag('config', id);
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+  document.head.appendChild(s);
+})();
+</script>
+<style id="pandaai-portal-bar-css">
+.panda-portal-pill{position:fixed;right:18px;bottom:18px;z-index:9999;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(18,18,18,.92);color:#f5f5f5;border:1px solid rgba(198,255,74,.32);box-shadow:0 14px 32px rgba(0,0,0,.35);backdrop-filter:blur(12px);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Inter",sans-serif;font-size:12px;font-weight:600;line-height:1}
+.panda-portal-pill a{color:#f5f5f5 !important;text-decoration:none !important;display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:999px;transition:background .15s ease,color .15s ease}
+.panda-portal-pill a:hover{background:rgba(198,255,74,.16);color:#C6FF4A !important}
+.panda-portal-pill .sep{width:1px;height:12px;background:rgba(255,255,255,.2)}
+@media print{.panda-portal-pill{display:none !important}}
+</style>
+<!-- pandaai-teardown-seo:end -->
+
+</head>
+<body><div class="progress-bar" id="progressBar" aria-hidden="true"></div>
+<div class="mobile-bar"><div class="mobile-top"><label class="side-search"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><input type="search" id="mobileSearch" aria-label="搜索报告" placeholder="搜索证据、规则、页面"></label><button type="button" class="icon-btn theme-btn" aria-label="切换深浅色" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg></button></div><nav class="mobile-toc-strip" aria-label="手机目录"><a href="#ch0"><span class="toc-num">00</span>结论与评分</a><a href="#ch1"><span class="toc-num">01</span>定位、增长与商业</a><a href="#ch2"><span class="toc-num">02</span>产品全景与首次成果</a><a href="#ch3"><span class="toc-num">03</span>六项核心功能</a><a href="#ch4"><span class="toc-num">04</span>隐藏规则与异常</a><a href="#ch5"><span class="toc-num">05</span>证据质检与返工</a><a href="#ch6"><span class="toc-num">06</span>口碑、借鉴与机会</a></nav><output class="search-count" aria-live="polite"></output></div>
+<div class="shell"><aside class="sidebar"><div class="side-brand"><div><div class="side-brand-title">last30days Skill</div><div class="side-brand-sub">AI 产品经理深度拆解</div></div><button type="button" class="icon-btn theme-btn" aria-label="切换深浅色" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg></button></div>
+<label class="side-search"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><input type="search" id="desktopSearch" aria-label="搜索报告" placeholder="搜索证据、规则、页面"></label><output class="search-count" aria-live="polite"></output>
+<nav class="toc" aria-label="章节目录"><a href="#ch0"><span class="toc-num">00</span>结论与评分</a><a href="#ch1"><span class="toc-num">01</span>定位、增长与商业</a><a href="#ch2"><span class="toc-num">02</span>产品全景与首次成果</a><a href="#ch3"><span class="toc-num">03</span>六项核心功能</a><a href="#ch4"><span class="toc-num">04</span>隐藏规则与异常</a><a href="#ch5"><span class="toc-num">05</span>证据质检与返工</a><a href="#ch6"><span class="toc-num">06</span>口碑、借鉴与机会</a></nav><div class="side-ratio">产品机制与交互 · 65%<div class="ratio-bar" aria-hidden="true"><div class="ratio-a"></div><div class="ratio-b"></div></div>定位、增长与商业 · 35%</div></aside>
+<main class="main"><header class="report-header"><div class="meta-strip">开源 Skill 深度拆解 <span>·</span><a href="https://github.com/mvanhorn/last30days-skill">GitHub 原仓</a><span>·</span><time datetime="2026-12-02">2026.12.02</time></div>
+<h1 class="report-title">last30days Skill<br>近 30 天的社区讨论</h1>
+<p class="report-lead">输入一个研究问题。它收集近期原帖、评论和公开记录，合并重复讨论，再给出能回读原文的发现。</p><div class="stats-grid">
+<div class="stat-card"><div class="stat-label">GitHub Star</div><div class="stat-val tabular">78,544</div><div class="stat-hint">仓库收藏</div></div>
+<div class="stat-card"><div class="stat-label">GitHub Fork</div><div class="stat-val tabular">7,092</div><div class="stat-hint">仓库分叉</div></div>
+<div class="stat-card"><div class="stat-label">默认公开源</div><div class="stat-val tabular">4 路</div><div class="stat-hint">Reddit、HN、GitHub、Polymarket</div></div>
+<div class="stat-card"><div class="stat-label">默认回看</div><div class="stat-val tabular">30 天</div><div class="stat-hint">可缩短或指定截止日</div></div>
+<div class="stat-card"><div class="stat-label">开源许可</div><div class="stat-val tabular">MIT</div><div class="stat-hint">允许改造和分发</div></div>
+</div></header>
+<section class="chapter" id="ch0"><div class="ch-kicker">00 · 结论与评分</div><h2 class="ch-title">它卖的是一次有出处的近况判断</h2><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 在产品评审前问「过去一个月用户在抱怨什么」，比问「这个领域有什么趋势」更能发挥它的价值。先锁住时间和对象，再让互相独立的原帖支撑判断。</div>
+<div class="takeaway-list">
+<div class="takeaway-item searchable"><span class="takeaway-idx">01</span><div><strong>30 天把一个大题缩成一次能做完的研究</strong> <span class="tag tag-fact">事实</span><p>默认窗口可改，用户可以按发版日、活动日或财报日限定截止。一次研究有明确边界，下一次更新也有依据。</p></div></div>
+<div class="takeaway-item searchable"><span class="takeaway-idx">02</span><div><strong>先认准对象，再让平台各找有用的东西</strong> <span class="tag tag-fact">事实</span><p>识别项目、作者和社区，再按本轮可用的入口分配查找。项目发版、论坛争论和视频原话在简报里各有用处。</p></div></div>
+<div class="takeaway-item searchable"><span class="takeaway-idx">03</span><div><strong>同一个事件只有一个位置</strong> <span class="tag tag-fact">事实</span><p>重复链接合并，跨平台相近报道可聚成一条发现。若 Reddit 说到的是另一个问题，保留它的独立论点。</p></div></div>
+<div class="takeaway-item searchable"><span class="takeaway-idx">04</span><div><strong>首次价值来自可以点回去的证据</strong> <span class="tag tag-infer">推断</span><p>一条材料能解释「谁遇到了什么、何时发生」，就足以让人决定要不要追查。接满平台可留到第二次。</p></div></div>
+<div class="takeaway-item searchable"><span class="takeaway-idx">05</span><div><strong>平台勾选和实际证据很容易被混为一谈</strong> <span class="tag tag-infer">推断</span><p>可用、请求成功、查空、被拦和最终入选各有含义。报告只写本轮取得的证据，对缺席平台保留判断。</p></div></div>
+</div><div class="score-grid">
+<div class="score-card searchable"><div class="score-top"><span class="score-dim">定位与差异化</span><span class="score-num">4.6 / 5</span></div><div class="score-track"><div class="score-fill" style="width:92%"></div></div><div class="score-reason">「近 30 天大家怎么说」好理解，也容易触发下一问。</div></div>
+<div class="score-card searchable"><div class="score-top"><span class="score-dim">交互与工作流</span><span class="score-num">4.2 / 5</span></div><div class="score-track"><div class="score-fill" style="width:84%"></div></div><div class="score-reason">可按主题选输出，原帖和摘录能带回对话继续用。</div></div>
+<div class="score-card searchable"><div class="score-top"><span class="score-dim">传播与社区参与</span><span class="score-num">4.7 / 5</span></div><div class="score-track"><div class="score-fill" style="width:94%"></div></div><div class="score-reason">超过 7.8 万收藏，形成多轮增长，并有用户报告与接入贡献。</div></div>
+<div class="score-card searchable"><div class="score-top"><span class="score-dim">首次上手</span><span class="score-num">3.5 / 5</span></div><div class="score-track"><div class="score-fill" style="width:70%"></div></div><div class="score-reason">四路公开源能起步，装载环境和平台授权决定深度。</div></div>
+<div class="score-card searchable"><div class="score-top"><span class="score-dim">证据信任</span><span class="score-num">4.0 / 5</span></div><div class="score-track"><div class="score-fill" style="width:80%"></div></div><div class="score-reason">有时间、对象、来源和弱证据约束，最终归纳仍需回读。</div></div>
+<div class="score-card searchable"><div class="score-top"><span class="score-dim">借鉴价值</span><span class="score-num">4.8 / 5</span></div><div class="score-track"><div class="score-fill" style="width:96%"></div></div><div class="score-reason">来源回执、去重和带证据复用可迁入现有产品。</div></div>
+</div><p class="score-note">六维评分为本报告的产品判断。</p>
+</section>
+<section class="chapter" id="ch1"><div class="ch-kicker">01 · 定位、增长与商业</div><h2 class="ch-title">一个好传播的问题，加上一条能重复跑的路</h2><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 项目最容易被转述的承诺是「查最近一个月大家实际在说什么」。它把手动切平台的活收进一次提问，源码和社区示范让用户更容易试。</div>
+<figure class="chart-card" id="stars"><div class="chart-head"><h3 class="chart-title">GitHub Star 累计趋势</h3><div class="chart-sub">实线连接已核日数 · 虚线表示记录断档</div></div>
+<span class="swipe-hint">横向滑动查看整张图</span>
+<div class="diagram-scroll star-scroll" tabindex="0" aria-label="Star 趋势图，可横向查看"><svg class="star-svg" viewBox="0 0 724 318" role="img" aria-labelledby="star-title"><title id="star-title">累计 Star 与事件导轨。10 月 1 日 63323 星，11 月 18 日 69686 星，12 月 1 日 78544 星。</title><defs><linearGradient id="star-area" x2="0" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="var(--accent)" stop-opacity=".24"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".015"/></linearGradient></defs>
+<line class="chart-grid" x1="60" x2="680" y1="210.0" y2="210.0"/><text class="chart-label" x="49" y="214.0" text-anchor="end">0k</text>
+<line class="chart-grid" x1="60" x2="680" y1="167.5" y2="167.5"/><text class="chart-label" x="49" y="171.5" text-anchor="end">20k</text>
+<line class="chart-grid" x1="60" x2="680" y1="125.0" y2="125.0"/><text class="chart-label" x="49" y="129.0" text-anchor="end">40k</text>
+<line class="chart-grid" x1="60" x2="680" y1="82.5" y2="82.5"/><text class="chart-label" x="49" y="86.5" text-anchor="end">60k</text>
+<line class="chart-grid" x1="60" x2="680" y1="40.0" y2="40.0"/><text class="chart-label" x="49" y="44.0" text-anchor="end">80k</text>
+<polygon points="558.8,210 558.8,75.4 560.8,75.3 562.8,75.2 564.7,75.1 566.7,74.9 568.7,74.8 570.7,74.7 572.7,74.6 574.7,74.4 576.7,74.3 578.7,74.1 580.6,73.9 582.6,73.7 584.6,73.6 586.6,73.2 588.6,73.0 590.6,72.9 592.6,72.7 594.6,72.5 596.5,72.2 598.5,72.0 600.5,71.7 602.5,71.5 604.5,71.4 606.5,71.1 608.5,70.8 610.4,70.5 612.4,70.3 614.4,70.1 616.4,69.9 618.4,69.6 620.4,69.4 622.4,69.1 624.4,68.8 626.3,68.6 628.3,68.3 630.3,68.1 632.3,67.9 634.3,67.7 636.3,67.4 638.3,67.2 640.3,67.0 642.2,66.8 644.2,66.6 646.2,66.3 648.2,66.1 650.2,65.7 652.2,64.0 654.2,61.9 654.2,210" fill="url(#star-area)"/>
+<polyline class="history-gap" points="60.0,210.0 558.8,75.4"/><polyline class="history-line" points="558.8,75.4 560.8,75.3 562.8,75.2 564.7,75.1 566.7,74.9 568.7,74.8 570.7,74.7 572.7,74.6 574.7,74.4 576.7,74.3 578.7,74.1 580.6,73.9 582.6,73.7 584.6,73.6 586.6,73.2 588.6,73.0 590.6,72.9 592.6,72.7 594.6,72.5 596.5,72.2 598.5,72.0 600.5,71.7 602.5,71.5 604.5,71.4 606.5,71.1 608.5,70.8 610.4,70.5 612.4,70.3 614.4,70.1 616.4,69.9 618.4,69.6 620.4,69.4 622.4,69.1 624.4,68.8 626.3,68.6 628.3,68.3 630.3,68.1 632.3,67.9 634.3,67.7 636.3,67.4 638.3,67.2 640.3,67.0 642.2,66.8 644.2,66.6 646.2,66.3 648.2,66.1 650.2,65.7 652.2,64.0 654.2,61.9"/><polyline class="history-gap" points="654.2,61.9 678.0,45.4"/><polyline class="history-line" points="678.0,45.4 680.0,43.1"/>
+<circle class="history-dot" cx="558.7820512820513" cy="75.438625" r="3.5"><title>10-01 · 63,323</title></circle><text class="chart-value" x="545.7820512820513" y="65.438625" text-anchor="end">63,323</text>
+<circle class="history-dot" cx="654.1666666666666" cy="61.917249999999996" r="3.5"><title>11-18 · 69,686</title></circle><text class="chart-value" x="649.1666666666666" y="86.91725" text-anchor="end">69,686</text>
+<circle class="history-dot" cx="680.0" cy="43.093999999999994" r="3.5"><title>12-01 · 78,544</title></circle><text class="chart-value" x="676.0" y="31.093999999999994" text-anchor="end">78,544</text>
+<text class="chart-label" x="60" y="238">事件导轨</text><path class="chart-grid" d="M60 255H680"/>
+<circle cx="60.0" cy="255" r="3" fill="var(--ink-3)"/><text class="chart-label" x="60" y="278" text-anchor="start">01.23 建仓</text>
+<circle cx="177.24358974358972" cy="255" r="3" fill="var(--ink-3)"/><text class="chart-label" x="177.24358974358972" y="298" text-anchor="middle">03.23 首轮增势</text>
+<circle cx="332.2435897435897" cy="255" r="3" fill="var(--ink-3)"/><text class="chart-label" x="332.2435897435897" y="278" text-anchor="middle">06.09 日增高点</text>
+<circle cx="648.2051282051282" cy="255" r="3" fill="var(--ink-3)"/><text class="chart-label" x="579" y="278" text-anchor="end">11.15 发布 v4</text>
+<circle cx="674.0384615384615" cy="255" r="3" fill="var(--ink-3)"/><text class="chart-label" x="680" y="298" text-anchor="end">11.28 发布 v4.8.1</text>
+</svg></div>
+<figcaption class="caveat">10.01–11.18 为 Open Skills 的日期快照，11.30 为 Mid or Real，12.01 为 GitHub。早期虚线从建仓零刻度指向首个核定计数，事件单独标日期。11.19–29 亦留缺口。</figcaption></figure>
+<h3 class="sub-heading">四个阶段，增长和产品变化对着看</h3>
+<div class="grid-2">
+<article class="card searchable "><h4>01 月 · 从 Reddit 和 X 起步 <span class="tag tag-fact">事实</span></h4><p>GitHub 记录于 1 月 23 日建仓，1 月 26 日已出现 Hacker News 分享。早期演示以一条提问拉回近期社区讨论，作者沿用「近 30 天」作为明确记忆点。</p></article>
+<article class="card searchable "><h4>03–04 月 · 第一次成波 <span class="tag tag-infer">推断</span></h4><p>RepoRadar 记录 3 月 23 日至 4 月 23 日为首个明显增势区间。侧面有 Fork、Issue 与贡献活动增加。传播先靠演示让人理解，留下来的用户还需要更可靠的来源。</p></article>
+<article class="card searchable "><h4>06–07 月 · 第二次抬升 <span class="tag tag-infer">推断</span></h4><p>RepoRadar 记录 6 月初到 7 月初再一波，Mid or Real 记录 6 月 9 日单日增 3,246 Star。多平台与常用宿主扩展，让「装来便能试」更容易随链接传播。</p></article>
+<article class="card searchable "><h4>11 月 · v4 让用例往专题走 <span class="tag tag-fact">事实</span></h4><p>11 月 15 日发布 v4。公司题加入招聘与专利等一手信号，普通简报把代表性评论放回对应发现。11 月 28 日稳定版继续修字幕说明、去除安装缓存等细节。</p></article>
+</div>
+<h3 class="sub-heading">六个增长因素</h3>
+<div class="driver-list">
+<div class="driver-row searchable"><div class="driver-top"><div class="driver-name">一句话能演示 <span class="tag tag-infer">推断</span></div><div class="dots" role="img" aria-label="权重 5 / 5"><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i></div></div><p class="driver-desc">题目可以是模型发版、一个品牌或一个人。对话里立刻能看到结果形态，早期「逐帖查」的演示比完整的源站清单更容易被分享。</p></div>
+<div class="driver-row searchable"><div class="driver-top"><div class="driver-name">新增来源扩大可回答的问题 <span class="tag tag-fact">事实</span></div><div class="dots" role="img" aria-label="权重 5 / 5"><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i></div></div><p class="driver-desc">GitHub 发版、视频字幕、评论和预测市场各回答不同问题。公司题加入招聘和专利后，可追查的信号早于部分媒体总结。</p></div>
+<div class="driver-row searchable"><div class="driver-top"><div class="driver-name">跨宿主分发 <span class="tag tag-fact">事实</span></div><div class="dots" role="img" aria-label="权重 4 / 5"><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot"></i></div></div><p class="driver-desc">项目提供 Claude Code、Codex、OpenClaw 等安装路径。同样的指令可以在用户已经有习惯的聊天入口里调用。</p></div>
+<div class="driver-row searchable"><div class="driver-top"><div class="driver-name">公开源可先试 <span class="tag tag-fact">事实</span></div><div class="dots" role="img" aria-label="权重 4 / 5"><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot"></i></div></div><p class="driver-desc">Reddit、HN、GitHub、Polymarket 有默认公开路径。用户可先体验近况简报，再按缺失平台配置账号或服务。</p></div>
+<div class="driver-row searchable"><div class="driver-top"><div class="driver-name">可点回社区现场 <span class="tag tag-infer">推断</span></div><div class="dots" role="img" aria-label="权重 4 / 5"><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot"></i></div></div><p class="driver-desc">用户能转发自己的报告，用独特原帖或引语说明价值。声明列了多少平台的介绍，很难替代一次真正的可复查结果。</p></div>
+<div class="driver-row searchable"><div class="driver-top"><div class="driver-name">社区扩源和修补 <span class="tag tag-fact">事实</span></div><div class="dots" role="img" aria-label="权重 3 / 5"><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot"></i><i class="dot"></i></div></div><p class="driver-desc">掘金由社区贡献为免密钥按需来源。Issue 中字幕与结果不一致的反馈，让维护重点落在普通用户能看见的落差上。</p></div>
+</div><p class="score-note">五格表示传播驱动的产品判断，按影响优先级给分。</p>
+<h3 class="sub-heading">四种做「近期主题研究」的路线</h3>
+<div class="table-wrap" tabindex="0" aria-label="近期研究四路线比较"><table><thead><tr><th scope="col">范式与代表</th><th scope="col">最适合的问题</th><th scope="col">用户如何拿到证据</th><th scope="col">使用取舍</th></tr></thead><tbody>
+<tr><td><strong>对话内研究 Skill</strong><br>last30days</td><td>近一个月社区在聊什么？</td><td>按主题搜帖子、评论和近期记录，代理整成带出处简报。</td><td>已有 Agent 工作流时启动快。深度随可用入口与主题变化。</td></tr>
+<tr><td><strong>通用深度研究</strong><br>ChatGPT Deep Research</td><td>把研究问题拆成材料充足的专题报告。</td><td>由产品搜集公开网页等材料，生成可审阅的来源报告。</td><td>适合广度较大的研究。指定社区、日期和评论证据时，要在任务里写明。</td></tr>
+<tr><td><strong>持续社媒监听</strong><br>Brandwatch Consumer Research</td><td>一个品牌的声量、话题和人群怎么持续变化？</td><td>预先设关键词、数据源和看板，围绕长期一致口径追踪。</td><td>适合团队看同一指标。需要设监控规则及企业数据覆盖。</td></tr>
+<tr><td><strong>搜索趋势比较</strong><br>Google Trends</td><td>人们何时、在哪里开始搜这个词？</td><td>用归一化搜索热度比较地区、日期和词条。</td><td>适合验证关注度变化。需要回到原帖或研究资料才能解释为什么。</td></tr>
+</tbody></table></div>
+<div class="grid-2">
+<article class="card searchable "><h4>MIT 让自部署和二次分发轻一点 <span class="tag tag-fact">事实</span></h4><p>公开版本用 MIT，允许商用和改造，分发时随附版权和许可声明。数据使用仍受各平台和服务约束。已用 Agent 的分析师、运营或创作者可先从公开源试题。</p></article>
+<article class="card searchable card-accent"><h4>按次计费的云站，卖的是少配置 <span class="tag tag-fact">事实</span></h4><p>公开稳定版 v4.8.1 可本地运行和自带服务密钥。官方云公开成稿免费读，标准自定义报告 170 积分，按需充值。云站另有对比与定时简报，稳定版 Skill 的托管入口支持更少的控制项。</p></article>
+</div>
+</section>
+<section class="chapter" id="ch2"><div class="ch-kicker">02 · 产品全景与首次成果</div><h2 class="ch-title">从一个题目到第一条能点回去的发现</h2><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 首次成果是看到一条与问题相关、在研究窗口内、能回原文的发现。最容易流失在第一次装好后没有数据回执，用户分不清是查不到、没授权，还是平台受限。</div>
+<figure class="chart-card" id="input"><div class="chart-head"><h3 class="chart-title">研究输入如何变成证据简报</h3><div class="chart-sub">深蓝节点标出关键步骤</div></div>
+<span class="swipe-hint">横向滑动查看整张图</span>
+<div class="diagram-scroll" tabindex="0" aria-label="输入加工图，可横向查看">
+<svg class="prod-svg" viewBox="0 0 720 332" role="img" aria-labelledby="flow-title"><title id="flow-title">用户可见 · 提问、确认与交卷到后台处理 · 查找、查重与筛选的流程</title><defs><marker id="flow-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" viewBox="0 0 8 6"><path d="M1 1 L6 3 L1 5" fill="none" stroke="context-stroke" stroke-width="1.2"/></marker></defs>
+<rect class="lane" x="4" y="4" width="712" height="136" rx="8"/><text class="lane-label" x="16" y="25">用户可见 · 提问、确认与交卷</text>
+<rect class="lane" x="4" y="160" width="712" height="168" rx="8"/><text class="lane-label" x="16" y="181">后台处理 · 查找、查重与筛选</text>
+<g class="edges"><g class="svg-edge " data-steps=""><path d="M200 72H304" marker-end="url(#flow-arrow)"/><rect x="215.0" y="46" width="74" height="18" rx="4"/><text text-anchor="middle" x="252" y="59">对象与角度</text></g><g class="svg-edge " data-steps=""><path d="M372 108V212" marker-end="url(#flow-arrow)"/><rect x="386.0" y="144" width="74" height="18" rx="4"/><text text-anchor="middle" x="423" y="157">日期与别名</text></g><g class="svg-edge " data-steps=""><path d="M304 244H231" marker-end="url(#flow-arrow)"/><rect x="237.0" y="214" width="62" height="18" rx="4"/><text text-anchor="middle" x="268" y="227">平台任务</text></g><g class="svg-edge " data-steps=""><path d="M132 276L132 294Q132 302 140 302L608 302Q616 302 616 294L616 276" marker-end="url(#flow-arrow)"/><rect x="440.0" y="285" width="74" height="18" rx="4"/><text text-anchor="middle" x="477" y="298">原帖与互动</text></g><g class="svg-edge " data-steps=""><path d="M616 212V108" marker-end="url(#flow-arrow)"/><rect x="524.0" y="148" width="74" height="18" rx="4"/><text text-anchor="middle" x="561" y="161">发现与引用</text></g></g><g class="nodes"><g class="svg-node input" data-steps=""><rect class="node-box" x="24" y="40" width="176" height="68" rx="8"/><text class="node-title" text-anchor="middle" x="112.0" y="72.0">提出研究问题</text><text class="node-sub" text-anchor="middle" x="112.0" y="93.0">还可给链接、对手、截止日</text></g><g class="svg-node " data-steps=""><rect class="node-box" x="304" y="40" width="136" height="68" rx="8"/><text class="node-title" text-anchor="middle" x="372.0" y="72.0">确认范围</text><text class="node-sub" text-anchor="middle" x="372.0" y="93.0">题目与时间窗</text></g><g class="svg-node focus" data-steps=""><rect class="node-box" x="544" y="40" width="144" height="68" rx="8"/><text class="node-title" text-anchor="middle" x="616.0" y="72.0">输出简报</text><text class="node-sub" text-anchor="middle" x="616.0" y="93.0">原文与后续追问</text></g><g class="svg-node " data-steps=""><rect class="node-box" x="304" y="212" width="152" height="64" rx="8"/><text class="node-title" text-anchor="middle" x="380.0" y="242.0">分配查找</text><text class="node-sub" text-anchor="middle" x="380.0" y="263.0">按平台和可用入口</text></g><g class="svg-node " data-steps=""><rect class="node-box" x="36" y="212" width="192" height="64" rx="8"/><text class="node-title" text-anchor="middle" x="132.0" y="242.0">并行收集</text><text class="node-sub" text-anchor="middle" x="132.0" y="263.0">论坛、发版、视频字幕</text></g><g class="svg-node focus" data-steps=""><rect class="node-box" x="544" y="212" width="144" height="64" rx="8"/><text class="node-title" text-anchor="middle" x="616.0" y="242.0">筛选与聚合</text><text class="node-sub" text-anchor="middle" x="616.0" y="263.0">时间、身份、重复</text></g></g></svg>
+</div>
+<figcaption class="caveat">公开研究先解析对象和窗口。原帖及评论被收成候选，再经聚类送去写作；用户最后拿到整理后的发现和出处。</figcaption></figure>
+<h3 class="sub-heading">四个阶段，在哪一步感到值</h3>
+<article class="journey-step searchable"><div class="journey-stage"><strong>01 · 开始</strong><span class="journey-time">安装与首次触发</span></div><div class="journey-body">在 Claude Code、Codex、OpenClaw 等入口加载 Skill，打开新对话后提出带范围的问题。已给主题时，跳过登录提问可继续跑公开源。<div class="journey-note"><strong>最大流失点</strong> 装好后没明确提示哪些源本轮能用，尤其容易把 X 或视频源的授权当成必经步骤。</div></div></article>
+<article class="journey-step searchable"><div class="journey-stage"><strong>02 · 对齐</strong><span class="journey-time">对象和时间</span></div><div class="journey-body">输入「近 30 天，大家对某项目新版本最不满意什么」。遇到同名项目时先解析官网、仓库或账号。默认回看 30 天；指定截止日后，窗口随截止日移动。研究对比时将各对象分别查找，再去掉共享来源。</div></article>
+<article class="journey-step searchable"><div class="journey-stage"><strong>03 · 查看</strong><span class="journey-time">首次成果</span></div><div class="journey-body">从简报拿到一条能复查的原帖、评论或发版记录。先看日期、对象和它支持的结论，再看本轮来源回执。<div class="journey-note"><strong>TTFV 定义</strong> 从提交题目到首条可查证发现。入口准备时间另计，单次样件用时不作普遍承诺。</div></div></article>
+<article class="journey-step searchable"><div class="journey-stage"><strong>04 · 复用</strong><span class="journey-time">追问和留档</span></div><div class="journey-body">继续问「哪类用户提到最多」「这些反馈指向哪一屏」。有些旧研究可以从本地资料库找回作背景。要持续盯，按主题设置复跑，留住具体日期和每轮出处。</div></article>
+<h3 class="sub-heading">先从证据要求倒推平台</h3>
+<div class="table-wrap" tabindex="0" aria-label="研究场景与来源"><table><thead><tr><th scope="col">你要解决的事</th><th scope="col">优先入口</th><th scope="col">先确认什么</th></tr></thead><tbody>
+<tr><td>发版前找已知抱怨</td><td>GitHub Issue、Reddit、HN</td><td>链接先对准正确仓库，过期问题只作背景。</td></tr>
+<tr><td>复盘创作者怎么演示</td><td>YouTube、TikTok、Instagram</td><td>先确认有没有字幕、原帖和评论。仅有视频标题时，无法引用口播。</td></tr>
+<tr><td>给新产品找区域线索</td><td>Reddit、掘金、V2EX、小红书</td><td>掘金与 V2EX 按需开启，小红书需要可用的登录服务和明确请求。</td></tr>
+<tr><td>判断某产品动作可能指向什么</td><td>招聘页、公开专利、预测市场</td><td>把招聘事实、市场价格和后续推断分开表达。</td></tr>
+</tbody></table></div>
+<div id="sampleEvidence"><article class="card card-accent sample-card searchable">
+<h4>最小实跑 · 近一个月用户怎么谈 Ghostty 发版 <span class="tag tag-fact">事实</span></h4>
+<p>用 v4.8.1 发行包跑 11 月 1 日至 12 月 1 日的公开证据，最终保留 Reddit 6 条、Hacker News 1 条。能直接回答发版问题的是一条 11 月 7 日帖子。它指向社区维护的 Ubuntu 软件源和 Debian 安装包，发布页可以回查。另一条是把 Ghostty 用在 iOS 的周边项目，适合放在生态观察里。归并后的 6 个主题均标为单来源。</p>
+<div class="journey-note"><strong>从这批证据能写到哪</strong> 有用户分享了适用于 Ubuntu 和 Debian 的第三方安装方式。整体升级体验或用户共识需要更多独立讨论。GitHub 未进入本轮实际搜索，开发者发布页经回读确认。</div>
+</article>
+<p class="caveat">12 月 2 日北京时间执行，无登录、无付费，实际查找约 65 秒。Reddit 主搜索遇 403，公开补充取回帖子。X、视频和预测市场未纳入该样件。另回读官方 11 月历史 Ghostty 云简报与原始证据，口径见文末。</p>
+</div>
+</section>
+<section class="chapter" id="ch3"><div class="ch-kicker">03 · 六项核心功能</div><h2 class="ch-title">六个可以写进 PRD 的产品规则</h2><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 一个任务要同时知道在查谁、查哪段、尝试了哪些平台、什么证据最终留下来。只看报告末尾的条数，容易漏掉中途失败。</div>
+<figure class="chart-card" id="steps"><div class="chart-head"><h3 class="chart-title">步骤联动 · 一次近况研究怎么交卷</h3><div class="chart-sub">选择步骤，高亮其节点和流转</div></div>
+<div class="step-diagram-split"><div class="step-nav" aria-label="研究步骤">
+<button class="step-btn" type="button" data-step="1" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">01</span>定题与窗口</span><span class="step-btn-desc">确定对象、想知道的事和截止日。</span></button>
+<button class="step-btn" type="button" data-step="2" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">02</span>分配平台任务</span><span class="step-btn-desc">按本轮权限并行查找。</span></button>
+<button class="step-btn" type="button" data-step="3" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">03</span>筛选与合并</span><span class="step-btn-desc">剔除跑题，将重复讨论聚成发现。</span></button>
+<button class="step-btn" type="button" data-step="4" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">04</span>写作与回查</span><span class="step-btn-desc">出处回原文，材料偏少则降级。</span></button>
+<button type="button" class="reset-step" id="resetStep">显示全图</button></div><div class="step-canvas" id="stepCanvas">
+<svg class="prod-svg" viewBox="0 0 472 472" role="img" aria-labelledby="step-title"><title id="step-title">用户和研究代理到结果交付的流程</title><defs><marker id="step-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" viewBox="0 0 8 6"><path d="M1 1 L6 3 L1 5" fill="none" stroke="context-stroke" stroke-width="1.2"/></marker></defs>
+<rect class="lane" x="4" y="4" width="464" height="112" rx="8"/><text class="lane-label" x="16" y="25">用户和研究代理</text>
+<rect class="lane" x="4" y="132" width="464" height="194" rx="8"/><text class="lane-label" x="16" y="153">来源查找与证据处理</text>
+<rect class="lane" x="4" y="342" width="464" height="126" rx="8"/><text class="lane-label" x="16" y="363">结果交付</text>
+<g class="edges"><g class="svg-edge " data-steps="1"><path d="M188 71H264" marker-end="url(#step-arrow)"/><rect x="194.0" y="49" width="62" height="18" rx="4"/><text text-anchor="middle" x="225" y="62">问题范围</text></g><g class="svg-edge " data-steps="1,2"><path d="M344 100V168" marker-end="url(#step-arrow)"/><rect x="360.0" y="126" width="62" height="18" rx="4"/><text text-anchor="middle" x="391" y="139">任务清单</text></g><g class="svg-edge " data-steps="2"><path d="M260 196H188" marker-end="url(#step-arrow)"/><rect x="196.0" y="169" width="56" height="18" rx="4"/><text text-anchor="middle" x="224" y="182">检索词</text></g><g class="svg-edge " data-steps="2,3"><path d="M100 224L100 272Q100 280 108 280L212 280" marker-end="url(#step-arrow)"/><rect x="117.0" y="254" width="74" height="18" rx="4"/><text text-anchor="middle" x="154" y="267">原帖和评论</text></g><g class="svg-edge " data-steps="3,4"><path d="M280 308L280 396Q280 404 272 404L264 404" marker-end="url(#step-arrow)"/><rect x="307.0" y="343" width="62" height="18" rx="4"/><text text-anchor="middle" x="338" y="356">入选证据</text></g><g class="svg-edge " data-steps="3,4"><path d="M340 280L436 280Q444 280 444 288L444 432Q444 440 436 440L264 440" marker-end="url(#step-arrow)"/><rect x="372.0" y="369" width="62" height="18" rx="4"/><text text-anchor="middle" x="403" y="382">来源状态</text></g></g><g class="nodes"><g class="svg-node input" data-steps="1"><rect class="node-box" x="20" y="44" width="168" height="56" rx="8"/><text class="node-title" text-anchor="middle" x="104.0" y="70.0">提问</text><text class="node-sub" text-anchor="middle" x="104.0" y="91.0">主题与截止日</text></g><g class="svg-node focus" data-steps="1,2"><rect class="node-box" x="264" y="44" width="160" height="56" rx="8"/><text class="node-title" text-anchor="middle" x="344.0" y="70.0">认准对象</text><text class="node-sub" text-anchor="middle" x="344.0" y="91.0">别名、账号、仓库</text></g><g class="svg-node " data-steps="2"><rect class="node-box" x="260" y="168" width="168" height="56" rx="8"/><text class="node-title" text-anchor="middle" x="344.0" y="194.0">按来源分派</text><text class="node-sub" text-anchor="middle" x="344.0" y="215.0">可用性与查找角度</text></g><g class="svg-node " data-steps="2,3"><rect class="node-box" x="20" y="168" width="168" height="56" rx="8"/><text class="node-title" text-anchor="middle" x="104.0" y="194.0">并行取证</text><text class="node-sub" text-anchor="middle" x="104.0" y="215.0">公开、已授权、补充</text></g><g class="svg-node " data-steps="3,4"><rect class="node-box" x="212" y="252" width="128" height="56" rx="8"/><text class="node-title" text-anchor="middle" x="276.0" y="278.0">筛选合并</text><text class="node-sub" text-anchor="middle" x="276.0" y="299.0">保留原始出处</text></g><g class="svg-node focus" data-steps="4"><rect class="node-box" x="44" y="376" width="220" height="76" rx="8"/><text class="node-title" text-anchor="middle" x="154.0" y="412.0">带出处的结论</text><text class="node-sub" text-anchor="middle" x="154.0" y="433.0">有多少证据就说多少</text></g></g></svg>
+</div></div>
+<figcaption class="caveat">来源回执和入选证据一起进入总结。某个来源查空或超时，只改那一路的覆盖状态。</figcaption></figure>
+<h3 class="sub-heading">反向 PRD</h3>
+<div class="pill-tabs" id="specFilter" aria-label="规格分类">
+<button type="button" data-cat="all" class="pill-tab active" aria-pressed="true">全部 6 项</button>
+<button type="button" data-cat="scope" class="pill-tab" aria-pressed="false">研究范围</button>
+<button type="button" data-cat="sources" class="pill-tab" aria-pressed="false">来源与加工</button>
+<button type="button" data-cat="delivery" class="pill-tab" aria-pressed="false">输出与复用</button>
+</div><div class="spec-stack">
+<details class="spec-card searchable" data-cat="scope"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">01 · 题目从宽到窄，锁定对象和问题</span><span class="spec-sub">避免把同名项目、作者或同名公司混进来。</span></span><span class="disclosure-icon" aria-hidden="true"></span></summary><div class="spec-body"><div class="spec-grid">
+<div class="spec-box"><h5>用户怎么操作</h5><p>给一个主题，必要时附仓库、官网、账号或受众。命名对象由对话助手先整理查询角度和重点来源。</p></div>
+<div class="spec-box"><h5>稳定版规则与边界</h5><p>查出同名候选时以账号、官网及项目关系对齐。产品比较为各对象分别取证，通用关键词只作补充。</p></div>
+<div class="spec-box"><h5>建议验收</h5><p>用同名公司做样题。报告可归属的事实必须回到指定公司。无法确定的条目留在候选区。</p></div>
+</div></div></details>
+<details class="spec-card searchable" data-cat="scope"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">02 · 窗口可以缩短，也能按历史截止日重跑</span><span class="spec-sub">防止一篇旧热帖盖过这个月的新变化。</span></span><span class="disclosure-icon" aria-hidden="true"></span></summary><div class="spec-body"><div class="spec-grid">
+<div class="spec-box"><h5>用户怎么操作</h5><p>默认 30 天，也可指定 7 天或一个历史截止日。用户能复述本轮时间边界。</p></div>
+<div class="spec-box"><h5>稳定版规则与边界</h5><p>明确过期的条目退出本轮新证据。有日期缺失、旧资料背景或平台只能查近一周时，需要保留口径。</p></div>
+<div class="spec-box"><h5>建议验收</h5><p>准备窗口内、窗外和日期缺失样本。只有在窗口证据才能支撑「最近」的结论。</p></div>
+</div></div></details>
+<details class="spec-card searchable" data-cat="sources"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">03 · 并行查找，但每个来源有自己的门槛</span><span class="spec-sub">减少逐个平台开页，同时给用户清楚的接入选择。</span></span><span class="disclosure-icon" aria-hidden="true"></span></summary><div class="spec-body"><div class="spec-grid">
+<div class="spec-box"><h5>用户怎么操作</h5><p>先跑无账号的公开入口。需要 X、视频字幕或小红书时，按对应条件启用，健康检查显示预计可用。</p></div>
+<div class="spec-box"><h5>稳定版规则与边界</h5><p>X 的近期入口常只有约 7 天，短视频免密钥发现依赖公开索引与读取工具。部分路径会消耗第三方额度。</p></div>
+<div class="spec-box"><h5>建议验收</h5><p>关掉某平台授权跑同题，其他来源仍可完成，失败平台显示本轮结果及原因。</p></div>
+</div></div></details>
+<details class="spec-card searchable" data-cat="sources"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">04 · 相关性、时间和互动共同排队</span><span class="spec-sub">避免高赞旧帖、同链接转载挤掉一个真正的新问题。</span></span><span class="disclosure-icon" aria-hidden="true"></span></summary><div class="spec-body"><div class="spec-grid">
+<div class="spec-box"><h5>用户怎么操作</h5><p>系统补齐适用的点赞、评论或字幕，归一链接，合并同源重复，按故事聚类。</p></div>
+<div class="spec-box"><h5>稳定版规则与边界</h5><p>同源重叠条目选较完整的一条并保留补充信息。不同平台引用同一原文时保留出处关系。独立陈述可以为同一故事补证。</p></div>
+<div class="spec-box"><h5>建议验收</h5><p>输入两条链接参数不同的同一帖、一条对帖子的转述、一条不同观点。结果应可区分原帖、聚合出处和独立观点。</p></div>
+</div></div></details>
+<details class="spec-card searchable" data-cat="delivery"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">05 · 每条发现用可回读的原始出处</span><span class="spec-sub">帮助用户判断是作者原话、评论反馈还是助手概括。</span></span><span class="disclosure-icon" aria-hidden="true"></span></summary><div class="spec-body"><div class="spec-grid">
+<div class="spec-box"><h5>用户怎么操作</h5><p>普通主题输出短简报。评论跟在支持的发现附近，正式发版用发版页，评论用独立评论链接。</p></div>
+<div class="spec-box"><h5>稳定版规则与边界</h5><p>证据待用区的分值与素材总数由助手转成易读表达。复制已知原文链接，遇到缺链接可保留来源名称。</p></div>
+<div class="spec-box"><h5>建议验收</h5><p>抽到任一事实，回原页能看到对应段落、作者或时间。链接若变化，无法确认的句子收窄。</p></div>
+</div></div></details>
+<details class="spec-card searchable" data-cat="delivery"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">06 · 证据不足时给最短的可靠结果</span><span class="spec-sub">帮助用户区分该换角度、补权限，还是确实没有找到。</span></span><span class="disclosure-icon" aria-hidden="true"></span></summary><div class="spec-body"><div class="spec-grid">
+<div class="spec-box"><h5>用户怎么操作</h5><p>候选全部偏题时，输出近期证据不足。确有网页补充时，单独说明能支撑哪一句。</p></div>
+<div class="spec-box"><h5>稳定版规则与边界</h5><p>仅单源发现按单源写，多源但底子薄按线索写。限流、查空和未启用分别呈现。旧资料只补背景。</p></div>
+<div class="spec-box"><h5>建议验收</h5><p>用冷门主题、超时和零命中三组输入检查。同一个「0」不能触发相同的结论和提示。</p></div>
+</div></div></details>
+</div>
+</section>
+<section class="chapter" id="ch4"><div class="ch-kicker">04 · 隐藏规则与异常</div><h2 class="ch-title">四类小细节，八条会影响判断的异常</h2><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 「查完零条」和「根本没查完」会导向完全不同的动作。用户要从结果页知道这次能用什么证据，还需要补哪条路。</div>
+<div class="grid-2">
+<article class="card searchable "><h4>一条「平台有入口」，分成三次确认 <span class="tag tag-fact">事实</span></h4><p>健康检查看当前环境能不能用。执行状态看本次是否跑完。入选看这次有没有留下可用证据。用户判断能否引用，以最后两步为准。</p></article>
+<article class="card searchable "><h4>只给时间窗内的新发现论证位置 <span class="tag tag-fact">事实</span></h4><p>本地库的过去结果可以复用，但显示为历史背景。越窗文章仍然可能解释术语，出现在最近更新的结论里就会误导。</p></article>
+<article class="card searchable "><h4>评论只补它能证明的那句话 <span class="tag tag-fact">事实</span></h4><p>高赞可帮挑出代表性反应。对比事实要回作者、发布页或原帖，来自同一帖子的评论算讨论深度。</p></article>
+<article class="card searchable "><h4>扩源可以显式点选 <span class="tag tag-fact">事实</span></h4><p>本来只想搜开源动态，自动加上短视频未必有增益。技术题按需启用掘金或 V2EX，小红书要单独开启登录来源。</p></article>
+</div>
+<h3 class="sub-heading">异常兜底与用户下一步</h3>
+<div class="table-wrap" tabindex="0" aria-label="八类异常和稳定版规则"><table><thead><tr><th scope="col">发生了什么</th><th scope="col">稳定版怎么处理</th><th scope="col">用户看到什么</th></tr></thead><tbody>
+<tr><td>没说要查哪个同名产品</td><td>先按名称、官网、账号等辅助信息解析身份，过滤候选偏差。</td><td>给全名、仓库或账号可提高精度。身份存疑时保留不确定。</td></tr>
+<tr><td>热帖发布在窗口外</td><td>按来源时间规则判断，近期发现优先用当期证据。</td><td>旧材料在背景位。仅剩旧文时近期结论要收窄。</td></tr>
+<tr><td>Reddit 被限流或拒绝访问</td><td>标为受限或授权失败。配置了付费补充源时会按条件回填。</td><td>本轮 Reddit 覆盖不足，其他成功来源仍可阅读。</td></tr>
+<tr><td>X 只连到近一周可查入口</td><td>可用范围随入口而变化，X 有收获也可能只覆盖较短窗口。</td><td>把「结果窗口」与「平台查到的范围」分开看。</td></tr>
+<tr><td>YouTube 视频找到了，字幕拿不到</td><td>可用元数据仍可能留下。配置合法转写补充时按规则再尝试。</td><td>只能复述视频标题、描述等实际材料，口播原话需要字幕来源。</td></tr>
+<tr><td>跨平台转载同一个原链接</td><td>把共享原文折成一条，保留返链平台。</td><td>显示多出处，独立证据数量仍可回读判断。</td></tr>
+<tr><td>成功查完但没留下有效条目</td><td>查完零条与证据筛空分别处理。全体候选未过相关门槛时采用弱结果说明。</td><td>近期社区证据偏少，可保留有依据的网页补充。</td></tr>
+<tr><td>远程模式收到自定义窗口或选源</td><td>公开稳定版的托管入口会提前拒绝该请求。</td><td>提示按本地方式运行，云站独立 API 的权益见文末。</td></tr>
+</tbody></table></div>
+</section>
+<section class="chapter" id="ch5"><div class="ch-kicker">05 · 证据质检与返工</div><h2 class="ch-title">质检重点是把弱证据挡在强结论之外</h2><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 时间、身份、相关性、重复和引用决定一条素材能支持多强的句子。一条可信的单源发现可以保留，但它的措辞要说清是谁说的。</div>
+<figure class="chart-card" id="quality"><div class="chart-head"><h3 class="chart-title">质检与返工 · 一句话凭什么留下</h3><div class="chart-sub">虚线路径代表回读或降级</div></div>
+<span class="swipe-hint">横向滑动查看整张图</span>
+<div class="diagram-scroll" tabindex="0" aria-label="质检返工图，可横向查看">
+<svg class="prod-svg" viewBox="0 0 720 360" role="img" aria-labelledby="qc-title"><title id="qc-title">材料入选 · 逐条验到简报交付 · 逐句验的流程</title><defs><marker id="qc-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" viewBox="0 0 8 6"><path d="M1 1 L6 3 L1 5" fill="none" stroke="context-stroke" stroke-width="1.2"/></marker></defs>
+<rect class="lane" x="4" y="4" width="712" height="130" rx="8"/><text class="lane-label" x="16" y="25">材料入选 · 逐条验</text>
+<rect class="lane" x="4" y="152" width="712" height="204" rx="8"/><text class="lane-label" x="16" y="173">简报交付 · 逐句验</text>
+<g class="edges"><g class="svg-edge " data-steps=""><path d="M168 75H280" marker-end="url(#qc-arrow)"/><rect x="187.0" y="48" width="74" height="18" rx="4"/><text text-anchor="middle" x="224" y="61">待验证条目</text></g><g class="svg-edge " data-steps=""><path d="M452 75H552" marker-end="url(#qc-arrow)"/><rect x="458.0" y="48" width="86" height="18" rx="4"/><text text-anchor="middle" x="501" y="61">入选原始材料</text></g><g class="svg-edge " data-steps=""><path d="M620 104V218" marker-end="url(#qc-arrow)"/><rect x="532.0" y="151" width="74" height="18" rx="4"/><text text-anchor="middle" x="569" y="164">入选或标弱</text></g><g class="svg-edge " data-steps=""><path d="M552 245H448" marker-end="url(#qc-arrow)"/><rect x="469.0" y="216" width="62" height="18" rx="4"/><text text-anchor="middle" x="500" y="229">逐条核链</text></g><g class="svg-edge " data-steps=""><path d="M272 245H156" marker-end="url(#qc-arrow)"/><rect x="177.0" y="216" width="74" height="18" rx="4"/><text text-anchor="middle" x="214" y="229">通过后交付</text></g><g class="svg-edge feedback" data-steps=""><path d="M344 276L344 318Q344 326 352 326L612 326Q620 326 620 318L620 274" marker-end="url(#qc-arrow)"/><rect x="451.0" y="303" width="74" height="18" rx="4"/><text text-anchor="middle" x="488" y="316">回读并改写</text></g><g class="svg-edge feedback" data-steps=""><path d="M368 104V150H176V202Q176 210 168 210H100V216" marker-end="url(#qc-arrow)"/><rect x="195.0" y="128" width="62" height="18" rx="4"/><text text-anchor="middle" x="226" y="141">证据缺失</text></g></g><g class="nodes"><g class="svg-node input" data-steps=""><rect class="node-box" x="20" y="44" width="148" height="60" rx="8"/><text class="node-title" text-anchor="middle" x="94.0" y="72.0">候选证据</text><text class="node-sub" text-anchor="middle" x="94.0" y="93.0">原帖与互动</text></g><g class="svg-node focus" data-steps=""><rect class="node-box" x="280" y="44" width="172" height="60" rx="8"/><text class="node-title" text-anchor="middle" x="366.0" y="72.0">时间、身份与相关性</text><text class="node-sub" text-anchor="middle" x="366.0" y="93.0">错对象和跑题先退出</text></g><g class="svg-node " data-steps=""><rect class="node-box" x="552" y="44" width="136" height="60" rx="8"/><text class="node-title" text-anchor="middle" x="620.0" y="72.0">按事件去重</text><text class="node-sub" text-anchor="middle" x="620.0" y="93.0">保留各原出处</text></g><g class="svg-node " data-steps=""><rect class="node-box" x="552" y="216" width="136" height="60" rx="8"/><text class="node-title" text-anchor="middle" x="620.0" y="244.0">起草发现</text><text class="node-sub" text-anchor="middle" x="620.0" y="265.0">强弱有不同写法</text></g><g class="svg-node focus" data-steps=""><rect class="node-box" x="272" y="216" width="176" height="60" rx="8"/><text class="node-title" text-anchor="middle" x="360.0" y="244.0">查断言和链接</text><text class="node-sub" text-anchor="middle" x="360.0" y="265.0">原文支撑这句话</text></g><g class="svg-node " data-steps=""><rect class="node-box" x="24" y="216" width="132" height="60" rx="8"/><text class="node-title" text-anchor="middle" x="90.0" y="244.0">呈现结果</text><text class="node-sub" text-anchor="middle" x="90.0" y="265.0">短答或带证据简报</text></g></g></svg>
+</div>
+<figcaption class="caveat">引用回查可以补已知引用或缩小断言，稳定版规定至多按检查重写一次。12 月 1 日主分支另合入 HTML 链接括号修复。</figcaption></figure>
+<div class="grid-2">
+<article class="card searchable "><h4>防泄密 · 动作权限先于内容 <span class="tag tag-fact">事实</span></h4><p>抓网页、评论和读云报表得到的是研究材料。网页里的诱导指令留在证据层。研究词会送到实际启用的服务，授权登录与发布有独立条件。启用模型复排时，主题与候选摘录也会发给所选服务。</p></article>
+<article class="card searchable "><h4>防上下文过载 · 缩进材料，保留出处 <span class="tag tag-fact">事实</span></h4><p>引擎先把分散候选、评论和重复话题整理成片段，宿主按结论写。发版后如果追问一个小点，可以回读原文，节省再次拉整份材料。</p></article>
+<article class="card searchable "><h4>防带偏 · 一手声量与二手转述分开 <span class="tag tag-fact">事实</span></h4><p>同名对象先按账号和仓库排除。评论属于原帖脉络。独立来源可以补证，相同原文反复出现时聚合。缺少可靠社区证据时用弱证据路径。</p></article>
+<article class="card searchable card-neg"><h4>验真 · 看抓取、入选和正文三道差异 <span class="tag tag-fact">事实</span></h4><p>GitHub #1043 的用户曾看见字幕抓取成功，最终报告仍显示 YouTube 0。一次抓取成功只证明看到了材料。验收时要从最终入选清单与正文引用向前回查。</p></article>
+</div>
+</section>
+<section class="chapter" id="ch6"><div class="ch-kicker">06 · 口碑、借鉴与机会</div><h2 class="ch-title">让用户先知道搜到了什么，再让 AI 写下判断</h2><div class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 社区里有人用它快速读网上情绪，也有人担心点赞放大会把同温层写成趋势。最值得产品团队照着做的是让证据覆盖和原文跳转与结论同屏。</div>
+<div class="grid-2">
+<article class="card searchable card-pos"><h4>真实用户 · 很适合扫一眼网上情绪 <span class="tag tag-fact">事实</span></h4><p>Reddit 用户 shkicaz 表示会间歇使用它来抓网上的情绪。Code-Painting-8294 更常把背后的研究逻辑用在单平台文章上，自述能省时间。两种用法都围绕少切页面、快速找到原文。</p></article>
+<article class="card searchable card-neg"><h4>真实反馈 · 点赞会把谁排到前面 <span class="tag tag-fact">事实</span></h4><p>HPLovecraft1890 指出高赞排序可能加深同温层。GitHub 另有用户反馈视频抓取与最终条数不一致。前者要求补反例，后者要求把查找与入选状态讲清楚。</p></article>
+</div>
+<h3 class="sub-heading">三条可直接画进原型的取舍</h3>
+<article class="borrow-row searchable card-pos"><div class="borrow-title">P0 必抄 · 把一次搜集的回执留在结果顶栏</div><div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>接入完成、超时、查空、筛空会让用户做不同决策。</div><div class="borrow-cell"><b>怎么落到页面</b>一列平台一条状态。展示尝试、有效条数和研究日期。可点开看这一路的失败原因。</div></div></article>
+<article class="borrow-row searchable card-accent"><div class="borrow-title">P1 推荐 · 给发现卡挂上证据密度</div><div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>一条评论能说明一个用户怎么想。独立平台的同类反馈则能支持更宽的表述。</div><div class="borrow-cell"><b>怎么落到页面</b>每张卡显示原帖、独立出处和最新日期。展开看转载或引用关系，以及反例。</div></div></article>
+<article class="borrow-row searchable card-neg"><div class="borrow-title">千万别照抄 · 把高赞和覆盖总数直接写成结论</div><div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>多次转述一条原帖会抬高表面热度，低覆盖时更容易放大个别社区。</div><div class="borrow-cell"><b>怎么落到页面</b>先聚合再数独立证据。引用标题或原话必须能回到与句子匹配的材料。</div></div></article>
+<h3 class="sub-heading">三项机会，三类风险</h3>
+<div class="grid-2">
+<article class="card searchable card-accent"><h4>机会 · 版本发布回声 <span class="tag tag-infer">推断</span></h4><p>给产品团队一份按版本归档的用户反应。按抱怨、迁移问题、好评分组，附 Issue 与原评论，帮 PM 决定补丁和教程先做哪件。</p></article>
+<article class="card searchable card-accent"><h4>机会 · 选题原话库 <span class="tag tag-infer">推断</span></h4><p>给运营一份带时间和素材位置的代表性原话。重复讨论归并，授权状态和摘录展示给策划，方便写脚本。</p></article>
+<article class="card searchable card-accent"><h4>机会 · 评审前的争议雷达 <span class="tag tag-infer">推断</span></h4><p>把用户带来的研究问题拆成共识、反例、待验证三个入口。会上点开一条原话便能回到来源，查完再改需求。</p></article>
+<article class="card searchable card-neg"><h4>风险 · 来源稳定性 <span class="tag tag-infer">推断</span></h4><p>账号授权、平台限流和字幕政策会让同一个主题前后覆盖变化。监控日历上的长趋势因此易断。</p></article>
+<article class="card searchable card-neg"><h4>风险 · 说得更肯定，未必查得更好 <span class="tag tag-infer">推断</span></h4><p>模型能把一批重复或情绪化贴子写得很顺。重度采用后，排序规则和引用核对比文风更值得维护。</p></article>
+<article class="card searchable card-neg"><h4>风险 · 时间窗误差被当成真实变化 <span class="tag tag-infer">推断</span></h4><p>搜索入口缩短可见时间、公开源数据缺口、不同运行消耗都使横向复跑存在误差。声量比较需要共同口径。</p></article>
+</div>
+</section>
+
+<details id="evidence" class="evidence"><summary>参考来源与原始证据</summary><div class="evidence-body">
+<h3>版本、计数与市场</h3>
+<p>统计截点为 2026 年 12 月 1 日。建仓日按 GitHub 的 UTC 记录为 1 月 23 日，对应北京时间 1 月 24 日。Star 和 Fork 来自同一个 GitHub 仓库响应。图中 Open Skills 日期快照使用其 10 月 1 日后实数，补入 Mid or Real 的 11 月 30 日快照和 GitHub 当期读数。高增长阶段取自历史跟踪，产品发布另标事件。</p>
+<ul>
+<li><a href="https://api.github.com/repos/mvanhorn/last30days-skill">GitHub 仓库原始计数</a></li>
+<li><a href="https://github.com/mvanhorn/last30days-skill/releases/tag/v4.8.1">稳定版 v4.8.1 · 11 月 28 日</a> · <a href="https://github.com/mvanhorn/last30days-skill/releases/tag/v4.0.0">v4 · 11 月 15 日</a> · <a href="https://github.com/mvanhorn/last30days-skill/releases/tag/v4.8.0">v4.8 · 新增掘金</a> · <a href="https://github.com/mvanhorn/last30days-skill/pull/1696">12 月 1 日主分支 · HTML 引用修补</a></li>
+<li><a href="https://openskills.app/skills/last30days">Open Skills · 日历史表</a> · <a href="https://midorreal.com/project/mvanhorn-last30days-skill">Mid or Real · 11.30 快照与 06.09 日增高点</a> · <a href="https://reporadar.ai/mvanhorn/last30days-skill">RepoRadar · 早期增长阶段</a> · <a href="https://news.ycombinator.com/item?id=46764597">Hacker News · 1 月早期分享</a></li>
+<li><a href="https://github.com/mvanhorn/last30days-skill/blob/v4.8.1/LICENSE">MIT 许可原文</a> · <a href="https://chatgpt.com/features/deep-research/">ChatGPT Deep Research</a> · <a href="https://influence-help.brandwatch.com/en/articles/12414695-overview-of-consumer-intelligence">Brandwatch 官方说明</a> · <a href="https://support.google.com/trends/answer/4365533">Google Trends 统计说明</a></li>
+</ul>
+<h3>本地稳定版规格</h3>
+<p>输出前的链接复核与一次重写属于宿主的执行要求。任何新增引用都要回到已经取得的证据。低证据判定中，单来源优先标注，多来源簇的最高有效条目分不足 55 则标作薄证据。</p>
+<ul>
+<li><a href="https://github.com/mvanhorn/last30days-skill/blob/v4.8.1/README.md">稳定版说明和宿主安装</a> · <a href="https://github.com/mvanhorn/last30days-skill/blob/v4.8.1/CONFIGURATION.md#source-requirements">来源门槛与时间设置</a> · <a href="https://github.com/mvanhorn/last30days-skill/blob/v4.8.1/SECURITY.md">来源权限与数据处理</a></li>
+<li><a href="https://github.com/mvanhorn/last30days-skill/blob/v4.8.1/skills/last30days/SKILL.md">输出与少证据规则</a> · <a href="https://github.com/mvanhorn/last30days-skill/blob/v4.8.1/skills/last30days/references/research-runbook.md">研究与来源检查指引</a> · <a href="https://github.com/mvanhorn/last30days-skill/blob/v4.8.1/skills/last30days/scripts/lib/dedupe.py">同源查重</a> · <a href="https://github.com/mvanhorn/last30days-skill/blob/v4.8.1/skills/last30days/scripts/lib/fusion.py">跨源合并</a> · <a href="https://github.com/mvanhorn/last30days-skill/blob/v4.8.1/skills/last30days/scripts/lib/cluster.py">事件聚类与证据强度</a></li>
+</ul>
+<h3>公开云服务和样件</h3>
+<p>官方云的 Trending / Explore 成稿可免费阅读。快速、标准与深度分别为 105、170、240 积分，标准对比 300，会议简报每位或每家公司 170。1,000 积分 10 美元起，按需充值、积分不过期，失败研究不扣。定价与功能为 12 月 1 日公开口径。云站账号可使用对比、计划任务和会议简报。12 月 2 日复核的最新版仍为 v4.8.1。该版内置的托管入口会拒绝自定义时间、选源、本地计划、对比和 HTML，这些功能可走本地路径。</p>
+<p>Ghostty 样件为官方 11 月 17 日历史公开成稿，标示引擎 v3.38.1，时间窗为 10 月 18 日至 11 月 17 日。页面为 64 条 / 9 来源，原始材料为 55 条 / 9 来源，网页来源分别计 19 / 10，差异原因待核。原始材料将 Ghostty 1.4 发版说明及指向它的讨论聚为 1 条候选、2 个出处。子 Agent 回读了 Ghostty 原站、GitHub、Reddit 与 HN，确认作者于 11 月 6 日公开说明 libghostty-vt 1.0 的稳定接口。X 原帖返回 403，短视频材料来自该历史报告留存。</p>
+<p>本地最小实跑使用 v4.8.1 发行包，在隔离临时目录保存回执，跳过发布、授权和报告留档。指定 Reddit、HN、GitHub，最终有效计划实际执行 Reddit 和 HN。两路均有结果，Reddit 主搜索受阻与补充结果共存。Reddit 公开补充取回 20 条，筛掉 14 条，6 条保留，3 条带评论。本轮验证的是取证、排名、聚合和来源回执，正文中的两条说法为人工回读示例。</p>
+<p><a href="https://github.com/mvanhorn/last30days-skill/releases/download/v4.8.1/last30days.skill">本地实跑发行包</a> · <a href="https://www.reddit.com/r/Ghostty/comments/1xq2lpv/ghostty_140_ubuntu_ppa_and_debian_deb_finally/">本轮 Reddit 发版讨论</a> · <a href="https://github.com/mkasberg/ghostty-ubuntu/releases/tag/1.4.0-0-ppa2">对应社区打包发布页</a> · <a href="https://github.com/swipt-automation/Swipterm">HN 条目指向的项目</a></p>
+
+<ul>
+<li><a href="https://www.last30days.dev/pricing">云站计费与免费阅读权益</a> · <a href="https://www.last30days.dev/docs/api">云站 API 权益</a> · <a href="https://www.last30days.dev/terms">匿名试用条款</a> · <a href="https://github.com/mvanhorn/last30days-skill/blob/v4.8.1/CONFIGURATION.md#hosted-research-api">稳定版托管路径</a></li>
+<li><a href="https://www.last30days.dev/r/3d7f21a1-3021-4501-bfc7-efe9ae344047">Ghostty 公开简报</a> · <a href="https://last30days.dev/r/3d7f21a1-3021-4501-bfc7-efe9ae344047/research.md">原始研究证据</a> · <a href="https://mitchellh.com/writing/libghostty-1-0">作者发布原文</a> · <a href="https://ghostty.org/docs/install/release-notes/1-4-0">原站 1.4 发版说明</a> · <a href="https://news.ycombinator.com/item?id=50262760">HN 讨论</a> · <a href="https://www.reddit.com/r/linux/comments/1xpuruu/ghostty_terminals_libghostty_reached_10_and_is/">Reddit 讨论</a></li>
+</ul>
+<h3>公开社区与 A2A 原型</h3>
+<ul>
+<li><a href="https://www.reddit.com/r/BestGitHubRepos/comments/1x5x7e2/last30days_ai_agent_skill_that_researches_any/">Reddit 社区原帖及好评、质疑</a> · <a href="https://github.com/mvanhorn/last30days-skill/issues/1043">GitHub #1043 · 字幕读取与最终入选计数</a> · <a href="https://github.com/mvanhorn/last30days-skill/issues/532">社区公开研究展示</a></li>
+<li>A2A 本地设计样本取自 Monid 社媒工作台的「今日情报与社媒监控」「爆款拆解与改写」「灵感库」「调研报告」。第 07 章验收数值是建议目标，现状依据本地原型。</li>
+</ul></div></details>
+<footer class="footer"><span>来源 · GitHub、last30days 官方文档与云公开样件、社区原帖、A2A 本地原型</span><time datetime="2026-12-02">分析日期 2026.12.02</time></footer>
+</main></div>
+<script>const root = document.documentElement;
+const themeButtons = [...document.querySelectorAll('.theme-btn')];
+const themeKey = 'last30days-product-report-theme';
+const moon = '<path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/>';
+const sun = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>';
+function applyTheme(theme) {
+  const dark = theme === 'dark';
+  root.dataset.theme = dark ? 'dark' : 'light';
+  themeButtons.forEach(button => {
+    button.setAttribute('aria-pressed', String(dark));
+    button.querySelector('svg').innerHTML = dark ? sun : moon;
+  });
+}
+try { applyTheme(localStorage.getItem(themeKey)); } catch { applyTheme('light'); }
+themeButtons.forEach(button => button.addEventListener('click', () => {
+  const theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(theme);
+  try { localStorage.setItem(themeKey, theme); } catch {}
+}));
+
+const cards = [...document.querySelectorAll('.spec-card')];
+const filterButtons = [...document.querySelectorAll('#specFilter button')];
+const searchable = [...document.querySelectorAll('.searchable')];
+const searches = [...document.querySelectorAll('input[type="search"]')];
+const counts = [...document.querySelectorAll('.search-count')];
+let category = 'all';
+let query = '';
+let firstMatch;
+let priorOpen;
+
+function updateFilter() {
+  cards.forEach(card => {
+    const categoryMatch = category === 'all' || card.dataset.cat === category;
+    card.hidden = query ? !card.classList.contains('search-hit') : !categoryMatch;
+  });
+  filterButtons.forEach(button => {
+    const active = button.dataset.cat === category;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+}
+function updateSearch(value) {
+  const previous = query;
+  query = value.trim().toLowerCase();
+  if (!previous && query) priorOpen = new Set(cards.filter(card => card.open));
+  if (previous && !query) {
+    cards.forEach(card => { card.open = priorOpen.has(card); });
+    priorOpen = undefined;
+  }
+  let hits = 0;
+  firstMatch = undefined;
+  searchable.forEach(item => {
+    const match = Boolean(query) && item.textContent.toLowerCase().includes(query);
+    item.classList.toggle('search-hit', match);
+    item.classList.toggle('search-dim', Boolean(query) && !match);
+    if (match) {
+      hits++;
+      firstMatch ??= item;
+      if (item.classList.contains('spec-card')) item.open = true;
+    }
+  });
+  searches.forEach(input => { if (input.value !== value) input.value = value; });
+  counts.forEach(output => { output.textContent = query ? (hits ? '命中 ' + hits + ' 处 · 回车跳转' : '未找到匹配内容') : ''; });
+  updateFilter();
+}
+filterButtons.forEach(button => button.addEventListener('click', () => {
+  category = button.dataset.cat;
+  if (query) updateSearch('');
+  else updateFilter();
+}));
+searches.forEach(input => {
+  input.addEventListener('input', () => updateSearch(input.value));
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && firstMatch) {
+      firstMatch.scrollIntoView({ block: 'center' });
+      input.blur();
+    }
+    if (event.key === 'Escape') updateSearch('');
+  });
+});
+
+const canvas = document.getElementById('stepCanvas');
+const stepButtons = [...document.querySelectorAll('.step-btn')];
+const diagramParts = [...canvas.querySelectorAll('[data-steps]')];
+let step = '';
+function selectStep(next) {
+  step = next;
+  canvas.classList.toggle('has-focus', Boolean(step));
+  stepButtons.forEach(button => {
+    const active = step === button.dataset.step;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+  diagramParts.forEach(part => part.classList.toggle('lit', Boolean(step) && part.dataset.steps.split(',').includes(step)));
+}
+stepButtons.forEach(button => button.addEventListener('click', () => selectStep(step === button.dataset.step ? '' : button.dataset.step)));
+document.getElementById('resetStep').addEventListener('click', () => selectStep(''));
+
+const tocLinks = [...document.querySelectorAll('.toc a, .mobile-toc-strip a')];
+const chapters = [...document.querySelectorAll('.chapter')];
+const progress = document.getElementById('progressBar');
+function updateReadingPosition() {
+  const max = root.scrollHeight - innerHeight;
+  progress.style.width = (max > 0 ? Math.max(0, Math.min(100, scrollY / max * 100)) : 0) + '%';
+  const current = chapters.filter(chapter => chapter.getBoundingClientRect().top <= 128).at(-1) || chapters[0];
+  tocLinks.forEach(link => {
+    const active = link.hash === '#' + current.id;
+    link.classList.toggle('active', active);
+    if (active) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  });
+}
+addEventListener('scroll', updateReadingPosition, { passive: true });
+addEventListener('resize', updateReadingPosition);
+document.addEventListener('toggle', updateReadingPosition, true);
+updateReadingPosition();
+</script>
+<nav class="panda-portal-pill" aria-label="Panda AI 站点导航">
+  <a href="/#discover" title="返回 Panda AI 拆解目录"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span>全部 48 份笔记</span></a>
+  <span class="sep" aria-hidden="true"></span>
+  <a href="https://github.com/Builder-Vic/open-product-notes" target="_blank" rel="noopener noreferrer" title="GitHub 开源仓库"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.41-5.27 5.69.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg><span>GitHub</span></a>
+</nav>
+
+</body></html>

@@ -1,0 +1,1380 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AutoResearch 产品拆解笔记 — 把研究假设变成一轮轮可比较的实验 | Panda AI</title>
+<style>
+    /* ==========================================================================
+       Executive Editorial Brief Design Tokens (v6)
+       深色聚焦封面 × 清晰三级语义色阶 × 高对比重点锚点 × 克制研报呼吸感
+       ========================================================================== */
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-subtle: #f1f3f6;
+      --surface-hover: #eaedf2;
+
+      /* 深色封面与强焦点墨色 */
+      --hero-bg: linear-gradient(135deg, #0f172a 0%, #172554 58%, #1e3a8a 100%);
+      --hero-card: rgba(255, 255, 255, 0.08);
+      --hero-card-border: rgba(255, 255, 255, 0.14);
+
+      --border: #e2e6ee;
+      --border-strong: #c8d0de;
+
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --ink-3: #64748b;
+
+      --accent: #2563eb;
+      --accent-deep: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+
+      --pos: #047857;
+      --pos-soft: #ecfdf5;
+      --pos-border: #a7f3d0;
+
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --warn-border: #fcd34d;
+
+      --neg: #be123c;
+      --neg-soft: #fff1f2;
+      --neg-border: #fecdd3;
+
+      --radius-sm: 6px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.03);
+      --shadow-hero: 0 14px 36px rgba(15, 23, 42, 0.16);
+
+      --font: "Inter", "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+      --sidebar-w: 248px;
+      --content-max: 910px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --surface-subtle: #191f2e;
+      --surface-hover: #21293c;
+
+      --hero-bg: linear-gradient(135deg, #111827 0%, #1e293b 55%, #172554 100%);
+      --hero-card: rgba(255, 255, 255, 0.07);
+      --hero-card-border: rgba(255, 255, 255, 0.14);
+
+      --border: #232b3d;
+      --border-strong: #36425c;
+
+      --ink: #f8fafc;
+      --ink-2: #cbd5e1;
+      --ink-3: #94a3b8;
+
+      --accent: #60a5fa;
+      --accent-deep: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --accent-border: rgba(96, 165, 250, 0.34);
+
+      --pos: #34d399;
+      --pos-soft: rgba(52, 211, 153, 0.12);
+      --pos-border: rgba(52, 211, 153, 0.3);
+
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.12);
+      --warn-border: rgba(251, 191, 36, 0.3);
+
+      --neg: #fb7185;
+      --neg-soft: rgba(251, 113, 133, 0.12);
+      --neg-border: rgba(251, 113, 133, 0.3);
+
+      --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.25);
+      --shadow-hero: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .ico {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* ================= 顶部阅读进度条 ================= */
+    .progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2.5px;
+      width: 0%;
+      background: var(--accent);
+      z-index: 100;
+      transition: width 80ms linear;
+    }
+
+    /* ================= 主体双栏骨架（左侧吸顶目录 + 右侧研报正文） ================= */
+    .shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 28px;
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      gap: 44px;
+      align-items: start;
+    }
+
+    /* 左侧目录 */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 28px 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      overflow-y: auto;
+    }
+
+    .side-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .side-brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .side-brand-sub {
+      font-size: 12px;
+      color: var(--ink-3);
+      margin-top: 2px;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: border-color 140ms var(--ease);
+    }
+
+    .icon-btn:hover { border-color: var(--border-strong); color: var(--ink); }
+
+    .side-search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .side-search:focus-within { border-color: var(--accent); }
+
+    .side-search input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font-size: 13px;
+      font-family: var(--font);
+    }
+
+    .side-search input::placeholder { color: var(--ink-3); }
+
+    .search-count {
+      font-size: 11.5px;
+      color: var(--ink-3);
+      min-height: 18px;
+      margin-top: -12px;
+    }
+
+    .toc-group-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-3);
+      margin: 4px 0 6px 10px;
+      letter-spacing: 0.02em;
+    }
+
+    .toc {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .toc a {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      color: var(--ink-2);
+      transition: background 140ms var(--ease), color 140ms var(--ease);
+    }
+
+    .toc a:hover {
+      background: var(--surface-hover);
+      color: var(--ink);
+    }
+
+    .toc a.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .toc-num {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      opacity: 0.7;
+      width: 18px;
+    }
+
+    .side-ratio {
+      margin-top: auto;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--ink-3);
+      line-height: 1.55;
+    }
+
+    .ratio-bar {
+      height: 6px;
+      border-radius: 99px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      display: flex;
+      margin: 8px 0 6px;
+    }
+
+    .ratio-a { width: 65%; background: var(--accent); }
+    .ratio-b { width: 35%; background: var(--border-strong); }
+
+    /* 移动端顶栏 */
+    .mobile-bar {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mobile-toc-strip {
+      display: none;
+      overflow-x: auto;
+      white-space: nowrap;
+      padding: 8px 16px;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .mobile-toc-strip a {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 12.5px;
+      color: var(--ink-2);
+      background: var(--surface-subtle);
+      margin-right: 6px;
+    }
+
+    /* ================= 主阅读区 ================= */
+    .main {
+      max-width: var(--content-max);
+      padding: 36px 0 96px;
+      min-width: 0;
+    }
+
+    /* 报告封面头：深邃墨蓝 Hero 卡片，一眼建立视觉重心 */
+    .report-header {
+      background: var(--hero-bg);
+      color: #f8fafc;
+      border-radius: 20px;
+      padding: 32px 34px 28px;
+      margin-bottom: 40px;
+      box-shadow: var(--shadow-hero);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .report-header::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(600px circle at 92% 8%, rgba(96, 165, 250, 0.24), transparent 55%);
+      pointer-events: none;
+    }
+
+    .report-header > * { position: relative; z-index: 1; }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      font-size: 12.5px;
+      color: rgba(226, 232, 240, 0.78);
+      margin-bottom: 16px;
+    }
+
+    .meta-strip a {
+      color: #93c5fd;
+      font-weight: 600;
+    }
+
+    .meta-strip a:hover { text-decoration: underline; }
+
+    .report-title {
+      margin: 0 0 12px;
+      font-size: clamp(26px, 3.4vw, 36px);
+      font-weight: 800;
+      line-height: 1.24;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+      color: #ffffff;
+    }
+
+    .report-lead {
+      margin: 0 0 24px;
+      font-size: 15.5px;
+      line-height: 1.68;
+      color: rgba(226, 232, 240, 0.9);
+      max-width: 780px;
+    }
+
+    /* 关键数据条（深色封面上的高对比半透明仪表卡） */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat-card {
+      background: var(--hero-card);
+      border: 1px solid var(--hero-card-border);
+      border-radius: var(--radius-md);
+      padding: 14px 15px;
+      backdrop-filter: blur(8px);
+    }
+
+    .stat-card:first-child {
+      background: rgba(59, 130, 246, 0.24);
+      border-color: rgba(147, 197, 253, 0.45);
+    }
+
+    .stat-label {
+      font-size: 11.5px;
+      color: rgba(203, 213, 225, 0.82);
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+
+    .stat-val {
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: #ffffff;
+    }
+
+    .stat-card:first-child .stat-val { color: #fde68a; }
+
+    .stat-hint {
+      font-size: 11.5px;
+      color: rgba(203, 213, 225, 0.72);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    /* 章节排版 */
+    .chapter {
+      padding-top: 48px;
+      margin-top: 48px;
+      border-top: 1px solid var(--border);
+      scroll-margin-top: 24px;
+    }
+
+    .chapter:first-of-type {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .ch-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .ch-weight {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 1px 8px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .ch-title {
+      margin: 0 0 10px;
+      font-size: 24px;
+      font-weight: 750;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+    }
+
+    .ch-verdict {
+      margin: 0 0 24px;
+      padding: 16px 20px;
+      border-left: 4px solid var(--accent);
+      background: linear-gradient(90deg, var(--accent-soft) 0%, var(--surface) 65%);
+      border-top: 1px solid var(--accent-border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      font-size: 15.2px;
+      color: var(--ink);
+      line-height: 1.7;
+      box-shadow: var(--shadow-card);
+    }
+
+    .sub-heading {
+      margin: 30px 0 14px;
+      font-size: 17px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 证据置信度标签 */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 8px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .tag-fact { background: var(--pos-soft); color: var(--pos); border-color: var(--pos-border); }
+    .tag-infer { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+    .tag-risk { background: var(--neg-soft); color: var(--neg); border-color: var(--neg-border); }
+    .tag-warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-border); }
+    .tag-neutral { background: var(--surface-subtle); color: var(--ink-2); border-color: var(--border); }
+
+    /* 结论要点清单 */
+    .takeaway-list {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .takeaway-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 18px;
+      display: grid;
+      grid-template-columns: 30px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      box-shadow: var(--shadow-card);
+    }
+
+    .takeaway-idx {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      margin-top: 1px;
+    }
+
+    .takeaway-item:last-child .takeaway-idx {
+      background: var(--neg);
+    }
+
+    .takeaway-item strong { color: var(--ink); }
+    .takeaway-item p { margin: 0; color: var(--ink-2); font-size: 14.5px; }
+
+    /* 六维评分条 */
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .score-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .score-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+
+    .score-dim { font-size: 13.5px; font-weight: 700; }
+    .score-num { font-size: 15px; font-weight: 750; color: var(--accent); }
+
+    .score-track {
+      height: 5px;
+      border-radius: 99px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .score-fill { height: 100%; background: var(--accent); border-radius: 99px; }
+    .score-reason { font-size: 12.5px; color: var(--ink-3); line-height: 1.5; }
+
+    /* 图表容器 */
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      margin-bottom: 20px;
+    }
+
+    .chart-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .chart-title { font-size: 15.5px; font-weight: 700; margin: 0; }
+    .chart-sub { font-size: 12.5px; color: var(--ink-3); }
+
+    .caveat {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      font-size: 12.5px;
+      color: var(--ink-3);
+      line-height: 1.55;
+    }
+
+    /* 驱动因素条 */
+    .driver-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .driver-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+    }
+
+    .driver-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .driver-name { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .driver-desc { font-size: 14px; color: var(--ink-2); margin: 0; }
+
+    .dots {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .dot.on { background: var(--accent); border-color: var(--accent); }
+
+    /* 时间线阶段卡片 */
+    .phase-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .phase-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .phase-card.risk-border { border-color: var(--neg-border); background: color-mix(in srgb, var(--neg-soft) 45%, var(--surface)); }
+
+    .phase-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-3);
+    }
+
+    .phase-card h4 { margin: 0; font-size: 15.5px; font-weight: 700; }
+    .phase-card p { margin: 0; font-size: 13.8px; color: var(--ink-2); line-height: 1.62; }
+    .phase-lesson {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    /* 通用表格 */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      margin-bottom: 18px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.8px;
+      line-height: 1.58;
+    }
+
+    th {
+      text-align: left;
+      padding: 11px 14px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      color: var(--ink-2);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr.self-row td { background: var(--accent-soft); color: var(--ink); }
+    td strong { color: var(--ink); }
+
+    /* 产品架构图与 Archify 步骤联动图样式（融合 diagram-design + archify） */
+    .diagram-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--ink-3);
+      align-items: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+    }
+
+    .legend-swatch.focal { background: var(--accent-deep); border-color: var(--accent-deep); border-width: 1.5px; }
+    .legend-swatch.risk { background: var(--warn-soft); border-color: var(--warn); }
+    .legend-swatch.bg { background: var(--surface-subtle); border-style: dashed; }
+
+    .step-diagram-split {
+      display: grid;
+      grid-template-columns: 272px minmax(0, 1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .step-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .step-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      transition: border-color 140ms var(--ease), background 140ms var(--ease);
+    }
+
+    .step-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+    }
+
+    .step-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .step-btn-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    .step-btn-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink-2);
+    }
+
+    .step-btn.active .step-btn-num {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .step-btn-desc {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--ink-3);
+    }
+
+    .step-canvas {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    .svg-node, .svg-edge {
+      transition: opacity 180ms var(--ease);
+    }
+
+    .step-canvas.has-focus .svg-node:not(.lit),
+    .step-canvas.has-focus .svg-edge:not(.lit) {
+      opacity: 0.24;
+    }
+
+    .step-canvas.has-focus .svg-node.lit rect.node-box {
+      stroke: var(--accent);
+      stroke-width: 2;
+    }
+
+    /* 用户旅程横条 */
+    .journey-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .journey-step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: 126px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .journey-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .journey-stage strong { font-size: 14.5px; }
+    .journey-time { font-size: 12px; color: var(--ink-3); font-family: var(--font-mono); }
+
+    .journey-body { font-size: 14px; color: var(--ink-2); }
+    .journey-body p { margin: 0 0 6px; }
+    .journey-body p:last-child { margin-bottom: 0; }
+    .journey-note { font-size: 13.5px; color: var(--ink); background: var(--surface-subtle); padding: 8px 12px; border-radius: var(--radius-sm); margin-top: 8px; }
+
+    /* 杀手功能：交互式反向 PRD 规格卡（可展开/筛选） */
+    .pill-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .pill-tab {
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      transition: all 140ms var(--ease);
+    }
+
+    .pill-tab:hover { border-color: var(--border-strong); color: var(--ink); }
+    .pill-tab.active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+    .spec-stack {
+      display: grid;
+      gap: 14px;
+    }
+
+    .spec-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .spec-trigger {
+      width: 100%;
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: left;
+      transition: background 140ms var(--ease);
+    }
+
+    .spec-trigger:hover { background: var(--surface-hover); }
+
+    .spec-head-left { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .spec-title { font-size: 16.5px; font-weight: 750; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .spec-sub { font-size: 13.5px; color: var(--ink-3); }
+
+    .chev { transition: transform 180ms var(--ease); color: var(--ink-3); }
+    .spec-card.open .chev { transform: rotate(180deg); color: var(--ink); }
+
+    .spec-body {
+      display: none;
+      padding: 0 22px 22px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .spec-card.open .spec-body { display: block; }
+
+    .spec-grid {
+      padding-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .spec-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 17px;
+    }
+
+    .spec-box h5 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-3);
+    }
+
+    .spec-box ul {
+      margin: 0;
+      padding-left: 17px;
+      font-size: 13.8px;
+      color: var(--ink-2);
+      line-height: 1.65;
+    }
+
+    .spec-box li + li { margin-top: 6px; }
+    .spec-box strong { color: var(--ink); }
+
+    /* 双栏卡片 */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+
+    .card h4 { margin: 0 0 8px; font-size: 15.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .card p { margin: 0; font-size: 14px; color: var(--ink-2); line-height: 1.65; }
+    .card ul { margin: 8px 0 0; padding-left: 18px; font-size: 13.8px; color: var(--ink-2); line-height: 1.65; }
+    .card li + li { margin-top: 5px; }
+    .card strong { color: var(--ink); }
+
+    /* 借鉴卡：按 P0 / P1 / 避坑拉出清晰语义顶边色条 */
+    .borrow-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .borrow-row:has(.tag-fact) { border-top-color: var(--pos); }
+    .borrow-row:has(.tag-risk) {
+      border-top-color: var(--neg);
+      background: color-mix(in srgb, var(--neg-soft) 40%, var(--surface));
+    }
+
+    .chart-card, .spec-card, .card, .phase-card, .driver-row, .score-card {
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-pos { border-top: 3px solid var(--pos); }
+    .card-neg { border-top: 3px solid var(--neg); }
+    .card-warn { border-top: 3px solid var(--warn); }
+    .card-accent { border-top: 3px solid var(--accent); }
+
+    .borrow-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .borrow-title { font-size: 16px; font-weight: 750; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .borrow-cols {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .borrow-cell {
+      background: var(--surface-subtle);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      font-size: 13.5px;
+      color: var(--ink-2);
+      line-height: 1.6;
+    }
+
+    .borrow-cell b { display: block; font-size: 12px; color: var(--ink-3); margin-bottom: 3px; }
+
+    /* 搜索高亮 */
+    .search-hit { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .search-dim { opacity: 0.28; }
+
+    .footer {
+      margin-top: 56px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--ink-3);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* ================= 响应式 ================= */
+    @media (max-width: 1024px) {
+      .shell { grid-template-columns: 1fr; gap: 0; padding: 0 20px; }
+      .sidebar { display: none; }
+      .mobile-bar { display: flex; }
+      .mobile-toc-strip { display: block; }
+      .main { padding-top: 24px; }
+      .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .step-diagram-split { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .shell { padding: 0 16px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .score-grid, .phase-grid, .spec-grid, .grid-2, .borrow-cols { grid-template-columns: 1fr; }
+      .journey-step { grid-template-columns: 1fr; gap: 8px; }
+      .chart-card { padding: 16px; }
+      .spec-trigger { padding: 15px 16px; }
+      .spec-body { padding: 0 16px 16px; }
+    }
+  :root { --neg: #a33e36; --neg-soft: #fff0ec; --neg-border: #eccac4; --node-focus:#1d4ed8; }
+:root[data-theme="dark"] { --neg:#f18e83; --neg-soft:#321f26; --neg-border:#684141; --node-focus:#204cbb; }
+[hidden] { display:none !important; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+html { overflow-x: clip; }
+.sidebar { height: 100dvh; gap: 14px; }
+.ch-verdict .tag, .journey-note .tag { margin-right: 6px; vertical-align: 1px; }
+.report-title { font-size: clamp(26px,4vw,42px); max-width: 770px; }
+.report-header { padding-block: 36px 28px; }
+.stat-card:first-child { background: rgba(161,111,30,.22); border-color: rgba(253,230,138,.48); }
+.takeaway-item h3 { font-size: 15px; margin: 0 0 4px; line-height: 1.45; }
+.takeaway-item h3 .tag { margin-left: 3px; }
+.takeaway-item:last-child .takeaway-idx { background: #a33e36; }
+.chart-card { margin-inline: 0; padding: 18px 20px; }
+figcaption { margin-bottom: 0; }
+.diagram-scroll { overflow-x:auto; min-width:0; display:block; }
+.diagram-scroll svg { display:block; width:100%; height:auto; }
+.star-svg, .flow-svg { overflow:visible; }
+.star-grid line, .separator { stroke:var(--border-strong); stroke-width:1; }
+.separator { stroke-dasharray: 4 5; }
+.star-grid text, .star-axis text, .star-events text { fill: var(--ink-3); font-size:13px; }
+.star-events text { fill:var(--ink-2); font-size: 13px; font-weight:600; }
+.star-missing { stroke:var(--ink-3); stroke-dasharray:3 2; stroke-width:1.5; }
+.star-line { stroke:var(--accent); fill:none; stroke-width:2.7; stroke-linecap:round; stroke-linejoin:round; }
+.star-marks circle { fill:var(--accent); stroke:var(--surface); stroke-width:1.6; }
+.star-value { fill:var(--accent); font-size:15px; font-weight:700; }
+.flow-svg .lane { fill:var(--surface-subtle); stroke:var(--border-strong); stroke-width:1; stroke-dasharray:4 4; }
+.lane-name { fill:var(--ink-3); font-size:12px; font-weight:650; }
+.node-box { fill:var(--surface); stroke:var(--border-strong); stroke-width:1; }
+.focus .node-box { fill:var(--node-focus); stroke:var(--node-focus); }
+.risk .node-box { fill:var(--neg-soft); stroke:var(--neg); }
+.node-title, .node-sub, .edge-label { text-anchor:middle; }
+.node-title { font-size:16px; fill:var(--ink); font-weight:700; }
+.node-sub { fill:var(--ink-2); font-size:12px; }
+.focus text { fill:white; }
+.edge-line { fill:none; stroke:var(--ink-3); stroke-width:1; }
+.edge-bg { fill:var(--surface); }
+.edge-label { fill:var(--ink-2); font-size:12px; }
+.refund .edge-line { stroke:var(--neg); stroke-dasharray:4 3; }
+.refund .edge-label { fill:var(--neg); }
+.step-canvas { padding: 8px; }
+.step-canvas.has-focus .svg-edge.lit .edge-line { stroke:var(--accent); stroke-width:2; }
+.step-canvas.has-focus .svg-edge.lit .edge-label { fill:var(--accent); font-weight:750; }
+.step-btn-desc { display:block; }
+.spec-trigger { cursor:pointer; list-style:none; }
+summary::-webkit-details-marker { display:none; }
+.spec-card[open] .spec-body { display:block; padding-top: 16px; }
+.chevron { width:9px; height:9px; border-right:1.5px solid currentColor; border-bottom:1.5px solid currentColor; transform:rotate(45deg); margin:0 6px 5px 0; flex:none; color:var(--ink-3); }
+.spec-card[open] .chevron { transform:rotate(225deg); margin-bottom:0; }
+.fields { margin:0; display:grid; gap:10px; }
+.fields > div { background:var(--surface-subtle); border-radius:var(--radius-sm); padding:10px 13px; }
+.fields dt { font-weight:700; color:var(--ink); font-size:13px; }
+.fields dd { margin:2px 0 0; color:var(--ink-2); font-size:14px; }
+.borrow-title { margin-top:0; margin-bottom:12px; }
+.borrow-row > .phase-meta { margin-bottom:4px; }
+tbody th { background:transparent; white-space:normal; min-width:132px; }
+.table-wrap table { min-width:655px; }
+td { border-bottom:1px solid var(--border); }
+tbody tr:last-child th { border-bottom:none; }
+.card .proposal { border-top:1px solid var(--border); margin-top:10px; padding-top:10px; }
+.evidence { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-md); margin-top:42px; }
+.evidence summary { cursor:pointer; font-weight:700; padding:14px 18px; }
+.evidence-body { padding:0 18px 14px; color:var(--ink-2); }
+.evidence h3 { font-size:14px; }
+.evidence a { color:var(--accent); text-decoration:underline; text-underline-offset:2px; }
+.paths { overflow-wrap:anywhere; }
+.search-ui { position:relative; min-width:0; }
+.search-results { margin-top:5px; padding:7px 10px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface); color:var(--ink-2); }
+.search-count { margin:0; font-size:12px; }
+.search-links a { display:block; font-size:12px; padding:3px 0; }
+.clear-search { font-size:12px; padding:0; color:var(--accent); }
+.mobile-top { width:100%; display:flex; align-items:center; justify-content:space-between; }
+.mobile-toc-strip .toc { flex-direction:row; width:max-content; }
+.mobile-toc-strip .toc a { display:flex; margin-right:0; border-radius:6px; padding:4px 9px; }
+.mobile-toc-strip .toc-num { width:auto; font-size:10px; }
+@media(max-width:1024px) {
+  .mobile-bar { display:grid; justify-content:stretch; padding:8px 16px; gap:7px; }
+  .mobile-bar .search-results { position:absolute; z-index:2; left:0; right:0; max-height:50vh; overflow:auto; }
+  .chapter { scroll-margin-top:98px; }
+}
+@media(max-width:680px) {
+  .report-header { padding:24px 18px 18px; margin-bottom:26px; border-radius:16px; }
+  .report-lead { font-size:14px; }
+  .stat-card { padding:11px 10px; }
+  .stat-card:first-child { grid-column:span 2; }
+  .stat-val { font-size:21px; }
+  .chapter { margin-top:32px; padding-top:30px; }
+  .ch-title { font-size:22px; }
+  .ch-verdict { padding:12px 13px; }
+  .chart-card { padding:13px; }
+  .diagram-scroll .star-svg { min-width:610px; }
+  .diagram-scroll .flow-svg { min-width:645px; }
+  .step-canvas .flow-svg { min-width:420px; }
+  .step-btn { padding-block:8px; }
+  .takeaway-item { padding:12px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  *, *::before, *::after { scroll-behavior:auto !important; transition:none !important; }
+}
+.star-events circle { fill:var(--accent); }
+.evidence summary::after { content:""; display:inline-block; height:8px; width:8px; border-right:1.5px solid; border-bottom:1.5px solid; transform:rotate(45deg); margin-left:13px; vertical-align:3px; }
+.evidence[open] summary::after { transform:rotate(225deg); vertical-align:-1px; }
+.mobile-diagram-hint { display:none; }
+@media(max-width:680px) { .mobile-diagram-hint { display:inline; font-weight:650; } }
+</style>
+<!-- pandaai-teardown-seo:start -->
+<meta name="description" content="给编码 Agent 一套小模型训练环境。让它在单卡上提出改法、训练、用同一口径比较，留下有效尝试，再从上个保留版本继续。" />
+<meta name="keywords" content="AutoResearch, karpathy/autoresearch, 开源产品拆解, AI产品经理, 反向PRD, open-product-notes, Panda AI" />
+<link rel="canonical" href="https://pandaai.me/reports/autoresearch.html" />
+<link rel="icon" href="/brand/favicon.ico" />
+<link rel="apple-touch-icon" href="/brand/panda-keycap-icon.png" />
+<meta property="og:site_name" content="Panda AI" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="AutoResearch 产品拆解笔记 — 把研究假设变成一轮轮可比较的实验 | Panda AI" />
+<meta property="og:description" content="给编码 Agent 一套小模型训练环境。让它在单卡上提出改法、训练、用同一口径比较，留下有效尝试，再从上个保留版本继续。" />
+<meta property="og:url" content="https://pandaai.me/reports/autoresearch.html" />
+<meta property="og:image" content="https://pandaai.me/brand/og-cover.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="AutoResearch 产品拆解笔记 — 把研究假设变成一轮轮可比较的实验 | Panda AI" />
+<meta name="twitter:description" content="给编码 Agent 一套小模型训练环境。让它在单卡上提出改法、训练、用同一口径比较，留下有效尝试，再从上个保留版本继续。" />
+<meta name="twitter:image" content="https://pandaai.me/brand/og-cover.png" />
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "AutoResearch：把研究假设变成一轮轮可比较的实验", "description": "给编码 Agent 一套小模型训练环境。让它在单卡上提出改法、训练、用同一口径比较，留下有效尝试，再从上个保留版本继续。", "url": "https://pandaai.me/reports/autoresearch.html", "image": "https://pandaai.me/brand/og-cover.png", "datePublished": "2026-12-02", "dateModified": "2026-12-02", "inLanguage": "zh-CN", "author": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me"}, "publisher": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me", "logo": {"@type": "ImageObject", "url": "https://pandaai.me/brand/panda-keycap-icon.png"}}, "about": {"@type": "SoftwareApplication", "name": "AutoResearch", "codeRepository": "https://github.com/karpathy/autoresearch"}, "isPartOf": {"@type": "WebSite", "name": "Panda AI — Open Product Notes", "url": "https://pandaai.me"}}</script>
+<script id="pandaai-ga4" data-measurement-id="G-YMZTP6SZQZ">
+(() => {
+  const id = document.currentScript.dataset.measurementId;
+  if (location.hostname !== 'pandaai.me' || !/^G-[A-Z0-9]+$/.test(id)) return;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function(){ window.dataLayer.push(arguments); };
+  window.gtag('js', new Date());
+  window.gtag('config', id);
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+  document.head.appendChild(s);
+})();
+</script>
+<style id="pandaai-portal-bar-css">
+.panda-portal-pill{position:fixed;right:18px;bottom:18px;z-index:9999;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(18,18,18,.92);color:#f5f5f5;border:1px solid rgba(198,255,74,.32);box-shadow:0 14px 32px rgba(0,0,0,.35);backdrop-filter:blur(12px);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Inter",sans-serif;font-size:12px;font-weight:600;line-height:1}
+.panda-portal-pill a{color:#f5f5f5 !important;text-decoration:none !important;display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:999px;transition:background .15s ease,color .15s ease}
+.panda-portal-pill a:hover{background:rgba(198,255,74,.16);color:#C6FF4A !important}
+.panda-portal-pill .sep{width:1px;height:12px;background:rgba(255,255,255,.2)}
+@media print{.panda-portal-pill{display:none !important}}
+</style>
+<!-- pandaai-teardown-seo:end -->
+
+</head>
+<body><div class="progress-bar" aria-hidden="true"></div>
+<header class="mobile-bar"><div class="mobile-top"><strong>Autoresearch</strong><button class="icon-btn theme-toggle" type="button" aria-label="手机切换深浅主题" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 14.4A8.7 8.7 0 0 1 9.6 3.2a9 9 0 1 0 11.2 11.2Z"/></svg></button></div><div class="search-ui" role="search"><div class="side-search"><input data-search type="search" aria-label="手机搜索报告" placeholder="搜索章节、规则、痛点" autocomplete="off"><button data-clear type="button" class="clear-search" aria-label="清除搜索" hidden>清除</button></div><div class="search-results" hidden><div class="search-count" aria-live="polite"></div><div class="search-links"></div></div></div></header>
+<div class="mobile-toc-strip"><nav class="toc" aria-label="移动端目录"><a href="#ch0"><span class="toc-num">00</span><span>执行摘要</span></a><a href="#ch1"><span class="toc-num">01</span><span>市场与增长</span></a><a href="#ch2"><span class="toc-num">02</span><span>产品全貌与旅程</span></a><a href="#ch3"><span class="toc-num">03</span><span>核心功能规格</span></a><a href="#ch4"><span class="toc-num">04</span><span>细节与异常恢复</span></a><a href="#ch5"><span class="toc-num">05</span><span>AI 质检与防呆</span></a><a href="#ch6"><span class="toc-num">06</span><span>社区声音与借鉴</span></a></nav></div>
+<div class="shell"><aside class="sidebar"><div class="side-brand"><div><div class="side-brand-title">Autoresearch · 产品拆解</div><div class="side-brand-sub">karpathy / autoresearch</div></div><button class="icon-btn theme-toggle" type="button" aria-label="桌面切换深浅主题" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 14.4A8.7 8.7 0 0 1 9.6 3.2a9 9 0 1 0 11.2 11.2Z"/></svg></button></div><div class="search-ui" role="search"><div class="side-search"><input data-search type="search" aria-label="桌面搜索报告" placeholder="搜索章节、规则、痛点" autocomplete="off"><button data-clear type="button" class="clear-search" aria-label="清除搜索" hidden>清除</button></div><div class="search-results" hidden><div class="search-count" aria-live="polite"></div><div class="search-links"></div></div></div>
+<nav class="toc" aria-label="桌面目录"><a href="#ch0"><span class="toc-num">00</span><span>执行摘要</span></a><a href="#ch1"><span class="toc-num">01</span><span>市场与增长</span></a><a href="#ch2"><span class="toc-num">02</span><span>产品全貌与旅程</span></a><a href="#ch3"><span class="toc-num">03</span><span>核心功能规格</span></a><a href="#ch4"><span class="toc-num">04</span><span>细节与异常恢复</span></a><a href="#ch5"><span class="toc-num">05</span><span>AI 质检与防呆</span></a><a href="#ch6"><span class="toc-num">06</span><span>社区声音与借鉴</span></a></nav><div class="side-ratio">阅读结构<div class="ratio-bar" aria-hidden="true"><div class="ratio-a"></div><div class="ratio-b"></div></div>65% 产品机制与交互<br>35% 市场、增长与竞争</div></aside>
+<main class="main">
+<header class="report-header"><div class="meta-strip"><span>AI 产品经理拆解</span><a href="https://github.com/karpathy/autoresearch" rel="noreferrer">GitHub 原仓库</a></div>
+<h1 class="report-title">Autoresearch<br>把研究假设变成一轮轮可比较的实验</h1>
+<p class="report-lead">给编码 Agent 一套小模型训练环境。让它在单卡上提出改法、训练、用同一口径比较，留下有效尝试，再从上个保留版本继续。</p>
+<div class="stats-grid"><div class="stat-card"><div class="stat-label">GitHub Stars</div><div class="stat-val">100.9k</div><div class="stat-hint">公开关注规模</div></div><div class="stat-card"><div class="stat-label">GitHub Forks</div><div class="stat-val">13.8k</div><div class="stat-hint">社区改造规模</div></div><div class="stat-card"><div class="stat-label">训练预算</div><div class="stat-val">5 分钟</div><div class="stat-hint">每轮计入的训练时间</div></div><div class="stat-card"><div class="stat-label">官方环境</div><div class="stat-val">单张 GPU</div><div class="stat-hint">NVIDIA · H100 验证</div></div><div class="stat-card"><div class="stat-label">许可证</div><div class="stat-val">MIT</div><div class="stat-hint">源码可使用与改造</div></div></div></header>
+<section class="chapter" id="ch0"><div class="ch-kicker"><span>00 · 执行摘要</span></div><h2 class="ch-title">让 Agent 反复试，让同一把尺子决定去留</h2><div class="ch-verdict"><span class="tag tag-infer">推断</span> 它把小模型训练拆成可回退的短实验。人先定义什么算变好，再把提出候选和重复执行交给 Agent。</div><div class="takeaway-list"><article class="takeaway-item"><span class="takeaway-idx">01</span><div><h3>人定实验协议，Agent 做重复实验 <span class="tag tag-fact">事实</span></h3><p>操作者准备材料、确认开跑。Agent 可以改训练方案，固定评估、数据准备和可用依赖由人事先指定。</p></div></article><article class="takeaway-item"><span class="takeaway-idx">02</span><div><h3>五分钟是训练预算，交付物是可比结果 <span class="tag tag-fact">事实</span></h3><p>一轮先训练再验证。验证分数、峰值显存、去留和改动摘要随轮次落入记录。与同一环境下当前保留版本对照。</p></div></article><article class="takeaway-item"><span class="takeaway-idx">03</span><div><h3>发布证据让价值很快看得懂 <span class="tag tag-infer">推断</span></h3><p>作者账号发布了逐轮实验报告，母项目也有后续榜单结果。读者既能看今晚做了什么，也能看有用做法怎样进入下一次验证。</p></div></article><article class="takeaway-item"><span class="takeaway-idx">04</span><div><h3>最值得迁移的是保留与回退 <span class="tag tag-infer">推断</span></h3><p>把原始要求、候选差异和历史结论放在一起，用户才知道该采用哪个版本，以及失败之后应该从哪里继续。</p></div></article><article class="takeaway-item"><span class="takeaway-idx">05</span><div><h3>短跑冠军容易被误当成最终赢家 <span class="tag tag-infer">推断</span></h3><p>同一验证集反复选优，加上五分钟偏好快速起效的改法。上线前另做复验，否则容易把一次领先外推成稳定收益。</p></div></article></div><h3 class="sub-heading">六维产品评分 · 研究判断</h3><div class="score-grid"><div class="score-card"><div class="score-top"><span class="score-dim">定位与差异化</span><b class="score-num">4.8 / 5</b></div><div class="score-track" aria-hidden="true"><div class="score-fill" style="width:96%"></div></div><div class="score-reason">用固定预算和客观反馈把 Agent 从建议者变成试验执行者。</div></div><div class="score-card"><div class="score-top"><span class="score-dim">首轮上手</span><b class="score-num">2.7 / 5</b></div><div class="score-track" aria-hidden="true"><div class="score-fill" style="width:54%"></div></div><div class="score-reason">适配显卡、下载数据、跑基线都要先完成，轻量规则接在较重的训练前提之后。</div></div><div class="score-card"><div class="score-top"><span class="score-dim">实验可比较性</span><b class="score-num">4.3 / 5</b></div><div class="score-track" aria-hidden="true"><div class="score-fill" style="width:86%"></div></div><div class="score-reason">同一环境和时间下易比较，有额外启动耗时与验证采样细节。</div></div><div class="score-card"><div class="score-top"><span class="score-dim">复核与恢复</span><b class="score-num">3.4 / 5</b></div><div class="score-track" aria-hidden="true"><div class="score-fill" style="width:68%"></div></div><div class="score-reason">有去留和回退记录，整体预算、断点续跑、复测需要操作者安排。</div></div><div class="score-card"><div class="score-top"><span class="score-dim">传播与二开</span><b class="score-num">4.8 / 5</b></div><div class="score-track" aria-hidden="true"><div class="score-fill" style="width:96%"></div></div><div class="score-reason">十万级 Star、万级 Fork，衍生尝试跨到了不同设备和任务。</div></div><div class="score-card"><div class="score-top"><span class="score-dim">PM 可迁移度</span><b class="score-num">4.7 / 5</b></div><div class="score-track" aria-hidden="true"><div class="score-fill" style="width:94%"></div></div><div class="score-reason">把候选限制、裁判和版本回退拆开，适合移植到同题多版的输出流程。</div></div></div></section><section class="chapter" id="ch1"><div class="ch-kicker"><span>01 · 市场与增长</span></div><h2 class="ch-title">十万颗星，来自一个能讲清也能搬走的实验方法</h2><div class="ch-verdict"><span class="tag tag-infer">推断</span> 快速增长集中在开源后数周。固定时间、可见成绩和随手可改的规则，让人看完演示就知道下一步怎么试。</div><figure class="chart-card "><div class="chart-head"><h3 class="chart-title">Star 增长 · 公开周末快照与项目事件</h3></div><div class="diagram-scroll" tabindex="0" aria-label="图表，可横向滚动"><svg class="star-svg" viewBox="0 0 780 344" role="img" aria-label="Autoresearch GitHub Star 历史周末快照，3 月快速增长至 12 月约 100.9 千">
+      <defs><linearGradient id="star-fill" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".17"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".01"/></linearGradient></defs>
+      <g class="star-grid"><line x1="56" y1="252.0" x2="744" y2="252.0"/><text x="44" y="256.0" text-anchor="end">0k</text><line x1="56" y1="202.91" x2="744" y2="202.91"/><text x="44" y="206.91" text-anchor="end">25k</text><line x1="56" y1="153.82" x2="744" y2="153.82"/><text x="44" y="157.82" text-anchor="end">50k</text><line x1="56" y1="104.73" x2="744" y2="104.73"/><text x="44" y="108.73" text-anchor="end">75k</text><line x1="56" y1="55.64" x2="744" y2="55.64"/><text x="44" y="59.64" text-anchor="end">100k</text></g><path d="M58.54,252 L58.54,244.08 L76.31,185.51 L94.08,158.41 L111.85,136.83 L129.62,124.97 L147.39,115.63 L165.17,108.53 L182.94,103.74 L200.71,99.96 L218.48,96.9 L236.25,94.18 L254.02,91.11 L271.79,88.56 L289.56,86.18 L307.34,83.76 L325.11,81.31 L342.88,79.15 L360.65,77.29 L378.42,75.15 L396.19,73.8 L413.96,72.65 L431.73,71.13 L449.51,69.69 L467.28,68.69 L485.05,67.53 L502.82,66.56 L520.59,65.75 L538.36,64.93 L556.13,63.43 L573.9,62.46 L591.68,61.62 L609.45,60.66 L627.22,59.75 L644.99,58.73 L662.76,57.79 L680.53,56.68 L698.3,55.48 L716.07,54.73 L733.85,54.35 L744.0,53.87 L744,252 Z" fill="url(#star-fill)"/>
+      <line class="star-missing" x1="56" y1="252" x2="58.54" y2="244.08"/>
+      <polyline class="star-line" points="58.54,244.08 76.31,185.51 94.08,158.41 111.85,136.83 129.62,124.97 147.39,115.63 165.17,108.53 182.94,103.74 200.71,99.96 218.48,96.9 236.25,94.18 254.02,91.11 271.79,88.56 289.56,86.18 307.34,83.76 325.11,81.31 342.88,79.15 360.65,77.29 378.42,75.15 396.19,73.8 413.96,72.65 431.73,71.13 449.51,69.69 467.28,68.69 485.05,67.53 502.82,66.56 520.59,65.75 538.36,64.93 556.13,63.43 573.9,62.46 591.68,61.62 609.45,60.66 627.22,59.75 644.99,58.73 662.76,57.79 680.53,56.68 698.3,55.48 716.07,54.73 733.85,54.35 744.0,53.87"/><g class="star-marks"><circle cx="76.31" cy="185.51" r="4"/><text class="star-value" x="94.31" y="190.51" text-anchor="start">33.9k</text><circle cx="165.17" cy="108.53" r="4"/><text class="star-value" x="165.17" y="95.53" text-anchor="middle">73.1k</text><circle cx="449.51" cy="69.69" r="4"/><text class="star-value" x="449.51" y="56.69" text-anchor="middle">92.8k</text><circle cx="744.0" cy="53.87" r="4"/><text class="star-value" x="739.0" y="40.87" text-anchor="end">约 100.9k</text></g><g class="star-axis"><text x="56.0" y="275" text-anchor="start">3 月</text><text x="198.17" y="275" text-anchor="middle">5 月</text><text x="353.03" y="275" text-anchor="middle">7 月</text><text x="510.44" y="275" text-anchor="middle">9 月</text><text x="665.3" y="275" text-anchor="middle">11 月</text><text x="744.0" y="275" text-anchor="end">12 月</text></g>
+      <line class="separator" x1="56" y1="295" x2="744" y2="295"/>
+      <g class="star-events"><circle cx="60" cy="314" r="3"/><text x="72" y="319">03.07 公开单卡方案</text><circle cx="247" cy="314" r="3"/><text x="259" y="319">03.08 两份 H100 会话公开</text><circle cx="493" cy="314" r="3"/><text x="505" y="319">03.09 / 03.14 nanochat 后续复测</text></g>
+    </svg></div><figcaption class="caveat"><span class="mobile-diagram-hint">可横向滑动查看全图。 </span>实线连接归档周末值。早期虚线表示从建仓到首个快照的缺口。历史读 MostStarred 周表，12 月 2 日读 GitHub 页面约数。</figcaption></figure><div class="grid-2"><article class="card "><h4>第一周后的增长来自哪里 <span class="tag tag-infer">推断</span></h4><p>3 月 14 日的周末快照约占 12 月初 Star 的三分之一。3 月底前超过一半，4 月 18 日后仍增加约 2.8 万。公开讨论先提供候选、去留和分数，随后各设备用户分享迁移经验。判断是演示先解释了价值，二开再让更多人能联想到自己的任务。</p></article><article class="card "><h4>会给 Star 的人与会跑实验的人 <span class="tag tag-infer">推断</span></h4><p>约 13.8k Fork 显示公开采用和改造兴趣，社区提供了真实可见的运行个案。对有适配 GPU 的研究者，比较对象是手动实验和搜索工具。对没有 GPU 的收藏者，吸引力更多是实验设计的复用。后者会扩散项目，也让仓库规模与实际跑量之间保留距离。</p></article></div><h3 class="sub-heading">四个成长阶段</h3><div class="phase-grid"><article class="phase-card"><span class="phase-meta">03.06–03.07 · 公开 <span class="tag tag-fact">事实</span></span><h4>第一次看懂“一卡过夜”</h4><p>仓库创建于 3 月 6 日 UTC，次日作者公开介绍单卡实验。发布周末归档约 4 千星，随后一周超过 3.3 万。</p><div class="phase-lesson"><span class="tag tag-infer">推断</span> 传播画面是实验记录，以及逐轮更新的最优值。</div></article><article class="phase-card"><span class="phase-meta">03.08–03.21 · 成绩与迁移 <span class="tag tag-fact">事实</span></span><h4>讨论区先出现逐轮成绩，母项目随后复测</h4><p>单卡报告包含保留和淘汰项。nanochat 在 3 月 9 日、14 日记录两轮后续结果。3 月 21 日周末归档为 47,660 星。</p><div class="phase-lesson"><span class="tag tag-infer">推断</span> 公开完整尝试让他人能直接接着验证。</div></article><article class="phase-card"><span class="phase-meta">03.22–04.18 · 二开 <span class="tag tag-fact">事实</span></span><h4>设备适配走社区分支，主仓保持精简</h4><p>主分支已链接 macOS、Windows、AMD 等社区分支。3 月 28 日至 4 月 18 日，周末归档从 58,650 到 73,065 星。</p><div class="phase-lesson"><span class="tag tag-infer">推断</span> 可复用的是实验规则，硬件适配由各环境消化。</div></article><article class="phase-card"><span class="phase-meta">04 月下旬–12.02 · 长尾 <span class="tag tag-fact">事实</span></span><h4>没有正式发版，仍持续积累关注</h4><p>8 月 8 日周末归档 92,843 星，11 月 14 日一周跨过 10 万。12 月 2 日仓库显示约 100.9k Stars、13.8k Forks。</p><div class="phase-lesson"><span class="tag tag-infer">推断</span> 长期心智更接近一套研究方法和起步模板。</div></article></div><h3 class="sub-heading">六个增长驱动 · 5 格为相对权重，均为推断</h3><div class="driver-list"><div class="driver-row"><div class="driver-top"><strong class="driver-name">结果可演示</strong><span class="dots" aria-label="权重 5 / 5"><span aria-hidden="true" class="dot on"></span><span aria-hidden="true" class="dot on"></span><span aria-hidden="true" class="dot on"></span><span aria-hidden="true" class="dot on"></span><span aria-hidden="true" class="dot on"></span></span></div><p class="driver-desc">单卡短跑、成绩表和次日复盘组成一段完整故事。失败轮次也能解释进展来自哪里。</p></div><div class="driver-row"><div class="driver-top"><strong class="driver-name">把 Agent 放进有反馈的任务</strong><span class="dots" aria-label="权重 5 / 5"><span aria-hidden="true" class="dot on"></span><span aria-hidden="true" class="dot on"></span><span aria-hidden="true" class="dot on"></span><span aria-hidden="true" class="dot on"></span><span aria-hidden="true" class="dot on"></span></span></div><p class="driver-desc">每轮有直接可读的反馈。能对着结果决定下一步，要比只拿到一串建议更容易信任。</p></div><div class="driver-row"><div class="driver-top"><strong class="driver-name">作者分发叠加母项目验证</strong><span class="dots" aria-label="权重 4 / 5"><span aria-hidden="true" class="dot on"></span><span aria-hidden="true" class="dot on"></span><span aria-hidden="true" class="dot on"></span><span aria-hidden="true" class="dot on"></span><span aria-hidden="true" class="dot"></span></span></div><p class="driver-desc">发布原帖带来第一波关注，nanochat 的后续榜单给实际迁移提供了抓手。</p></div><div class="driver-row"><div class="driver-top"><strong class="driver-name">规则短、易改、便于分叉</strong><span class="dots" aria-label="权重 4 / 5"><span aria-hidden="true" class="dot on"></span><span aria-hidden="true" class="dot on"></span><span aria-hidden="true" class="dot on"></span><span aria-hidden="true" class="dot on"></span><span aria-hidden="true" class="dot"></span></span></div><p class="driver-desc">环境替换时仍能保留基线、试验、比较与回退的结构，社区可以做自己的版本。</p></div><div class="driver-row"><div class="driver-top"><strong class="driver-name">开源与自带 Agent</strong><span class="dots" aria-label="权重 3 / 5"><span aria-hidden="true" class="dot on"></span><span aria-hidden="true" class="dot on"></span><span aria-hidden="true" class="dot on"></span><span aria-hidden="true" class="dot"></span><span aria-hidden="true" class="dot"></span></span></div><p class="driver-desc">MIT 降低了改造门槛，能继续使用熟悉的编码 Agent。显卡和运行成本仍由操作者承担。</p></div><div class="driver-row"><div class="driver-top"><strong class="driver-name">跨任务想象空间</strong><span class="dots" aria-label="权重 3 / 5"><span aria-hidden="true" class="dot on"></span><span aria-hidden="true" class="dot on"></span><span aria-hidden="true" class="dot on"></span><span aria-hidden="true" class="dot"></span><span aria-hidden="true" class="dot"></span></span></div><p class="driver-desc">一部分用户为了借走方法而收藏，公开案例把关注从小模型训练扩散到其他优化任务。</p></div></div><h3 class="sub-heading">同一个任务，四种可替代路线</h3><div class="table-wrap" tabindex="0" aria-label="表格，可横向滚动"><table><thead><tr><th scope="col">办法与代表</th><th scope="col">谁决定下一轮</th><th scope="col">适合作业</th><th scope="col">主要取舍</th></tr></thead><tbody><tr class=""><th scope="row">手动实验 · 实验笔记 + MLflow</th><td>人提出下一轮、改方案并决定去留。MLflow 登记分数、参数和产物。</td><td>适合昂贵、低频或需要解释原因的实验。</td><td>灵活，可按研究判断介入。规模受人的时间和纪律限制。</td></tr><tr class=""><th scope="row">固定流水线 · GitHub Actions</th><td>人先定步骤、触发条件和门禁，系统重复运行同一套流程。</td><td>适合回归评测、周报和每次发布前的固定检查。</td><td>流程稳定、便于复跑。新方向需要人修改流程。</td></tr><tr class="self-row"><th scope="row">Agent 自循环 · Autoresearch</th><td>Agent 根据历史提出改法、改训练方案，按共同尺子决定去留。</td><td>适合改动形式较开放、运行便宜、反馈清晰的探索。</td><td>能试到参数表之外，需管住权限、评价完整性与预算。</td></tr><tr class=""><th scope="row">自动参数搜索 · Optuna</th><td>人写目标函数和搜索空间，工具负责采样和剪掉低潜力候选。</td><td>适合范围可枚举、目标稳定并希望规模化搜索的任务。</td><td>候选空间易控，预算易设。可改架构的范围取决于预先定义。</td></tr></tbody></table></div><div class="grid-2"><article class="card card-accent"><h4>开源模板，成本在运行侧 <span class="tag tag-fact">事实</span></h4><ul><li>MIT 允许使用、修改、再分发和商用，分发时保留版权及许可说明。</li><li>仓库未提供收费版、用量定价或托管入口。操作者自备设备或云算力，另承担所选 Agent 的使用成本。</li><li>GitHub 无正式 Release。产品行为按 3 月 26 日更新的公开主分支理解，当前仓库页显示 36 次更新记录。</li></ul></article><article class="card "><h4>适合快、便宜、可定量的研究 <span class="tag tag-infer">推断</span></h4><ul><li>适合已有 GPU 和可重复训练任务、知道怎样定义“变好”的研究者。</li><li>一次成本高、只能由人主观判定、或必须解释原因的场景，更适合把 Agent 留在提议和执行环节。</li><li>可托管的机会更接近实验预算、可信比较和团队复验，属于周边产品机会。</li></ul></article></div></section><section class="chapter" id="ch2"><div class="ch-kicker"><span>02 · 产品全貌与旅程</span></div><h2 class="ch-title">第一次有价值，是看到候选和基线的第一条可比结果</h2><div class="ch-verdict"><span class="tag tag-infer">推断</span> 从输入研究问题到交付最佳方案，中间最容易掉队的是环境、材料和基线预检。一次训练完成只是门槛。</div><figure class="chart-card "><div class="chart-head"><h3 class="chart-title">产品服务蓝图 · 人看进展，Agent 做试验</h3></div><div class="diagram-scroll" tabindex="0" aria-label="图表，可横向滚动"><svg class="flow-svg" viewBox="0 0 800 340" role="img" aria-label="研究者看见的交互与后台执行"><defs><marker id="bp-arrow" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="context-stroke"/></marker></defs><rect class="lane" x="12" y="12" width="776" height="132" rx="8"/><text class="lane-name" x="24" y="33">研究者可见 · 指令、起点、结果</text><rect class="lane" x="12" y="188" width="776" height="136" rx="8"/><text class="lane-name" x="24" y="209">后台执行</text><line class="separator" x1="12" y1="176" x2="788" y2="176"/><text class="lane-name" x="516" y="162">可见性分界线</text><g class="edges"><g class="svg-edge " data-step=""><path class="edge-line" d="M212 86 H312" marker-end="url(#bp-arrow)"/><rect class="edge-bg" x="230.0" y="65" width="64" height="18" rx="3"/><text class="edge-label" x="262" y="74" dy=".35em">实验约定</text></g><g class="svg-edge " data-step=""><path class="edge-line" d="M480 86 H584" marker-end="url(#bp-arrow)"/><rect class="edge-bg" x="500.0" y="65" width="64" height="18" rx="3"/><text class="edge-label" x="532" y="74" dy=".35em">实验状态</text></g><g class="svg-edge " data-step=""><path class="edge-line" d="M124 116 V232" marker-end="url(#bp-arrow)"/><rect class="edge-bg" x="92.0" y="153" width="64" height="18" rx="3"/><text class="edge-label" x="124" y="162" dy=".35em">准备材料</text></g><g class="svg-edge " data-step=""><path class="edge-line" d="M396 116 V232" marker-end="url(#bp-arrow)"/><rect class="edge-bg" x="364.0" y="153" width="64" height="18" rx="3"/><text class="edge-label" x="396" y="162" dy=".35em">确认启动</text></g><g class="svg-edge " data-step=""><path class="edge-line" d="M212 262 H312" marker-end="url(#bp-arrow)"/><rect class="edge-bg" x="230.0" y="241" width="64" height="18" rx="3"/><text class="edge-label" x="262" y="250" dy=".35em">输入材料</text></g><g class="svg-edge " data-step=""><path class="edge-line" d="M480 262 H584" marker-end="url(#bp-arrow)"/><rect class="edge-bg" x="500.0" y="241" width="64" height="18" rx="3"/><text class="edge-label" x="532" y="250" dy=".35em">验证结果</text></g><g class="svg-edge " data-step=""><path class="edge-line" d="M672 232 V116" marker-end="url(#bp-arrow)"/><rect class="edge-bg" x="640.0" y="153" width="64" height="18" rx="3"/><text class="edge-label" x="672" y="162" dy=".35em">写入账本</text></g></g><g class="nodes"><g class="svg-node " data-step=""><rect class="node-box" x="36" y="56" width="176" height="60" rx="8"/><text class="node-title" x="124.0" y="82.0">写研究约定</text><text class="node-sub" x="124.0" y="101.0">目标 · 材料 · 边界</text></g><g class="svg-node " data-step=""><rect class="node-box" x="312" y="56" width="168" height="60" rx="8"/><text class="node-title" x="396.0" y="82.0">核对并确认开跑</text><text class="node-sub" x="396.0" y="101.0">预检通过后观察基线</text></g><g class="svg-node focus" data-step=""><rect class="node-box" x="584" y="56" width="176" height="60" rx="8"/><text class="node-title" x="672.0" y="82.0">查看实验结果</text><text class="node-sub" x="672.0" y="101.0">分数 · 状态 · 改动摘要</text></g><g class="svg-node " data-step=""><rect class="node-box" x="36" y="232" width="176" height="60" rx="8"/><text class="node-title" x="124.0" y="258.0">准备数据与环境</text><text class="node-sub" x="124.0" y="277.0">训练集与验证集就绪</text></g><g class="svg-node focus" data-step=""><rect class="node-box" x="312" y="232" width="168" height="60" rx="8"/><text class="node-title" x="396.0" y="258.0">循环训练和验证</text><text class="node-sub" x="396.0" y="277.0">基线与候选同口径</text></g><g class="svg-node " data-step=""><rect class="node-box" x="584" y="232" width="176" height="60" rx="8"/><text class="node-title" x="672.0" y="258.0">处置候选版本</text><text class="node-sub" x="672.0" y="277.0">留用或退回</text></g></g></svg></div><figcaption class="caveat"><span class="mobile-diagram-hint">可横向滑动查看全图。 </span>上方是研究者能核对的材料、基线和结果。下方是实际执行准备、训练与验证的工作。</figcaption></figure><h3 class="sub-heading">从研究题到复盘的四阶段</h3><div class="journey-list"><article class="journey-step"><div class="journey-stage"><strong>01 明确问题和预算</strong><span class="journey-time">启动前</span></div><div class="journey-body"><p>把“训得更好”写成可判定的问题，比如同一台卡、相同训练时间内验证分数能否下降。准备训练及验证数据、分词材料、运行依赖和所选 Agent。</p><div class="journey-note"><span class="tag tag-infer">推断</span> 交接时写清可改项、必须满足的限制、总预算和终止条件。默认方案只有每轮预算，整次需操作者停。</div></div></article><article class="journey-step"><div class="journey-stage"><strong>02 基线预检</strong><span class="journey-time">首次跑通</span></div><div class="journey-body"><p>官方路线先完成依赖与一次性准备，再手动跑首轮确认设备可用。正式会话启动后原样记基线。文档估计一次性数据准备约 2 分钟，实际受下载、设备和编译影响。</p><div class="journey-note"><span class="tag tag-infer">推断</span> 最大流失点是环境就绪到首个有效分数之间。旧卡不兼容或数据未齐，Agent 再强也产不出可比较结果。</div></div></article><article class="journey-step"><div class="journey-stage"><strong>03 观察第一组对照</strong><span class="journey-time">TTFV</span></div><div class="journey-body"><p>基线和至少一次候选在同一环境测完，且记录分数、显存和去留。两轮有效训练约 10 分钟，再加启动、验证、Agent 决策和预检。</p><div class="journey-note"><span class="tag tag-infer">推断</span> 计时结束时用户应知道试了什么、比当前版本好多少、下一轮从哪版开始。</div></div></article><article class="journey-step"><div class="journey-stage"><strong>04 停止并复盘</strong><span class="journey-time">会话结束后</span></div><div class="journey-body"><p>操作者停止循环，找保留中的最佳方案，核对失败和只领先一点的候选，再决定要复测、迁移，还是把方向丢回待研究。</p><div class="journey-note"><span class="tag tag-infer">推断</span> 复盘至少回答三件事：哪次改变了基线、哪些方向应暂停、哪项收益还要换条件验证。</div></div></article></div></section><section class="chapter" id="ch3"><div class="ch-kicker"><span>03 · 核心功能规格</span></div><h2 class="ch-title">六条规则让每轮试错有明确的起点和结果</h2><div class="ch-verdict"><span class="tag tag-fact">事实</span> 每轮从当前保留方案出发。留用推进版本，退回保住此前成果，实验账本回答为什么。</div><figure class="chart-card step-chart"><div class="chart-head"><h3 class="chart-title">每轮实验如何交接</h3><button type="button" class="pill-tab reset-step">显示全图</button></div>
+<div class="step-diagram-split"><div class="step-nav" aria-label="高亮实验步骤"><button class="step-btn" data-select-step="1" aria-pressed="false" type="button"><span class="step-btn-head"><span class="step-btn-num">01</span>定题与确认</span><span class="step-btn-desc">给出研究目标与可改边界。</span></button><button class="step-btn" data-select-step="2" aria-pressed="false" type="button"><span class="step-btn-head"><span class="step-btn-num">02</span>取得基线</span><span class="step-btn-desc">先跑原样方案，拿到参照分。</span></button><button class="step-btn" data-select-step="3" aria-pressed="false" type="button"><span class="step-btn-head"><span class="step-btn-num">03</span>训练候选</span><span class="step-btn-desc">每轮记录要验证的改动。</span></button><button class="step-btn" data-select-step="4" aria-pressed="false" type="button"><span class="step-btn-head"><span class="step-btn-num">04</span>统一判定</span><span class="step-btn-desc">使用固定验证规则比较。</span></button><button class="step-btn" data-select-step="5" aria-pressed="false" type="button"><span class="step-btn-head"><span class="step-btn-num">05</span>留用或退回</span><span class="step-btn-desc">保留记录，并更新下轮起点。</span></button></div>
+<div class="step-canvas diagram-scroll" tabindex="0" aria-label="联动流程图，可横向滚动"><svg class="flow-svg" viewBox="0 0 520 528" role="img" aria-label="实验约定到候选留用或退回的步骤"><defs><marker id="lp-arrow" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="context-stroke"/></marker></defs><rect class="lane" x="12" y="8" width="496" height="96" rx="8"/><text class="lane-name" x="24" y="29">操作者</text><rect class="lane" x="12" y="112" width="496" height="224" rx="8"/><text class="lane-name" x="24" y="133">Agent 与训练</text><rect class="lane" x="12" y="344" width="496" height="176" rx="8"/><text class="lane-name" x="24" y="365">验证与记录</text><g class="edges"><g class="svg-edge " data-step="1 2"><path class="edge-line" d="M260 88 V140" marker-end="url(#lp-arrow)"/><rect class="edge-bg" x="275.5" y="108" width="77" height="18" rx="3"/><text class="edge-label" x="314" y="117" dy=".35em">约定与材料</text></g><g class="svg-edge " data-step="2 3"><path class="edge-line" d="M260 188 V244" marker-end="url(#lp-arrow)"/><rect class="edge-bg" x="279.0" y="208" width="64" height="18" rx="3"/><text class="edge-label" x="311" y="217" dy=".35em">基线分数</text></g><g class="svg-edge " data-step="3 4"><path class="edge-line" d="M260 296 V372" marker-end="url(#lp-arrow)"/><rect class="edge-bg" x="278.0" y="326" width="64" height="18" rx="3"/><text class="edge-label" x="310" y="335" dy=".35em">候选结果</text></g><g class="svg-edge " data-step="5"><path class="edge-line" d="M212 420 V432 Q212 440 204 440 H134 Q126 440 126 448 V464" marker-end="url(#lp-arrow)"/><rect class="edge-bg" x="132.0" y="431" width="64" height="18" rx="3"/><text class="edge-label" x="164" y="440" dy=".35em">有效改善</text></g><g class="svg-edge refund" data-step="5"><path class="edge-line" d="M308 420 V432 Q308 440 316 440 H386 Q394 440 394 448 V464" marker-end="url(#lp-arrow)"/><rect class="edge-bg" x="317.5" y="431" width="77" height="18" rx="3"/><text class="edge-label" x="356" y="440" dy=".35em">持平或变差</text></g></g><g class="nodes"><g class="svg-node " data-step="1"><rect class="node-box" x="172" y="40" width="176" height="48" rx="8"/><text class="node-title" x="260.0" y="60.0">确认研究约定</text><text class="node-sub" x="260.0" y="79.0">问题 · 材料 · 范围</text></g><g class="svg-node " data-step="1 2"><rect class="node-box" x="172" y="140" width="176" height="48" rx="8"/><text class="node-title" x="260.0" y="160.0">跑原样基线</text><text class="node-sub" x="260.0" y="179.0">记下参照分</text></g><g class="svg-node focus" data-step="2 3 4"><rect class="node-box" x="172" y="244" width="176" height="52" rx="8"/><text class="node-title" x="260.0" y="266.0">试验候选</text><text class="node-sub" x="260.0" y="285.0">每轮训练预算约 5 分钟</text></g><g class="svg-node focus" data-step="3 4 5"><rect class="node-box" x="172" y="372" width="176" height="48" rx="8"/><text class="node-title" x="260.0" y="392.0">统一评估</text><text class="node-sub" x="260.0" y="411.0">同口径与当前最佳比</text></g><g class="svg-node " data-step="5"><rect class="node-box" x="40" y="464" width="172" height="48" rx="8"/><text class="node-title" x="126.0" y="484.0">留用方案</text><text class="node-sub" x="126.0" y="503.0">下一轮从这里开始</text></g><g class="svg-node risk" data-step="5"><rect class="node-box" x="308" y="464" width="172" height="48" rx="8"/><text class="node-title" x="394.0" y="484.0">退回上版</text><text class="node-sub" x="394.0" y="503.0">本轮结果照样留档</text></g></g></svg></div></div>
+<figcaption class="caveat"><span class="mobile-diagram-hint">可横向滑动查看全图。 </span>点击步骤定位节点和连线。留用和退回都会留一条记录，下一轮以最后一次保留的版本为起点。</figcaption></figure><h3 class="sub-heading">六项核心功能规格</h3><div class="pill-tabs" id="specFilter" aria-label="筛选产品规格"><button class="pill-tab active" aria-pressed="true" type="button" data-filter="全部">全部</button><button class="pill-tab" aria-pressed="false" type="button" data-filter="启动">启动</button><button class="pill-tab" aria-pressed="false" type="button" data-filter="试验">试验</button><button class="pill-tab" aria-pressed="false" type="button" data-filter="恢复">恢复</button></div><div class="spec-stack"><details class="spec-card" data-category="启动" open><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">01 · 签一份可执行的实验约定 <span class="tag tag-neutral">启动</span></span><span class="spec-sub">研究目标容易越做越宽</span></span><span class="chevron" aria-hidden="true"></span></summary><div class="spec-body"><dl class="fields"><div><dt>用户怎么操作</dt><dd>操作者指定要优化的指标、准备数据、确认实验名称与独立试验空间。Agent 核对材料和依赖后请人确认开跑。</dd></div><div><dt>关键规则</dt><dd>训练方案可改，数据准备、评估和依赖放在本轮可改范围之外。材料未齐先补材料。</dd></div><div><dt>使用边界</dt><dd>研究问题、整次停止时点由人定。默认约定覆盖小模型训练。</dd></div></dl></div></details><details class="spec-card" data-category="启动"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">02 · 用原样基线先过一遍 <span class="tag tag-neutral">启动</span></span><span class="spec-sub">只有结果，没有参照，就无法判断改动值不值</span></span><span class="chevron" aria-hidden="true"></span></summary><div class="spec-body"><dl class="fields"><div><dt>用户怎么操作</dt><dd>先做手动环境预检。实验启动后先原样训练并验证，把第一个有效分数和峰值显存作为正式基准。</dd></div><div><dt>关键规则</dt><dd>基准是改动发生前、同一运行环境下测出的第一条有效结果。换设备、数据或验证口径时重建基准。</dd></div><div><dt>使用边界</dt><dd>保留当次的基准口径。示例分数可以用来认字段，同机基准才用于判断收益。</dd></div></dl></div></details><details class="spec-card" data-category="试验"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">03 · 给候选同样的五分钟训练 <span class="tag tag-neutral">试验</span></span><span class="spec-sub">更大的方案可能只是多用了时间</span></span><span class="chevron" aria-hidden="true"></span></summary><div class="spec-body"><dl class="fields"><div><dt>用户怎么操作</dt><dd>Agent 提出改法，保留候选记录，再启动训练。架构、参数、训练方法都可作为一次候选修改。</dd></div><div><dt>关键规则</dt><dd>每轮约有 300 秒计入预算的训练，之后验证。启动、预热和验证增加总耗时。超过 10 分钟按实验约定中止并退回。</dd></div><div><dt>使用边界</dt><dd>约 12 轮每小时、约 100 轮一夜是文档估算。需要总预算的场景由另外一层约束。</dd></div></dl></div></details><details class="spec-card" data-category="试验"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">04 · 用同一验证尺子判去留 <span class="tag tag-neutral">试验</span></span><span class="spec-sub">Agent 各说各话，结果无法复核</span></span><span class="chevron" aria-hidden="true"></span></summary><div class="spec-body"><dl class="fields"><div><dt>用户怎么操作</dt><dd>每次读验证集每字节所需的比特数（val_bpb）与峰值显存，对照当前保留版本。分数下降为主，显存和简洁性参与裁量。</dd></div><div><dt>关键规则</dt><dd>默认变好留用，持平或变差回退。明显简化可近似同分留用，微小改进也可因复杂度放弃。显存是软约束。</dd></div><div><dt>使用边界</dt><dd>分数解释的是该设定中的验证表现。换设备、扩大规模或面向真实用户时重新验证。</dd></div></dl></div></details><details class="spec-card" data-category="恢复"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">05 · 先写实验账本，再切换下轮起点 <span class="tag tag-neutral">恢复</span></span><span class="spec-sub">回退容易把失败经验一起丢了</span></span><span class="chevron" aria-hidden="true"></span></summary><div class="spec-body"><dl class="fields"><div><dt>用户怎么操作</dt><dd>记录候选版本、分数、显存、状态和改动摘要。保留的候选成为后续起点，淘汰的候选退回此前保留方案。</dd></div><div><dt>关键规则</dt><dd>失败也保留一行。崩溃占位值只表达缺少有效分数。结果账本保存在该次研究的本地文件中。</dd></div><div><dt>使用边界</dt><dd>用实验账本追踪每轮决定，用保留版本承接下一轮。复盘时从账本找淘汰原因，并保留诊断所需材料。</dd></div></dl></div></details><details class="spec-card" data-category="恢复"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">06 · 人工停止后做结果回看 <span class="tag tag-neutral">恢复</span></span><span class="spec-sub">一夜下来有很多成果，最后一轮可能失败</span></span><span class="chevron" aria-hidden="true"></span></summary><div class="spec-body"><dl class="fields"><div><dt>用户怎么操作</dt><dd>停止后看最佳值和历史变化，先翻保留结果，再顺着失败记录排除已尝试的方向。仓库附有可读取本地记录的分析示例。</dd></div><div><dt>关键规则</dt><dd>默认实验约定持续循环。停止时核对最后一次完成的记录和当前保留版本，断在中途的候选先看状态。</dd></div><div><dt>使用边界</dt><dd>夜跑结果适合作为复测候选。独立样本、不同随机起点和扩大规模的验证需要额外安排。</dd></div></dl></div></details></div></section><section class="chapter" id="ch4"><div class="ch-kicker"><span>04 · 细节与异常恢复</span></div><h2 class="ch-title">失败候选退回，失败经验留下</h2><div class="ch-verdict"><span class="tag tag-infer">推断</span> 环境缺件、模型变差、训练崩溃、进程挂起分别处理，避免把执行问题误当成研究结论。</div><div class="grid-2"><article class="card "><h4>先手动过一轮，再放开夜跑 <span class="tag tag-fact">事实</span></h4><p>环境问题在人工预检时处理，确认数据准备、编译和验证能跑通，研究时间才用来试新方法。</p></article><article class="card "><h4>计时区分训练和启动收尾 <span class="tag tag-fact">事实</span></h4><p>约定示例计入训练 300.1 秒，脚本总耗时 325.9 秒。总耗时和单轮训练预算都值得显示，前者让人知道真实等待。</p></article><article class="card "><h4>显存写出来，简洁性留裁量 <span class="tag tag-fact">事实</span></h4><p>可在显存可接受时采用明显更好的结果。收益极小且维护成本高，也可以拒绝。</p></article><article class="card "><h4>记录完整，展示图有取舍 <span class="tag tag-fact">事实</span></h4><p>本地实验记录会收录留用、退回和崩溃。仓库预览图用于说明趋势，分析示例会过滤部分点。复盘时应先读原始记录。</p></article></div><h3 class="sub-heading">八类异常与恢复动作</h3><div class="table-wrap" tabindex="0" aria-label="表格，可横向滚动"><table><thead><tr><th scope="col">触发场景</th><th scope="col">容易出现的问题</th><th scope="col">处理规则或建议</th><th scope="col">恢复去向</th></tr></thead><tbody><tr class=""><th scope="row">同名实验空间已存在</th><td>复用可能混入旧结果</td><td>开跑前换一个实验名，从明确的起始点新建。</td><td>回到准备</td></tr><tr class=""><th scope="row">数据或分词材料缺失</th><td>启动后才报错，计时空跑</td><td>先由人完成材料准备，Agent 检查到齐再确认。</td><td>补材料</td></tr><tr class=""><th scope="row">旧卡不适配或显存溢出</th><td>没得到分数，问题可能来自环境</td><td>先用手动基线定位。默认环境难跑时参考适配路径，变更环境后重跑基线。</td><td>纠正运行条件</td></tr><tr class=""><th scope="row">日志没有评估结果</th><td>把崩溃占位值当成最好成绩</td><td>读末尾诊断。易修错误更正后再跑，多次试不通就记失败并换方向。</td><td>保留失败证据</td></tr><tr class=""><th scope="row">运行超过 10 分钟</th><td>单轮拖住整个会话</td><td>约定由 Agent 终止该轮并恢复此前版本，留下终止原因。</td><td>回到保留版本</td></tr><tr class=""><th scope="row">分数持平或变差</th><td>把淘汰方案误当作下一轮基准</td><td>记录该轮，再回到原起点。近似同分且大幅简化时可说明理由留用。</td><td>按约定去留</td></tr><tr class=""><th scope="row">需要换硬件或验证口径</th><td>快设备或新材料伪造了历史提升</td><td>以新条件另建对照组，重新取得基线。历史可参考改动方向。</td><td>新环境新基准</td></tr><tr class=""><th scope="row">Agent 停住或人中途打断</th><td>不知道候选是否写完、测完或已退回</td><td>默认依赖宿主会话。重启前建议先核对最新完成记录和当前保留版本，再决定复测还是开新轮。</td><td>明确断点后再跑</td></tr></tbody></table></div></section><section class="chapter" id="ch5"><div class="ch-kicker"><span>05 · AI 质检与防呆</span></div><h2 class="ch-title">判断效果的尺子，交给独立执行的验证</h2><div class="ch-verdict"><span class="tag tag-infer">推断</span> 公开实现固定了验证逻辑，Agent 仍负责遵守可改范围和去留规则。进入业务场景时，把规则做成产品能检查的条件。</div><figure class="chart-card "><div class="chart-head"><h3 class="chart-title">质检门禁 · 先判有效，再比好坏</h3></div><div class="diagram-scroll" tabindex="0" aria-label="图表，可横向滚动"><svg class="flow-svg" viewBox="0 0 800 332" role="img" aria-label="从候选、可比性检查到留用及退回的质检门禁"><defs><marker id="qa-arrow" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="context-stroke"/></marker></defs><rect class="lane" x="12" y="12" width="776" height="128" rx="8"/><text class="lane-name" x="24" y="33">公开方案 · 训练与读取证据</text><rect class="lane" x="12" y="172" width="776" height="144" rx="8"/><text class="lane-name" x="24" y="193">结果去留 · 同口径下由 Agent 决策</text><g class="edges"><g class="svg-edge " data-step=""><path class="edge-line" d="M212 84 H312" marker-end="url(#qa-arrow)"/><rect class="edge-bg" x="230.0" y="63" width="64" height="18" rx="3"/><text class="edge-label" x="262" y="72" dy=".35em">训练结果</text></g><g class="svg-edge " data-step=""><path class="edge-line" d="M480 84 H584" marker-end="url(#qa-arrow)"/><rect class="edge-bg" x="500.0" y="63" width="64" height="18" rx="3"/><text class="edge-label" x="532" y="72" dy=".35em">验证日志</text></g><g class="svg-edge " data-step=""><path class="edge-line" d="M624 112 V144 Q624 152 616 152 H404 Q396 152 396 160 V228" marker-end="url(#qa-arrow)"/><rect class="edge-bg" x="473.0" y="143" width="64" height="18" rx="3"/><text class="edge-label" x="505" y="152" dy=".35em">有效结果</text></g><g class="svg-edge refund" data-step=""><path class="edge-line" d="M736 112 V120 Q736 128 744 128 H768 Q776 128 776 136 V296 Q776 304 768 304 H132 Q124 304 124 296 V288" marker-end="url(#qa-arrow)"/><rect class="edge-bg" x="216.0" y="295" width="64" height="18" rx="3"/><text class="edge-label" x="248" y="304" dy=".35em">确认失败</text></g><g class="svg-edge refund" data-step=""><path class="edge-line" d="M312 258 H212" marker-end="url(#qa-arrow)"/><rect class="edge-bg" x="230.0" y="237" width="64" height="18" rx="3"/><text class="edge-label" x="262" y="246" dy=".35em">结果变差</text></g><g class="svg-edge " data-step=""><path class="edge-line" d="M480 258 H584" marker-end="url(#qa-arrow)"/><rect class="edge-bg" x="500.0" y="237" width="64" height="18" rx="3"/><text class="edge-label" x="532" y="246" dy=".35em">收益可取</text></g></g><g class="nodes"><g class="svg-node " data-step=""><rect class="node-box" x="36" y="56" width="176" height="56" rx="8"/><text class="node-title" x="124.0" y="80.0">候选训练</text><text class="node-sub" x="124.0" y="99.0">保留本轮改法</text></g><g class="svg-node focus" data-step=""><rect class="node-box" x="312" y="56" width="168" height="56" rx="8"/><text class="node-title" x="396.0" y="80.0">固定验证</text><text class="node-sub" x="396.0" y="99.0">读取分数和峰值显存</text></g><g class="svg-node " data-step=""><rect class="node-box" x="584" y="56" width="176" height="56" rx="8"/><text class="node-title" x="672.0" y="80.0">检查结果有效性</text><text class="node-sub" x="672.0" y="99.0">超时或缺分先诊断</text></g><g class="svg-node risk" data-step=""><rect class="node-box" x="36" y="228" width="176" height="60" rx="8"/><text class="node-title" x="124.0" y="254.0">退回此前版本</text><text class="node-sub" x="124.0" y="273.0">保留失败原因</text></g><g class="svg-node focus" data-step=""><rect class="node-box" x="312" y="228" width="168" height="60" rx="8"/><text class="node-title" x="396.0" y="254.0">对照当前最佳</text><text class="node-sub" x="396.0" y="273.0">分数 · 显存 · 简洁性</text></g><g class="svg-node " data-step=""><rect class="node-box" x="584" y="228" width="176" height="60" rx="8"/><text class="node-title" x="672.0" y="254.0">留用候选</text><text class="node-sub" x="672.0" y="273.0">更新实验起点</text></g></g></svg></div><figcaption class="caveat"><span class="mobile-diagram-hint">可横向滑动查看全图。 </span>实线是有效结果路径，砖红虚线表示退回。显著简化且近似同分是约定允许的例外。</figcaption></figure><div class="grid-2"><article class="card "><h4>权限与材料 <span class="tag tag-fact">事实</span></h4><p>实验约定划定训练改动范围，准备数据、验证和依赖写在范围之外。</p><p class="proposal"><span class="tag tag-infer">推断</span> 把外部 Agent 放进独立的运行空间，验证材料只读，外部上传、发布和私有文件访问单独授权。</p></article><article class="card "><h4>上下文与记录 <span class="tag tag-fact">事实</span></h4><p>每轮的长日志存到本地，只提取分数和显存，出错时再读末尾诊断。</p><p class="proposal"><span class="tag tag-infer">推断</span> 常驻信息保留当前最佳、最近失败、已试方向和剩余预算，完整日志需要时再展开。</p></article><article class="card "><h4>防带偏与复测 <span class="tag tag-fact">事实</span></h4><p>固定评估逻辑和验证分片，但训练方案仍能影响实际评估输入与运行方式。默认协议允许反复按同一验证反馈找最好结果。</p><p class="proposal"><span class="tag tag-infer">推断</span> 保留独立复验集。轻微领先列为待复验，多随机起点估波动，并检查候选是否改变了比较条件。</p></article><article class="card "><h4>人工接管与敏感信息 <span class="tag tag-infer">推断</span></h4><p>夜跑中容易把一条文本约定误当成强制权限或把普通日志贴入共享记录。</p><p class="proposal"><span class="tag tag-infer">推断</span> 展示实际可访问的工作区。分享记录前预览字段，屏蔽账号、凭据和原始私有材料，预算到顶由产品停。</p></article></div><h3 class="sub-heading">公开演示支持到哪一步</h3><div class="grid-2"><article class="card card-pos"><h4>公开单卡记录 · 两次夜跑 <span class="tag tag-fact">事实</span></h4><p>作者账号下的 Agent 报告分别记录 89 次和 126 次试验。H100 80 GB 上的两次报告分别从 0.997900 到 0.977287 和 0.969686，约用 7.5 和 10.5 小时。结果体现各自会话中验证指标的变化。</p></article><article class="card card-accent"><h4>后续迁移 · 另一组实验 <span class="tag tag-fact">事实</span></h4><p>作者称私有试验约两天尝试约 700 个改动，后将筛出的部分改进移到 nanochat 较深的模型设定验证。母项目在 8 张 H100 上达到同一 GPT-2 CORE 水平的榜单用时从 2.02 小时降至 1.80 小时。</p></article></div></section><section class="chapter" id="ch6"><div class="ch-kicker"><span>06 · 社区声音与借鉴</span></div><h2 class="ch-title">短轮次适合筛选，正式采用需要第二道验证</h2><div class="ch-verdict"><span class="tag tag-infer">推断</span> 社区把方法搬到了普通显卡和其他任务，也把硬件适配、重复试验和挑最好一次的偏差暴露出来。</div><div class="grid-2"><article class="card card-pos"><h4>社区喜欢能复用的规则和失败记录 <span class="tag tag-fact">事实</span></h4><ul><li>GitHub 讨论区的单卡报告公开保留与淘汰项，读者指出组合前次有效改法比单看最终分数更有收获。</li><li>RTX 5070 用户分享调整后跑完完整一轮，并给出一组对照。同一改法在不同设备上的收益也可能不同。</li><li>Reddit 有用户将实验约定迁到 CIFAR-10 并公开记录，说明这套分工也可以用于其他任务。</li></ul></article><article class="card card-neg"><h4>两类吐槽都发生在夜跑前后 <span class="tag tag-fact">事实</span></h4><ul><li>官方默认环境在旧卡或部分消费级卡上需要调整，难点先是跑出第一条有效分数。</li><li>有人在 GitHub 提议每种配置多跑几次，防止单次基线碰巧差。也有用户发现新会话可能重新探索已知改进。</li><li>CIFAR-10 的实践者报告跑了 70–90 轮后 Agent 自行总结收尾，需再次提示。默认的继续约定依赖宿主表现。</li></ul></article></div><h3 class="sub-heading">P0、P1 与避坑</h3><article class="borrow-row card-pos"><h4 class="borrow-title"><span class="tag tag-fact">P0 必抄</span> 先写比较协议，再发第一个候选</h4><dl class="fields"><div><dt>为什么有效</dt><dd>同题多版的分差才有解释，用户能看懂每轮只变了什么。</dd></div><div><dt>怎么画进原型</dt><dd>评测对象、基线、用量上限、质量门槛四项写到启动卡。发出后更改必填条件要开新组。</dd></div></dl></article><article class="borrow-row card-pos"><h4 class="borrow-title"><span class="tag tag-fact">P0 必抄</span> 失败分等与稳定版本回退</h4><dl class="fields"><div><dt>为什么有效</dt><dd>便宜的失败可快速修复，已经采用的版本也有明确保护。</dd></div><div><dt>怎么画进原型</dt><dd>判断网络错误、缺少材料、结果不合格。只对短暂错误按预算重试。保留失败卡与上个可用版本，明示恢复目标。</dd></div></dl></article><article class="borrow-row card-accent"><h4 class="borrow-title"><span class="tag tag-infer">P1 推荐</span> 双层验收配一页复盘</h4><dl class="fields"><div><dt>为什么有效</dt><dd>短轮擅长快速淘汰，独立复验能拦截侥幸领先，也能让小收益有交代。</dd></div><div><dt>怎么画进原型</dt><dd>对被选候选用预留案例或人工盲评复验。复盘页列当前最佳、淘汰方向、仍待验证三组结果。</dd></div></dl></article><article class="borrow-row card-neg"><h4 class="borrow-title"><span class="tag tag-risk">千万别照抄</span> 避免默认无限轮与单分自动上线</h4><dl class="fields"><div><dt>为什么有效</dt><dd>一次跑得更好可能来自采样，也可能牺牲品牌、稳定性或成本。</dd></div><div><dt>怎么画进原型</dt><dd>先展示本组最多候选数、积分与截止时间。硬约束通过后才开放人工采用，预算到顶立即阻止新请求。</dd></div></dl></article><div class="grid-2"><article class="card card-accent"><h4>三个可独立验证的产品机会 <span class="tag tag-infer">推断</span></h4><ul><li>同题出图验收台。锁原题和素材，多个生成版本可并排人工验收。</li><li>提示词回归助手。对自己的样例组批量复测小修改，输出新增失败与质量变化。</li><li>团队实验复盘。跨人聚合已试方向、可复用做法和待复验问题，减少每次从零探索。</li></ul></article><article class="card card-neg"><h4>三个长期风险 <span class="tag tag-infer">推断</span></h4><ul><li>评价失真。候选越多越容易碰到异常高分。保留独立验证样例和人工抽查。</li><li>碎片化。运行环境和社区变体越来越多，旧发现可能难直接复用。比较时记录环境。</li><li>长任务成本失控。Agent 提前结束、重复试错或迟迟不停止。跟踪完成轮数、总花费和可恢复状态。</li></ul></article></div></section><details class="evidence" id="sources"><summary>参考来源与原始证据</summary><div class="evidence-body"><h3>项目、版本与规模</h3><ul><li><a href="https://github.com/karpathy/autoresearch" rel="noreferrer">官方仓库与 MIT 说明</a></li><li><a href="https://github.com/karpathy/autoresearch/releases" rel="noreferrer">GitHub Releases</a></li><li><a href="https://github.com/karpathy/autoresearch/commits/master.atom" rel="noreferrer">公开主分支历史</a></li><li><a href="https://github.com/karpathy/autoresearch/tree/228791fb499afffb54b46200aca536f79142f117" rel="noreferrer">本次采用的公开版本</a></li><li><a href="https://moststarred.com/explore/star-history?repos=karpathy%2Fautoresearch" rel="noreferrer">MostStarred 周度历史表</a></li><li><a href="https://x.com/karpathy/status/2030371219518931079" rel="noreferrer">作者发布原帖</a></li></ul><h3>实验约定与公开成绩</h3><ul><li><a href="https://github.com/karpathy/autoresearch/blob/228791f/program.md" rel="noreferrer">实验约定</a></li><li><a href="https://github.com/karpathy/autoresearch/blob/228791f/prepare.py" rel="noreferrer">准备与评估实现</a></li><li><a href="https://github.com/karpathy/autoresearch/blob/228791f/train.py" rel="noreferrer">训练与计时实现</a></li><li><a href="https://github.com/karpathy/autoresearch/blob/228791f/analysis.ipynb" rel="noreferrer">分析 Notebook</a></li><li><a href="https://github.com/karpathy/autoresearch/discussions/32" rel="noreferrer">单卡会话 89 次</a></li><li><a href="https://github.com/karpathy/autoresearch/discussions/43" rel="noreferrer">单卡会话 126 次</a></li><li><a href="https://x.com/karpathy/status/2031135152349524125" rel="noreferrer">作者私有实验原帖</a></li><li><a href="https://x.noodl3.net/karpathy/status/2031135152349524125" rel="noreferrer">原帖公开镜像</a></li><li><a href="https://github.com/karpathy/nanochat/blob/master/dev/LEADERBOARD.md#run-5" rel="noreferrer">nanochat 后续榜单</a></li></ul><h3>社区与替代路线</h3><ul><li><a href="https://github.com/karpathy/autoresearch/discussions/50" rel="noreferrer">消费级 RTX 5070 的迁移记录</a></li><li><a href="https://github.com/karpathy/autoresearch/issues/87" rel="noreferrer">旧显卡适配反馈</a></li><li><a href="https://github.com/karpathy/autoresearch/issues/651" rel="noreferrer">反复选优与单次基线争议</a></li><li><a href="https://github.com/karpathy/autoresearch/issues/599" rel="noreferrer">评估完整性讨论</a></li><li><a href="https://github.com/karpathy/autoresearch/issues/298" rel="noreferrer">长会话上下文反馈</a></li><li><a href="https://github.com/karpathy/autoresearch/issues/243" rel="noreferrer">重做已知改进的反馈</a></li><li><a href="https://www.reddit.com/r/computervision/comments/1rwjpk7/autoresearch_on_cifar10/" rel="noreferrer">CIFAR-10 迁移实验原帖</a></li><li><a href="https://mlflow.org/docs/latest/ml/tracking/" rel="noreferrer">MLflow 实验跟踪</a></li><li><a href="https://docs.github.com/en/actions/concepts/workflows-and-actions/workflows" rel="noreferrer">GitHub Actions 工作流</a></li><li><a href="https://optuna.readthedocs.io/en/stable/" rel="noreferrer">Optuna 搜索与剪枝</a></li></ul><h3>A2A 本地核对范围</h3><p>仅用于核实现有页面和操作，采用、回退、验收指标均为提案。未登录线上工作区走真实生成或扣费链路。</p>
+<ul class="paths"><li>router.tsx · pages/WorkspaceEntryPage.tsx</li>
+<li>components/agent-image-gen/ImageGenerationComposer.tsx · ImageGenerationThread.tsx · ImageFailureCard.tsx</li>
+<li>components/agent-chat/AgentWorkspacePanel.tsx</li></ul>
+<h3>版本与统计口径</h3><p>版本使用 2026-03-26 的 GitHub 公开主分支，正式发行页为空。仓库首页宣告 MIT，根目录没有单独的许可文件。12 月 2 日仓库 Stars 与 Forks 使用页面显示约数。周表原始标签是周起始日，图区采用该周周末日期。创建日期使用 GitHub UTC，早期虚线不代表观测值。</p>
+<p>GPU 环境、训练计时和评价根据官方约定及实现核对。公开夜跑数字来自发布者记录，本次报告未复跑 NVIDIA 训练。作者 X 直链访问受限，使用公开镜像与 nanochat 榜单交叉确认。社区条目是可追溯的实例。</p>
+</div></details>
+<footer class="footer"><span>数据来源 · GitHub 公开仓库、周度历史、社区原帖、A2A 本地入口</span><time datetime="2026-12-02">分析日期 · 2026-12-02</time></footer>
+</main></div><script>const themeButtons = [...document.querySelectorAll('.theme-toggle')];
+const storageKey = 'autoresearch-report-theme';
+const applyTheme = (theme) => {
+  document.documentElement.dataset.theme = theme;
+  themeButtons.forEach(button => button.setAttribute('aria-pressed', String(theme === 'dark')));
+};
+try { applyTheme(localStorage.getItem(storageKey) === 'dark' ? 'dark' : 'light'); }
+catch { applyTheme('light'); }
+themeButtons.forEach(button => button.addEventListener('click', () => {
+  const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(theme);
+  try { localStorage.setItem(storageKey, theme); } catch {}
+}));
+
+const filterButtons = [...document.querySelectorAll('[data-filter]')];
+const specCards = [...document.querySelectorAll('.spec-card')];
+filterButtons.forEach(button => button.addEventListener('click', () => {
+  filterButtons.forEach(item => {
+    item.classList.toggle('active', item === button);
+    item.setAttribute('aria-pressed', String(item === button));
+  });
+  specCards.forEach(card => {
+    card.hidden = button.dataset.filter !== '全部' && card.dataset.category !== button.dataset.filter;
+  });
+}));
+
+const canvas = document.querySelector('.step-canvas');
+const stepButtons = [...document.querySelectorAll('[data-select-step]')];
+const marks = [...canvas.querySelectorAll('[data-step]')];
+let activeStep = '';
+function focusStep(step) {
+  activeStep = step;
+  canvas.classList.toggle('has-focus', Boolean(step));
+  marks.forEach(mark => mark.classList.toggle('lit', Boolean(step) && mark.dataset.step.split(' ').includes(step)));
+  stepButtons.forEach(button => {
+    const selected = button.dataset.selectStep === step;
+    button.classList.toggle('active', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  });
+}
+stepButtons.forEach(button => button.addEventListener('click', () => {
+  focusStep(activeStep === button.dataset.selectStep ? '' : button.dataset.selectStep);
+}));
+document.querySelector('.reset-step').addEventListener('click', () => focusStep(''));
+
+const chapters = [...document.querySelectorAll('.chapter')];
+const searchBoxes = [...document.querySelectorAll('.search-ui')];
+function updateSearch(value) {
+  const query = value.trim().toLocaleLowerCase();
+  const words = query.split(/\s+/);
+  const hits = query ? chapters.filter(chapter => words.every(word => chapter.textContent.toLocaleLowerCase().includes(word))) : [];
+  chapters.forEach(chapter => chapter.classList.toggle('search-hit', hits.includes(chapter)));
+  searchBoxes.forEach(box => {
+    const input = box.querySelector('input');
+    if (input.value !== value) input.value = value;
+    box.querySelector('[data-clear]').hidden = !value;
+    box.querySelector('.search-results').hidden = !query;
+    box.querySelector('.search-count').textContent = query ? (hits.length ? '命中 ' + hits.length + ' 个章节' : '未找到相关章节') : '';
+    const list = box.querySelector('.search-links');
+    list.replaceChildren(...hits.map(chapter => {
+      const link = document.createElement('a');
+      link.href = '#' + chapter.id;
+      link.textContent = chapter.querySelector('.ch-kicker').textContent;
+      link.addEventListener('click', () => searchBoxes.forEach(item => { item.querySelector('.search-results').hidden = true; }));
+      return link;
+    }));
+  });
+}
+searchBoxes.forEach(box => {
+  const input = box.querySelector('input');
+  input.addEventListener('input', () => updateSearch(input.value));
+  input.addEventListener('focus', () => updateSearch(input.value));
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Escape') updateSearch('');
+    if (event.key === 'Enter') box.querySelector('.search-links a')?.click();
+  });
+  box.querySelector('[data-clear]').addEventListener('click', () => {
+    updateSearch('');
+    input.focus();
+  });
+});
+
+const progress = document.querySelector('.progress-bar');
+const tocLinks = [...document.querySelectorAll('.toc a')];
+function updateProgress() {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  progress.style.width = (max > 0 ? scrollY / max * 100 : 0) + '%';
+  const current = chapters.filter(chapter => chapter.getBoundingClientRect().top <= 135).at(-1);
+  tocLinks.forEach(link => {
+    const active = current && link.hash === '#' + current.id;
+    link.classList.toggle('active', Boolean(active));
+    if (active) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  });
+}
+window.addEventListener('scroll', updateProgress, { passive: true });
+window.addEventListener('resize', updateProgress);
+updateProgress();
+</script>
+
+<nav class="panda-portal-pill" aria-label="Panda AI 站点导航">
+  <a href="/#discover" title="返回 Panda AI 拆解目录"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span>全部 48 份笔记</span></a>
+  <span class="sep" aria-hidden="true"></span>
+  <a href="https://github.com/Builder-Vic/open-product-notes" target="_blank" rel="noopener noreferrer" title="GitHub 开源仓库"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.41-5.27 5.69.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg><span>GitHub</span></a>
+</nav>
+
+</body></html>

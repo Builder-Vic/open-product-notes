@@ -1,0 +1,1396 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CC Switch 产品拆解笔记 — 把渠道切换放回桌面 | Panda AI</title><style>
+    /* ==========================================================================
+       Executive Editorial Brief Design Tokens (v6)
+       深色聚焦封面 × 清晰三级语义色阶 × 高对比重点锚点 × 克制研报呼吸感
+       ========================================================================== */
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-subtle: #f1f3f6;
+      --surface-hover: #eaedf2;
+
+      /* 深色封面与强焦点墨色 */
+      --hero-bg: linear-gradient(135deg, #0f172a 0%, #172554 58%, #1e3a8a 100%);
+      --hero-card: rgba(255, 255, 255, 0.08);
+      --hero-card-border: rgba(255, 255, 255, 0.14);
+
+      --border: #e2e6ee;
+      --border-strong: #c8d0de;
+
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --ink-3: #64748b;
+
+      --accent: #2563eb;
+      --accent-deep: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+
+      --pos: #047857;
+      --pos-soft: #ecfdf5;
+      --pos-border: #a7f3d0;
+
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --warn-border: #fcd34d;
+
+      --neg: #a73530;
+      --neg-soft: #fff1f2;
+      --neg-border: #fecdd3;
+
+      --radius-sm: 6px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.03);
+      --shadow-hero: 0 14px 36px rgba(15, 23, 42, 0.16);
+
+      --font: "Inter", "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+      --sidebar-w: 248px;
+      --content-max: 910px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --surface-subtle: #191f2e;
+      --surface-hover: #21293c;
+
+      --hero-bg: linear-gradient(135deg, #111827 0%, #1e293b 55%, #172554 100%);
+      --hero-card: rgba(255, 255, 255, 0.07);
+      --hero-card-border: rgba(255, 255, 255, 0.14);
+
+      --border: #232b3d;
+      --border-strong: #36425c;
+
+      --ink: #f8fafc;
+      --ink-2: #cbd5e1;
+      --ink-3: #94a3b8;
+
+      --accent: #60a5fa;
+      --accent-deep: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --accent-border: rgba(96, 165, 250, 0.34);
+
+      --pos: #34d399;
+      --pos-soft: rgba(52, 211, 153, 0.12);
+      --pos-border: rgba(52, 211, 153, 0.3);
+
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.12);
+      --warn-border: rgba(251, 191, 36, 0.3);
+
+      --neg: #ff9586;
+      --neg-soft: rgba(251, 113, 133, 0.12);
+      --neg-border: rgba(251, 113, 133, 0.3);
+
+      --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.25);
+      --shadow-hero: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .ico {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* ================= 顶部阅读进度条 ================= */
+    .progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2.5px;
+      width: 0%;
+      background: var(--accent);
+      z-index: 100;
+      transition: width 80ms linear;
+    }
+
+    /* ================= 主体双栏骨架（左侧吸顶目录 + 右侧研报正文） ================= */
+    .shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 28px;
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      gap: 44px;
+      align-items: start;
+    }
+
+    /* 左侧目录 */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 28px 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      overflow-y: auto;
+    }
+
+    .side-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .side-brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .side-brand-sub {
+      font-size: 12px;
+      color: var(--ink-3);
+      margin-top: 2px;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: border-color 140ms var(--ease);
+    }
+
+    .icon-btn:hover { border-color: var(--border-strong); color: var(--ink); }
+
+    .side-search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .side-search:focus-within { border-color: var(--accent); }
+
+    .side-search input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font-size: 13px;
+      font-family: var(--font);
+    }
+
+    .side-search input::placeholder { color: var(--ink-3); }
+
+    .search-count {
+      font-size: 11.5px;
+      color: var(--ink-3);
+      min-height: 18px;
+      margin-top: -12px;
+    }
+
+    .toc-group-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-3);
+      margin: 4px 0 6px 10px;
+      letter-spacing: 0.02em;
+    }
+
+    .toc {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .toc a {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      color: var(--ink-2);
+      transition: background 140ms var(--ease), color 140ms var(--ease);
+    }
+
+    .toc a:hover {
+      background: var(--surface-hover);
+      color: var(--ink);
+    }
+
+    .toc a.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .toc-num {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      opacity: 0.7;
+      width: 18px;
+    }
+
+    .side-ratio {
+      margin-top: auto;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--ink-3);
+      line-height: 1.55;
+    }
+
+    .ratio-bar {
+      height: 6px;
+      border-radius: 99px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      display: flex;
+      margin: 8px 0 6px;
+    }
+
+    .ratio-a { width: 65%; background: var(--accent); }
+    .ratio-b { width: 35%; background: var(--border-strong); }
+
+    /* 移动端顶栏 */
+    .mobile-bar {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mobile-toc-strip {
+      display: none;
+      overflow-x: auto;
+      white-space: nowrap;
+      padding: 8px 16px;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .mobile-toc-strip a {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 12.5px;
+      color: var(--ink-2);
+      background: var(--surface-subtle);
+      margin-right: 6px;
+    }
+
+    /* ================= 主阅读区 ================= */
+    .main {
+      max-width: var(--content-max);
+      padding: 36px 0 96px;
+      min-width: 0;
+    }
+
+    /* 报告封面头：深邃墨蓝 Hero 卡片，一眼建立视觉重心 */
+    .report-header {
+      background: var(--hero-bg);
+      color: #f8fafc;
+      border-radius: 20px;
+      padding: 32px 34px 28px;
+      margin-bottom: 40px;
+      box-shadow: var(--shadow-hero);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .report-header::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(600px circle at 92% 8%, rgba(96, 165, 250, 0.24), transparent 55%);
+      pointer-events: none;
+    }
+
+    .report-header > * { position: relative; z-index: 1; }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      font-size: 12.5px;
+      color: rgba(226, 232, 240, 0.78);
+      margin-bottom: 16px;
+    }
+
+    .meta-strip a {
+      color: #93c5fd;
+      font-weight: 600;
+    }
+
+    .meta-strip a:hover { text-decoration: underline; }
+
+    .report-title {
+      margin: 0 0 12px;
+      font-size: clamp(26px, 3.4vw, 36px);
+      font-weight: 800;
+      line-height: 1.24;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+      color: #ffffff;
+    }
+
+    .report-lead {
+      margin: 0 0 24px;
+      font-size: 15.5px;
+      line-height: 1.68;
+      color: rgba(226, 232, 240, 0.9);
+      max-width: 780px;
+    }
+
+    /* 关键数据条（深色封面上的高对比半透明仪表卡） */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat-card {
+      background: var(--hero-card);
+      border: 1px solid var(--hero-card-border);
+      border-radius: var(--radius-md);
+      padding: 14px 15px;
+      backdrop-filter: blur(8px);
+    }
+
+    .stat-card:first-child {
+      background: rgba(59, 130, 246, 0.24);
+      border-color: rgba(147, 197, 253, 0.45);
+    }
+
+    .stat-label {
+      font-size: 11.5px;
+      color: rgba(203, 213, 225, 0.82);
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+
+    .stat-val {
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: #ffffff;
+    }
+
+    .stat-card:first-child .stat-val { color: #fde68a; }
+
+    .stat-hint {
+      font-size: 11.5px;
+      color: rgba(203, 213, 225, 0.72);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    /* 章节排版 */
+    .chapter {
+      padding-top: 48px;
+      margin-top: 48px;
+      border-top: 1px solid var(--border);
+      scroll-margin-top: 24px;
+    }
+
+    .chapter:first-of-type {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .ch-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .ch-weight {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 1px 8px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .ch-title {
+      margin: 0 0 10px;
+      font-size: 24px;
+      font-weight: 750;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+    }
+
+    .ch-verdict {
+      margin: 0 0 24px;
+      padding: 16px 20px;
+      border-left: 4px solid var(--accent);
+      background: linear-gradient(90deg, var(--accent-soft) 0%, var(--surface) 65%);
+      border-top: 1px solid var(--accent-border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      font-size: 15.2px;
+      color: var(--ink);
+      line-height: 1.7;
+      box-shadow: var(--shadow-card);
+    }
+
+    .sub-heading {
+      margin: 30px 0 14px;
+      font-size: 17px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 证据置信度标签 */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 8px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .tag-fact { background: var(--pos-soft); color: var(--pos); border-color: var(--pos-border); }
+    .tag-infer { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+    .tag-risk { background: var(--neg-soft); color: var(--neg); border-color: var(--neg-border); }
+    .tag-warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-border); }
+    .tag-neutral { background: var(--surface-subtle); color: var(--ink-2); border-color: var(--border); }
+
+    /* 结论要点清单 */
+    .takeaway-list {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .takeaway-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 18px;
+      display: grid;
+      grid-template-columns: 30px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      box-shadow: var(--shadow-card);
+    }
+
+    .takeaway-idx {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      margin-top: 1px;
+    }
+
+    .takeaway-item:last-child .takeaway-idx {
+      background: var(--neg);
+    }
+
+    .takeaway-item strong { color: var(--ink); }
+    .takeaway-item p { margin: 0; color: var(--ink-2); font-size: 14.5px; }
+
+    /* 六维评分条 */
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .score-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .score-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+
+    .score-dim { font-size: 13.5px; font-weight: 700; }
+    .score-num { font-size: 15px; font-weight: 750; color: var(--accent); }
+
+    .score-track {
+      height: 5px;
+      border-radius: 99px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .score-fill { height: 100%; background: var(--accent); border-radius: 99px; }
+    .score-reason { font-size: 12.5px; color: var(--ink-3); line-height: 1.5; }
+
+    /* 图表容器 */
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      margin-bottom: 20px;
+    }
+
+    .chart-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .chart-title { font-size: 15.5px; font-weight: 700; margin: 0; }
+    .chart-sub { font-size: 12.5px; color: var(--ink-3); }
+
+    .caveat {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      font-size: 12.5px;
+      color: var(--ink-3);
+      line-height: 1.55;
+    }
+
+    /* 驱动因素条 */
+    .driver-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .driver-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+    }
+
+    .driver-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .driver-name { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .driver-desc { font-size: 14px; color: var(--ink-2); margin: 0; }
+
+    .dots {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .dot.on { background: var(--accent); border-color: var(--accent); }
+
+    /* 时间线阶段卡片 */
+    .phase-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .phase-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .phase-card.risk-border { border-color: var(--neg-border); background: color-mix(in srgb, var(--neg-soft) 45%, var(--surface)); }
+
+    .phase-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-3);
+    }
+
+    .phase-card h4 { margin: 0; font-size: 15.5px; font-weight: 700; }
+    .phase-card p { margin: 0; font-size: 13.8px; color: var(--ink-2); line-height: 1.62; }
+    .phase-lesson {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    /* 通用表格 */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      margin-bottom: 18px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.8px;
+      line-height: 1.58;
+    }
+
+    th {
+      text-align: left;
+      padding: 11px 14px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      color: var(--ink-2);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr.self-row td { background: var(--accent-soft); color: var(--ink); }
+    td strong { color: var(--ink); }
+
+    /* 产品架构图与 Archify 步骤联动图样式（融合 diagram-design + archify） */
+    .diagram-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--ink-3);
+      align-items: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+    }
+
+    .legend-swatch.focal { background: var(--accent-deep); border-color: var(--accent-deep); border-width: 1.5px; }
+    .legend-swatch.risk { background: var(--warn-soft); border-color: var(--warn); }
+    .legend-swatch.bg { background: var(--surface-subtle); border-style: dashed; }
+
+    .step-diagram-split {
+      display: grid;
+      grid-template-columns: 272px minmax(0, 1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .step-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .step-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      transition: border-color 140ms var(--ease), background 140ms var(--ease);
+    }
+
+    .step-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+    }
+
+    .step-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .step-btn-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    .step-btn-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink-2);
+    }
+
+    .step-btn.active .step-btn-num {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .step-btn-desc {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--ink-3);
+    }
+
+    .step-canvas {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    .svg-node, .svg-edge {
+      transition: opacity 180ms var(--ease);
+    }
+
+    .step-canvas.has-focus .svg-node:not(.lit),
+    .step-canvas.has-focus .svg-edge:not(.lit) {
+      opacity: 0.24;
+    }
+
+    .step-canvas.has-focus .svg-node.lit rect.node-box {
+      stroke: var(--accent);
+      stroke-width: 2;
+    }
+
+    /* 用户旅程横条 */
+    .journey-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .journey-step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: 126px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .journey-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .journey-stage strong { font-size: 14.5px; }
+    .journey-time { font-size: 12px; color: var(--ink-3); font-family: var(--font-mono); }
+
+    .journey-body { font-size: 14px; color: var(--ink-2); }
+    .journey-body p { margin: 0 0 6px; }
+    .journey-body p:last-child { margin-bottom: 0; }
+    .journey-note { font-size: 13.5px; color: var(--ink); background: var(--surface-subtle); padding: 8px 12px; border-radius: var(--radius-sm); margin-top: 8px; }
+
+    /* 杀手功能：交互式反向 PRD 规格卡（可展开/筛选） */
+    .pill-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .pill-tab {
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      transition: all 140ms var(--ease);
+    }
+
+    .pill-tab:hover { border-color: var(--border-strong); color: var(--ink); }
+    .pill-tab.active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+    .spec-stack {
+      display: grid;
+      gap: 14px;
+    }
+
+    .spec-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .spec-trigger {
+      width: 100%;
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: left;
+      transition: background 140ms var(--ease);
+    }
+
+    .spec-trigger:hover { background: var(--surface-hover); }
+
+    .spec-head-left { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .spec-title { font-size: 16.5px; font-weight: 750; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .spec-sub { font-size: 13.5px; color: var(--ink-3); }
+
+    .chev { transition: transform 180ms var(--ease); color: var(--ink-3); }
+    .spec-card.open .chev { transform: rotate(180deg); color: var(--ink); }
+
+    .spec-body {
+      display: none;
+      padding: 0 22px 22px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .spec-card.open .spec-body { display: block; }
+
+    .spec-grid {
+      padding-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .spec-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 17px;
+    }
+
+    .spec-box h5 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-3);
+    }
+
+    .spec-box ul {
+      margin: 0;
+      padding-left: 17px;
+      font-size: 13.8px;
+      color: var(--ink-2);
+      line-height: 1.65;
+    }
+
+    .spec-box li + li { margin-top: 6px; }
+    .spec-box strong { color: var(--ink); }
+
+    /* 双栏卡片 */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+
+    .card h4 { margin: 0 0 8px; font-size: 15.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .card p { margin: 0; font-size: 14px; color: var(--ink-2); line-height: 1.65; }
+    .card ul { margin: 8px 0 0; padding-left: 18px; font-size: 13.8px; color: var(--ink-2); line-height: 1.65; }
+    .card li + li { margin-top: 5px; }
+    .card strong { color: var(--ink); }
+
+    /* 借鉴卡：按 P0 / P1 / 避坑拉出清晰语义顶边色条 */
+    .borrow-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .borrow-row:has(.tag-fact) { border-top-color: var(--pos); }
+    .borrow-row:has(.tag-risk) {
+      border-top-color: var(--neg);
+      background: color-mix(in srgb, var(--neg-soft) 40%, var(--surface));
+    }
+
+    .chart-card, .spec-card, .card, .phase-card, .driver-row, .score-card {
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-pos { border-top: 3px solid var(--pos); }
+    .card-neg { border-top: 3px solid var(--neg); }
+    .card-warn { border-top: 3px solid var(--warn); }
+    .card-accent { border-top: 3px solid var(--accent); }
+
+    .borrow-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .borrow-title { font-size: 16px; font-weight: 750; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .borrow-cols {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .borrow-cell {
+      background: var(--surface-subtle);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      font-size: 13.5px;
+      color: var(--ink-2);
+      line-height: 1.6;
+    }
+
+    .borrow-cell b { display: block; font-size: 12px; color: var(--ink-3); margin-bottom: 3px; }
+
+    /* 搜索高亮 */
+    .search-hit { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .search-dim { opacity: 0.28; }
+
+    .footer {
+      margin-top: 56px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--ink-3);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* ================= 响应式 ================= */
+    @media (max-width: 1024px) {
+      .shell { grid-template-columns: 1fr; gap: 0; padding: 0 20px; }
+      .sidebar { display: none; }
+      .mobile-bar { display: flex; }
+      .mobile-toc-strip { display: block; }
+      .main { padding-top: 24px; }
+      .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .step-diagram-split { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .shell { padding: 0 16px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .score-grid, .phase-grid, .spec-grid, .grid-2, .borrow-cols { grid-template-columns: 1fr; }
+      .journey-step { grid-template-columns: 1fr; gap: 8px; }
+      .chart-card { padding: 16px; }
+      .spec-trigger { padding: 15px 16px; }
+      .spec-body { padding: 0 16px 16px; }
+    }
+      html { overflow-x: clip; }
+    [hidden] { display: none !important; }
+    .shell { max-width: 1284px; gap: 42px; }
+    .sidebar { gap: 22px; }
+    .report-header { padding: 32px 34px; }
+    .report-title { font-size: clamp(32px, 4vw, 48px); max-width: 720px; }
+    .stat-card:first-child { background: rgba(250, 204, 100, .12); border-color: rgba(253, 230, 138, .36); }
+    .stat-card { overflow-wrap: anywhere; }
+    .search-wrap { min-width: 0; position: relative; }
+    .side-search input::-webkit-search-cancel-button { display: none; }
+    .clear-search { padding: 4px 0 4px 5px; display: grid; place-items: center; }
+    .search-status { font-size: 12px; margin: 4px 0 0; color: var(--ink-3); display: flex; align-items: center; justify-content: space-between; }
+    .first-hit { padding: 2px 0 2px 6px; color: var(--accent); }
+    .search-hit { scroll-margin-top: 110px; }
+    .search-dim { opacity: .53; }
+    .mobile-brand { display: flex; align-items: center; justify-content: space-between; }
+    .mobile-toc-strip a.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+    .chart-card { margin: 0 0 20px; min-width: 0; }
+    .chart-head { align-items: center; }
+    .svg-scroll { overflow-x: auto; scrollbar-width: thin; }
+    .svg-scroll > svg { display: block; width: 100%; }
+    .growth { min-width: 620px; }
+    .diagram-blue, .diagram-quality { min-width: 624px; }
+    .diagram-steps { min-width: 386px; }
+    .step-canvas { display: block; padding: 8px; }
+    .step-btn { min-width: 260px; }
+    .chart-grid line { stroke: var(--border-strong); stroke-dasharray: 4 5; }
+    .chart-grid text, .event-axis text { fill: var(--ink-3); font-size: 14px; }
+    .growth-gap, .growth-line { fill: none; stroke: var(--accent); stroke-width: 2.6; }
+    .growth-gap { stroke-dasharray: 5 6; opacity: .62; }
+    .growth-values text { fill: var(--accent); font-size: 15px; font-weight: 750; }
+    .growth-values circle { fill: var(--surface); stroke: var(--accent); stroke-width: 2.5; }
+    .event-axis path { stroke: var(--ink-3); fill: none; stroke-width: 1; }
+    .lane { fill: var(--surface); stroke: var(--border); stroke-width: 1; }
+    .lane-back { fill: var(--surface-subtle); stroke-dasharray: 4 4; }
+    .lane-name { fill: var(--ink-3); font-size: 13px; font-weight: 650; }
+    .node-box { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1; }
+    .node-title, .node-sub, .svg-edge text, .visibility-name { text-anchor: middle; }
+    .node-title { fill: var(--ink); font-weight: 750; font-size: 15px; }
+    .node-sub { fill: var(--ink-3); font-size: 11.5px; }
+    .svg-node.focal .node-box { fill: var(--accent-deep); stroke: var(--accent-deep); }
+    .svg-node.focal text { fill: #fff; }
+    :root[data-theme="dark"] .svg-node.focal .node-box { fill: #1d4ed8; stroke: #60a5fa; }
+    .svg-node.risk .node-box { fill: var(--warn-soft); stroke: var(--warn); }
+    .edge-route { fill: none; stroke: var(--ink-3); stroke-width: 1.2; }
+    .edge-mask { fill: var(--surface); }
+    .svg-edge text { font-size: 12.5px; font-weight: 600; fill: var(--ink-2); }
+    .svg-edge.warn .edge-route { stroke: var(--warn); stroke-dasharray: 4 3; }
+    .svg-edge.warn text { fill: var(--warn); }
+    .has-focus .svg-edge.lit .edge-route { stroke: var(--accent); stroke-width: 2.5; }
+    .has-focus .svg-edge.lit text { fill: var(--accent); }
+    .visibility { stroke: var(--accent); stroke-dasharray: 5 5; }
+    .visibility-name { fill: var(--accent); font-size: 12px; }
+    .spec-trigger { list-style: none; cursor: pointer; }
+    .spec-trigger::-webkit-details-marker { display: none; }
+    .spec-card[open] .spec-body { display: block; }
+    .spec-card[open] .chev { transform: rotate(180deg); }
+    .spec-box h4 { margin: 0 0 6px; font-size: 13px; color: var(--ink-3); }
+    .spec-box p { margin: 0; color: var(--ink-2); font-size: 14px; }
+    table { min-width: 580px; }
+    tbody th { white-space: normal; font-size: inherit; color: var(--ink); width: 21%; }
+    .sources { flex-basis: 100%; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+    .sources summary { color: var(--ink); font-weight: 700; cursor: pointer; }
+    .sources ol { padding-left: 22px; }
+    .sources li + li { margin-top: 12px; }
+    .sources p { margin: 3px 0; overflow-wrap: anywhere; }
+    .source-links a { color: var(--accent); text-decoration: underline; margin: 0 12px 4px 0; display: inline-block; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    @media (max-width: 1024px) {
+      .shell { gap: 0; }
+      .mobile-bar { display: grid; gap: 8px; padding: 9px 16px 0; }
+      .mobile-toc-strip { display: flex; background: transparent; padding: 3px 0 8px; border: 0; }
+      .mobile-toc-strip a { display: flex; flex: 0 0 auto; gap: 4px; align-items: center; margin: 0; }
+      .chapter { scroll-margin-top: 142px; }
+      .search-hit { scroll-margin-top: 162px; }
+    }
+    @media (max-width: 680px) {
+      .shell { padding: 0 12px; }
+      .main { padding-top: 15px; }
+      .report-header { padding: 21px 16px; border-radius: 16px; }
+      .report-title { font-size: 30px; }
+      .stat-card { padding: 10px 11px; }
+      .stat-card:last-child { grid-column: 1 / -1; }
+      .chart-card { padding: 12px; }
+      .chart-head { align-items: flex-start; }
+      .ch-verdict { padding: 12px 14px; }
+      .ch-title { font-size: 22px; }
+      .takeaway-item { padding: 12px; gap: 9px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition-duration: 0.01ms !important; }
+    }
+    .title-phrase { white-space: nowrap; }
+    .mobile-figure-hint { display: none; }
+    @media (max-width: 680px) {
+      .mobile-figure-hint { display: block; margin-top: 4px; font-weight: 600; }
+    }
+    .title-name { display: block; margin-bottom: 3px; }
+    .title-description { display: block; }
+</style>
+<!-- pandaai-teardown-seo:start -->
+<meta name="description" content="把 Claude Code、Codex 等工具的供应商配置集中起来。挑渠道、切换，再回到原工具干活。最值得拆的是从「显示使用中」到「真实请求走对了」之间的距离。" />
+<meta name="keywords" content="CC Switch, farion1231/cc-switch, 开源产品拆解, AI产品经理, 反向PRD, open-product-notes, Panda AI" />
+<link rel="canonical" href="https://pandaai.me/reports/cc-switch.html" />
+<link rel="icon" href="/brand/favicon.ico" />
+<link rel="apple-touch-icon" href="/brand/panda-keycap-icon.png" />
+<meta property="og:site_name" content="Panda AI" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="CC Switch 产品拆解笔记 — 把渠道切换放回桌面 | Panda AI" />
+<meta property="og:description" content="把 Claude Code、Codex 等工具的供应商配置集中起来。挑渠道、切换，再回到原工具干活。最值得拆的是从「显示使用中」到「真实请求走对了」之间的距离。" />
+<meta property="og:url" content="https://pandaai.me/reports/cc-switch.html" />
+<meta property="og:image" content="https://pandaai.me/brand/og-cover.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="CC Switch 产品拆解笔记 — 把渠道切换放回桌面 | Panda AI" />
+<meta name="twitter:description" content="把 Claude Code、Codex 等工具的供应商配置集中起来。挑渠道、切换，再回到原工具干活。最值得拆的是从「显示使用中」到「真实请求走对了」之间的距离。" />
+<meta name="twitter:image" content="https://pandaai.me/brand/og-cover.png" />
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "CC Switch：把渠道切换放回桌面", "description": "把 Claude Code、Codex 等工具的供应商配置集中起来。挑渠道、切换，再回到原工具干活。最值得拆的是从「显示使用中」到「真实请求走对了」之间的距离。", "url": "https://pandaai.me/reports/cc-switch.html", "image": "https://pandaai.me/brand/og-cover.png", "datePublished": "2026-12-02", "dateModified": "2026-12-02", "inLanguage": "zh-CN", "author": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me"}, "publisher": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me", "logo": {"@type": "ImageObject", "url": "https://pandaai.me/brand/panda-keycap-icon.png"}}, "about": {"@type": "SoftwareApplication", "name": "CC Switch", "codeRepository": "https://github.com/farion1231/cc-switch"}, "isPartOf": {"@type": "WebSite", "name": "Panda AI — Open Product Notes", "url": "https://pandaai.me"}}</script>
+<script id="pandaai-ga4" data-measurement-id="G-YMZTP6SZQZ">
+(() => {
+  const id = document.currentScript.dataset.measurementId;
+  if (location.hostname !== 'pandaai.me' || !/^G-[A-Z0-9]+$/.test(id)) return;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function(){ window.dataLayer.push(arguments); };
+  window.gtag('js', new Date());
+  window.gtag('config', id);
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+  document.head.appendChild(s);
+})();
+</script>
+<style id="pandaai-portal-bar-css">
+.panda-portal-pill{position:fixed;right:18px;bottom:18px;z-index:9999;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(18,18,18,.92);color:#f5f5f5;border:1px solid rgba(198,255,74,.32);box-shadow:0 14px 32px rgba(0,0,0,.35);backdrop-filter:blur(12px);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Inter",sans-serif;font-size:12px;font-weight:600;line-height:1}
+.panda-portal-pill a{color:#f5f5f5 !important;text-decoration:none !important;display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:999px;transition:background .15s ease,color .15s ease}
+.panda-portal-pill a:hover{background:rgba(198,255,74,.16);color:#C6FF4A !important}
+.panda-portal-pill .sep{width:1px;height:12px;background:rgba(255,255,255,.2)}
+@media print{.panda-portal-pill{display:none !important}}
+</style>
+<!-- pandaai-teardown-seo:end -->
+
+</head><body>
+<div class="progress-bar" id="progressBar" aria-hidden="true"></div>
+<header class="mobile-bar"><div class="mobile-brand"><strong>CC Switch 产品拆解</strong><button class="icon-btn theme-toggle" type="button" aria-label="切换深浅色" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg></button></div><div class="search-wrap"><div class="side-search"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="search-mobile" aria-label="搜索报告" placeholder="搜功能、规则、痛点" autocomplete="off"><button class="clear-search" type="button" aria-label="清除搜索" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><p class="search-status" role="status" hidden><span></span><button type="button" class="first-hit">查看首处</button></p></div><nav class="mobile-toc-strip" aria-label="移动端目录"><a href="#ch0"><span class="toc-num">00</span>结论与评分</a><a href="#ch1"><span class="toc-num">01</span>市场、增长与四条路线</a><a href="#ch2"><span class="toc-num">02</span>产品全貌与用户旅程</a><a href="#ch3"><span class="toc-num">03</span>六项功能规格</a><a href="#ch4"><span class="toc-num">04</span>隐藏规则与异常恢复</a><a href="#ch5"><span class="toc-num">05</span>AI 体验与质检</a><a href="#ch6"><span class="toc-num">06</span>用户声音与借鉴</a></nav></header>
+<div class="shell"><aside class="sidebar"><div class="side-brand"><div><div class="side-brand-title">CC Switch 产品拆解</div><div class="side-brand-sub">2026.12.02</div></div><button class="icon-btn theme-toggle" type="button" aria-label="切换深浅色" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg></button></div><div class="search-wrap"><div class="side-search"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="search-desktop" aria-label="搜索报告" placeholder="搜功能、规则、痛点" autocomplete="off"><button class="clear-search" type="button" aria-label="清除搜索" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><p class="search-status" role="status" hidden><span></span><button type="button" class="first-hit">查看首处</button></p></div><nav class="toc" aria-label="章节目录"><a href="#ch0"><span class="toc-num">00</span>结论与评分</a><a href="#ch1"><span class="toc-num">01</span>市场、增长与四条路线</a><a href="#ch2"><span class="toc-num">02</span>产品全貌与用户旅程</a><a href="#ch3"><span class="toc-num">03</span>六项功能规格</a><a href="#ch4"><span class="toc-num">04</span>隐藏规则与异常恢复</a><a href="#ch5"><span class="toc-num">05</span>AI 体验与质检</a><a href="#ch6"><span class="toc-num">06</span>用户声音与借鉴</a></nav>
+<div class="side-ratio"><strong>报告结构</strong><div class="ratio-bar"><div class="ratio-a"></div><div class="ratio-b"></div></div>65% 产品功能与隐藏规则<br>35% 市场与增长</div></aside>
+<main class="main"><header class="report-header"><div class="meta-strip"><span>AI 产品经理深度拆解</span><a href="https://github.com/farion1231/cc-switch" rel="noreferrer">farion1231/cc-switch</a><time datetime="2026-12-02">2026.12.02</time></div>
+<h1 class="report-title"><span class="title-name">CC Switch</span><span class="title-description">把渠道切换放回桌面</span></h1>
+<p class="report-lead">把 Claude Code、Codex 等工具的供应商配置集中起来。挑渠道、切换，再回到原工具干活。最值得拆的是从「显示使用中」到「真实请求走对了」之间的距离。</p>
+<div class="stats-grid tabular"><div class="stat-card searchable"><div class="stat-label">GitHub Stars</div><div class="stat-val">158.5k</div><div class="stat-hint">12 月 1 日公开快照</div></div><div class="stat-card searchable"><div class="stat-label">GitHub Forks</div><div class="stat-val">10.4k</div><div class="stat-hint">同一采集口径</div></div><div class="stat-card searchable"><div class="stat-label">桌面管理对象</div><div class="stat-val">18 个</div><div class="stat-hint">含 Antigravity 与 ZCode</div></div><div class="stat-card searchable"><div class="stat-label">桌面系统</div><div class="stat-val">3 类</div><div class="stat-hint">macOS / Windows / Linux</div></div><div class="stat-card searchable"><div class="stat-label">开源许可</div><div class="stat-val">MIT</div><div class="stat-hint">免费桌面本体</div></div></div></header>
+<section class="chapter" id="ch0" aria-labelledby="title0"><div class="ch-kicker">00 · 结论与评分</div><h2 class="ch-title" id="title0">切换省下的是配置成本，信任取决于下一条请求</h2><p class="ch-verdict searchable"><span class="tag tag-infer">推断</span> CC Switch 先把分散的设置收成可重复选择的渠道卡，再把运行状态逐步搬到桌面。最值得借鉴的是按应用划清影响面，并让配置、启用和验证各有凭证。</p><div class="takeaway-list"><div class="takeaway-item searchable"><span class="takeaway-idx">1</span><p><strong>把换渠道做成日常动作</strong> <span class="tag tag-infer">推断</span><br>旗舰体验是从 Claude Code 或 Codex 选中一张已准备好的渠道卡，遇到限额、延迟或价格变化时几秒内改默认去向。节省的是找配置、记字段和核对生效范围的时间。</p></div><div class="takeaway-item searchable"><span class="takeaway-idx">2</span><p><strong>覆盖面来自逐个适配</strong> <span class="tag tag-fact">事实</span><br>桌面版横跨 macOS、Windows 和 Linux，管理多个编程工具。Claude Code 和 Codex 可以走直连、路由和聚合，WorkBuddy 与 Copilot 的外部模型入口则是可并存的列表。</p></div><div class="takeaway-item searchable"><span class="takeaway-idx">3</span><p><strong>三种模式对应三种行为</strong> <span class="tag tag-fact">事实</span><br>直连让客户端直接请求供应商。路由让本地服务按当前渠道转发，并可开启故障转移。聚合让用户在目标工具的模型菜单里显式选择渠道。</p></div><div class="takeaway-item searchable"><span class="takeaway-idx">4</span><p><strong>验真比测试按钮更重要</strong> <span class="tag tag-infer">推断</span><br>探测能缩短排障，但首次价值应以目标工具成功返回一条最小请求为准。实际渠道、模型和管理器显示的状态需要能相互对照。</p></div><div class="takeaway-item searchable"><span class="takeaway-idx">5</span><p><strong>最大风险是错误的成功感</strong> <span class="tag tag-infer">推断</span><br>卡片高亮只证明管理器已应用配置。旧进程、工作区覆盖、无效凭据或不兼容的模型能力都可能让下一次真实任务失败。</p></div></div><h3 class="sub-heading">六维产品评分</h3><div class="score-grid"><article class="score-card searchable"><div class="score-top"><span class="score-dim">切换定位</span><span class="score-num">4.8 / 5</span></div><div class="score-track" aria-hidden="true"><div class="score-fill" style="width:96.0%"></div></div><div class="score-reason">按工具集中管理渠道，能直接替代手改配置。</div></article><article class="score-card searchable"><div class="score-top"><span class="score-dim">覆盖与深度</span><span class="score-num">4.5 / 5</span></div><div class="score-track" aria-hidden="true"><div class="score-fill" style="width:90.0%"></div></div><div class="score-reason">同一界面包住多个产品，模式能力按应用分开。</div></article><article class="score-card searchable"><div class="score-top"><span class="score-dim">上手效率</span><span class="score-num">4.0 / 5</span></div><div class="score-track" aria-hidden="true"><div class="score-fill" style="width:80.0%"></div></div><div class="score-reason">预设节省查字段时间，原客户端与凭据仍是前置。</div></article><article class="score-card searchable"><div class="score-top"><span class="score-dim">运行可解释性</span><span class="score-num">3.9 / 5</span></div><div class="score-track" aria-hidden="true"><div class="score-fill" style="width:78.0%"></div></div><div class="score-reason">有用量与请求线索，平台和模式改变生效时机。</div></article><article class="score-card searchable"><div class="score-top"><span class="score-dim">恢复与迁移</span><span class="score-num">4.1 / 5</span></div><div class="score-track" aria-hidden="true"><div class="score-fill" style="width:82.0%"></div></div><div class="score-reason">备份、停用路由、恢复配置有各自入口。</div></article><article class="score-card searchable"><div class="score-top"><span class="score-dim">生态与可借鉴度</span><span class="score-num">4.7 / 5</span></div><div class="score-track" aria-hidden="true"><div class="score-fill" style="width:94.0%"></div></div><div class="score-reason">开源、持续适配，把复杂配置变成可逆产品动作。</div></article></div></section>
+<section class="chapter" id="ch1" aria-labelledby="title1"><div class="ch-kicker">01 · 市场、增长与四条路线</div><h2 class="ch-title" id="title1">158.5k Stars，入口足够简单，适配足够深入</h2><p class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 预设让用户快试一条请求，自定义接住长尾渠道，可逆切换则让工具在用量、成本或模型变动时反复派上用场。</p><figure class="chart-card searchable "><div class="chart-head"><h3 class="chart-title">Star 趋势与产品事件</h3></div><div class="svg-scroll" tabindex="0" aria-label="横向查看 Star 曲线"><svg class="growth" viewBox="0 0 752 332" role="img" aria-label="CC Switch Star 趋势和产品事件">
+      <defs><linearGradient id="growth-fill" x2="0" y2="1"><stop stop-color="var(--accent)" stop-opacity=".22"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".015"/></linearGradient></defs>
+      <g class="chart-grid"><line x1="56" y1="228.0" x2="716" y2="228.0"/><text x="46" y="232.0" text-anchor="end">0k</text><line x1="56" y1="188.0" x2="716" y2="188.0"/><text x="46" y="192.0" text-anchor="end">40k</text><line x1="56" y1="148.0" x2="716" y2="148.0"/><text x="46" y="152.0" text-anchor="end">80k</text><line x1="56" y1="108.0" x2="716" y2="108.0"/><text x="46" y="112.0" text-anchor="end">120k</text><line x1="56" y1="68.0" x2="716" y2="68.0"/><text x="46" y="72.0" text-anchor="end">160k</text></g>
+      <polygon points="635.5,228 635.5,88.4 683.3,75.6 716.0,69.5 716,228" fill="url(#growth-fill)"/>
+      <path class="growth-gap" d="M56 228 L635.5 88.4"/>
+      <polyline class="growth-line" points="635.5,88.4 683.3,75.6 716.0,69.5"/>
+      <g class="growth-values"><circle cx="635.5" cy="88.4" r="4"/><text x="626.5" y="117.4" text-anchor="end">139.6k</text><circle cx="683.3" cy="75.6" r="4"/><text x="665.3" y="60.6" text-anchor="end">152.4k</text><circle cx="716.0" cy="69.5" r="4"/><text x="716.0" y="35.5" text-anchor="end">158.5k</text></g>
+      <g class="event-axis"><path d="M 56.0 229 V 243 H 56.0"/><text x="56.0" y="259" text-anchor="start">2025.08 建仓</text><path d="M 641.0 229 V 265 H 572.0"/><text x="572.0" y="281" text-anchor="end">2026.10 正式版加入聚合</text><path d="M 716.0 229 V 295 H 716.0"/><text x="716.0" y="311" text-anchor="end">2026.12 Antigravity 加入路由与聚合</text></g>
+    </svg></div><figcaption class="caveat">公开快照为 10 月 3 日约 139.6k、11 月 7 日 152,429、12 月 1 日 158,452。虚线表示早期缺口，实线连接已知值。<span class="mobile-figure-hint">可横向滑动查看全图</span></figcaption></figure><h3 class="sub-heading">从一个工具切换到多工具管理</h3><div class="phase-grid"><article class="phase-card searchable"><div class="phase-meta"><span>2025.08</span><span class="tag tag-infer">推断</span></div><h4>从 Claude Code 渠道切换起步</h4><p>首批发版把换地址、密钥和模型设置变成桌面操作。初始任务足够窄，用户用自己的现有客户端就能感知价值。</p><div class="phase-lesson">先解决第一家接通和第二家切换。</div></article><article class="phase-card searchable"><div class="phase-meta"><span>2026.07–10</span><span class="tag tag-fact">事实</span></div><h4>从工具切换扩展到生态管理</h4><p>7 月已有总榜记录，10 月 3 日独立快照约 139.6k 星。供应商之外逐步形成通用 MCP、Skills、会话和用量入口。</p><div class="phase-lesson">增长来自长期累积，10 月改版前已有明显规模。</div></article><article class="phase-card searchable"><div class="phase-meta"><span>2026.10</span><span class="tag tag-fact">事实</span></div><h4>4.0 把模式差异搬到前台</h4><p>4.0 首个正式版给 Claude Code 与 Codex 增加聚合，改用尽量只写渠道相关设置的切换方式，并重做应用、配置、用量和会话导航。</p><div class="phase-lesson">用显式模式解释同一个按钮为什么会产生不同结果。</div></article><article class="phase-card searchable"><div class="phase-meta"><span>2026.11–12</span><span class="tag tag-fact">事实</span></div><h4>在已有规模上持续加深适配</h4><p>11 月 7 日公开快照 152,429 星。12 月 1 日快照 158,452 星，v4.0.46 给 Antigravity 补齐路由、故障转移和聚合。</p><div class="phase-lesson">最近约两个月从 139.6k 到 158.5k，维护重点已经是应用深度和差异规则。</div></article></div><h3 class="sub-heading">涨星驱动与五格权重</h3><div class="driver-list"><div class="driver-row searchable"><div class="driver-top"><strong>频繁换渠道有明确收益 <span class="tag tag-infer">推断</span></strong><span class="dots" aria-label="权重 5 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span></span></div><p class="driver-desc">额度、网关价格、模型速度变化时，切一次配置就要翻字段和排查冲突。省掉手工动作很容易做成可转发演示。</p></div><div class="driver-row searchable"><div class="driver-top"><strong>兼容需求长尾被收拢 <span class="tag tag-infer">推断</span></strong><span class="dots" aria-label="权重 5 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span></span></div><p class="driver-desc">预设降低第一次找字段的成本，自定义可接公司网关和小众服务。用户可以先从单一工具入门，再复用桌面入口。</p></div><div class="driver-row searchable"><div class="driver-top"><strong>把已有工具留在原位 <span class="tag tag-infer">推断</span></strong><span class="dots" aria-label="权重 4 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span></span></div><p class="driver-desc">CLI、插件和桌面宿主各自继续提供原有体验，用户只为换渠道改变一项习惯。</p></div><div class="driver-row searchable"><div class="driver-top"><strong>从配置扩张到运行可见 <span class="tag tag-infer">推断</span></strong><span class="dots" aria-label="权重 4 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span></span></div><p class="driver-desc">路由、聚合、用量与会话把偶尔打开的设置工具变成运行时可回看的面板。</p></div><div class="driver-row searchable"><div class="driver-top"><strong>开源分发和持续修补 <span class="tag tag-infer">推断</span></strong><span class="dots" aria-label="权重 4 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span></span></div><p class="driver-desc">跨平台安装包、公开问题和高频发版共同降低尝试门槛。社区 CLI 让同类配置操作进入远程终端。</p></div><div class="driver-row searchable"><div class="driver-top"><strong>教程与渠道分发 <span class="tag tag-infer">推断</span></strong><span class="dots" aria-label="权重 3 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span><span class="dot"></span></span></div><p class="driver-desc">社区有 DeepSeek 接入教程和远程切换衍生工具。赞助商和预设也有把用户导向桌面管理器的动力。</p></div></div><h3 class="sub-heading">同一需求的四条路线</h3><div class="table-wrap searchable" tabindex="0" role="region" aria-label="四条产品路线对比"><table><thead><tr><th scope="col">路线</th><th scope="col">用户入口</th><th scope="col">体验边界</th><th scope="col">最适合</th></tr></thead><tbody><tr><th scope="row">CC Switch · 配置管理桌面</th><td>先选应用，再选渠道或模式。</td><td>复用现有宿主；按应用提供路由、聚合、诊断与迁移。</td><td>频繁跨应用和渠道的个人与小团队。</td></tr><tr><th scope="row">Magpie · 本地接入与自动调度</th><td>连接账号或自定义来源，按能力与策略组成候选。</td><td>请求进入本地接入路径后自动挑选，首个可见输出前后的接力有不同边界。</td><td>更关心账号池策略、候选解释和配额调度的人。</td></tr><tr><th scope="row">CC Switch CLI · 终端配置工具</th><td>在终端保存和切配置，可写进脚本。</td><td>替代手改配置，适合远程主机和可重复命令。</td><td>常驻 SSH 或想让切换成为环境脚本的一部分。</td></tr><tr><th scope="row">LiteLLM Proxy · 团队统一网关</th><td>集中发布入口、模型和路由策略。</td><td>面向多个调用者做统一策略、用量和凭据管理，团队负责部署和接入。</td><td>共享模型入口、预算治理和运维归属明确的团队。</td></tr></tbody></table></div><div class="grid-2"><article class="card  searchable"><h4>入口之后的留存取舍 <span class="tag tag-infer">推断</span></h4><p>单一工具的用户常从预设入门，复用点在第二次换渠道。已经有统一网关的团队，更多把它当终端侧配置工具。对比四条路线时，先看谁有权改变实际请求去向，再看在哪一层能核对发生了什么。</p></article><article class="card  searchable"><h4>赞助预设与用户决策 <span class="tag tag-infer">推断</span></h4><p>推断上，供应商愿意赞助是因为添加渠道的人已经到了选择与配置阶段。对产品来说，最能守住选择权的是官方预设与自定义入口并存，渠道的稳定性、费用和工具支持仍由真实体验决定。</p></article><article class="card card-accent searchable"><h4>免费本体与第三方用量 <span class="tag tag-fact">事实</span></h4><p>官方免费发布桌面版，仓库使用 MIT 许可，允许使用、修改与再分发，分发时保留版权与许可声明。供应商的账号、套餐和调用费用由各自平台处理。官网设赞助位，仓库公开展示供应商推荐链接和用户优惠。可见的商业入口是赞助和导流。</p></article><article class="card card-pos searchable"><h4>把日常切换留在个人桌面 <span class="tag tag-infer">推断</span></h4><p>已有一个客户端、经常换地址或套餐的人容易复用现有环境。团队要管理共享凭据、部门预算和统一策略时，桌面会成为网关的个人入口。</p></article><article class="card  searchable"><h4>发版节奏服务适配需求 <span class="tag tag-fact">事实</span></h4><p>码力雷达截至 12 月 1 日的 90 天样本记录 45 次正式发布，近 12 个月口径的发版间隔中位数为 1.6 天。近期更新覆盖 Windows 后台查额度、思考档位和上下文等具体差异。</p></article><article class="card  searchable"><h4>Fork 是传播线索 <span class="tag tag-infer">推断</span></h4><p>同批公开快照的 10,353 个 Fork 相当于 Stars 的约 6.5%。社区 CLI 和简化版开辟了终端与轻量入口，这类复用能带动可见度。真实留存还要看活跃用户的有效请求与复用频次。</p></article></div></section>
+<section class="chapter" id="ch2" aria-labelledby="title2"><div class="ch-kicker">02 · 产品全貌与用户旅程</div><h2 class="ch-title" id="title2">有效回复才是用户第一次真正用上</h2><p class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 首次流失最可能发生在拿到有效凭据、选对协议和回原工具验证的交界处。用首条真实请求衡量 TTFV，能看见这一段的摩擦。</p><figure class="chart-card searchable "><div class="chart-head"><h3 class="chart-title">谁负责写配置，谁负责完成任务</h3><div class="diagram-legend"><span class="legend-item"><i class="legend-swatch focal"></i>关键动作</span><span class="legend-item"><i class="legend-swatch bg"></i>配置或运行分层</span></div></div><div class="svg-scroll" tabindex="0" aria-label="横向查看服务蓝图"><svg viewBox="0 0 760 356" class="diagram diagram-blue" role="img" aria-label="用户与 CC Switch 的分工">
+    <defs><marker id="blue-arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1 L9 5 L1 9Z" fill="var(--ink-3)"/></marker></defs>
+    <g><rect class="lane lane-front" x="8" y="8" width="744" height="120" rx="8"/><text class="lane-name" x="20" y="28" text-anchor="start">用户前台</text><rect class="lane lane-back" x="8" y="176" width="744" height="168" rx="8"/><text class="lane-name" x="160" y="196" text-anchor="start">应用与配置层</text></g><line x1="24" y1="152" x2="736" y2="152" class="visibility"/><rect x="481" y="141" width="112" height="22" class="edge-mask"/><text x="537" y="156" class="visibility-name">可见性分界线</text><g class="edges"><g class="svg-edge " data-steps=""><path class="edge-route" d="M168 76 H300" marker-end="url(#blue-arrow)"/><rect class="edge-mask" x="202.0" y="63" width="64" height="20" rx="3"/><text x="234" y="77">选择应用</text></g><g class="svg-edge " data-steps=""><path class="edge-route" d="M460 76 H592" marker-end="url(#blue-arrow)"/><rect class="edge-mask" x="487.5" y="63" width="77" height="20" rx="3"/><text x="526" y="77">启用再返回</text></g><g class="svg-edge " data-steps=""><path class="edge-route" d="M98 104 V232" marker-end="url(#blue-arrow)"/><rect class="edge-mask" x="72.5" y="187" width="51" height="20" rx="3"/><text x="98" y="201">原配置</text></g><g class="svg-edge " data-steps=""><path class="edge-route" d="M380 104 V232" marker-end="url(#blue-arrow)"/><rect class="edge-mask" x="348.0" y="187" width="64" height="20" rx="3"/><text x="380" y="201">应用方案</text></g><g class="svg-edge " data-steps=""><path class="edge-route" d="M660 104 V232" marker-end="url(#blue-arrow)"/><rect class="edge-mask" x="628.0" y="187" width="64" height="20" rx="3"/><text x="660" y="201">运行记录</text></g><g class="svg-edge " data-steps=""><path class="edge-route" d="M168 262 H300" marker-end="url(#blue-arrow)"/><rect class="edge-mask" x="202.0" y="249" width="64" height="20" rx="3"/><text x="234" y="263">适用范围</text></g><g class="svg-edge " data-steps=""><path class="edge-route" d="M460 262 H592" marker-end="url(#blue-arrow)"/><rect class="edge-mask" x="494.0" y="249" width="64" height="20" rx="3"/><text x="526" y="263">实际去向</text></g></g><g class="nodes"><g class="svg-node " data-node="target" data-steps="" transform="translate(28,48)"><rect class="node-box" width="140" height="56" rx="8"/><text class="node-title" x="70.0" y="23.0">选择目标工具</text><text class="node-sub" x="70.0" y="42.0">确定配置范围</text></g><g class="svg-node focal" data-node="profile" data-steps="" transform="translate(300,48)"><rect class="node-box" width="160" height="56" rx="8"/><text class="node-title" x="80.0" y="23.0">供应商与模式</text><text class="node-sub" x="80.0" y="42.0">直连 / 路由 / 聚合</text></g><g class="svg-node focal" data-node="request" data-steps="" transform="translate(592,48)"><rect class="node-box" width="136" height="56" rx="8"/><text class="node-title" x="68.0" y="23.0">发首条请求</text><text class="node-sub" x="68.0" y="42.0">回到原编程工具</text></g><g class="svg-node " data-node="scope" data-steps="" transform="translate(28,232)"><rect class="node-box" width="140" height="60" rx="8"/><text class="node-title" x="70.0" y="25.0">按应用适配</text><text class="node-sub" x="70.0" y="44.0">读写对应配置</text></g><g class="svg-node " data-node="apply" data-steps="" transform="translate(300,232)"><rect class="node-box" width="160" height="60" rx="8"/><text class="node-title" x="80.0" y="25.0">写入或转发</text><text class="node-sub" x="80.0" y="44.0">保留通用设置</text></g><g class="svg-node " data-node="result" data-steps="" transform="translate(592,232)"><rect class="node-box" width="136" height="60" rx="8"/><text class="node-title" x="68.0" y="25.0">核对请求记录</text><text class="node-sub" x="68.0" y="44.0">渠道 / 模型 / 耗时</text></g></g></svg></div><figcaption class="caveat">先在桌面选定范围和方式，再回原工具发请求。经本地路由时可在管理器核对实际去向。<span class="mobile-figure-hint">可横向滑动查看全图</span></figcaption></figure><h3 class="sub-heading">从第一家接通到第二台电脑</h3><div class="journey-list"><article class="journey-step searchable"><div class="journey-stage"><strong>1. 选工具与模式</strong><span class="tag tag-neutral">环境就绪</span></div><div class="journey-body"><p>先选正在使用的目标应用，看它支持的模式和已安装情况。手上已有可用的官方登录或渠道凭据时，可以从默认配置或预设入场。首次安装者要先跑通目标工具。</p><div class="journey-note">例如把 Codex 选为目标，再决定使用直连还是本地路由。应用选项卡同时划定配置写入范围。</div></div></article><article class="journey-step searchable"><div class="journey-stage"><strong>2. 建立渠道并探测</strong><span class="tag tag-warn">最大流失点</span></div><div class="journey-body"><p>选预设，或填名称、服务地址、认证和模型。支持时可获取模型。卡片更多菜单里的「检测连通」用于判断能否到达地址。凭据有效和模型能生成需要回原工具验证。</p><div class="journey-note">失败时优先定位地址、认证和协议。有关联的工具调用、图片或长上下文，再用自己的最小任务验一遍。</div></div></article><article class="journey-step searchable"><div class="journey-stage"><strong>3. 启用并发首条请求</strong><span class="tag tag-neutral">TTFV 可观察终点</span></div><div class="journey-body"><p>按当前模式完成启用，按平台与宿主提示重开或刷新。回到原工具发一个短请求，看到完整回复。经路由时，可用请求记录复核渠道与模型。</p><div class="journey-note">TTFV 从第一次打开管理器开始计时，到目标工具首条请求完整返回结束。已准备凭据和首次领取凭据分组测量，记录中位数与 P90。</div></div></article><article class="journey-step searchable"><div class="journey-stage"><strong>4. 继续用并迁移</strong><span class="tag tag-neutral">高频留存</span></div><div class="journey-body"><p>之后从桌面或托盘换渠道，借助记录定位错误。到第二台电脑时先验证快照方向，再检查该设备的目标工具、当前启用状态与专属登录。</p><div class="journey-note">复访指标看第二个渠道实际请求成功率、首次失败后恢复到有效渠道的耗时，以及第二台机器首次有效请求。</div></div></article></div><h3 class="sub-heading">18 个管理对象，能力按应用与平台分布</h3><div class="grid-2"><article class="card  searchable"><h4>主流编程工具 <span class="tag tag-fact">事实</span></h4><p>Claude Code、Claude Desktop、Codex、Gemini CLI、Grok Build、OpenCode。Claude Code 支持热切换。Codex、Gemini CLI、Grok Build 直连后按提示重开。Claude Desktop 完全退出后再打开。它可经本地服务转发，故障转移仅在支持队列的应用提供。</p></article><article class="card  searchable"><h4>Agent 与终端工具 <span class="tag tag-fact">事实</span></h4><p>OpenClaw、Hermes Agent、Pi、MiniMax Code、Kimi Code、Oh My Pi。各应用的供应商写入、MCP、Skills、会话读取和用量能力各有范围。</p></article><article class="card  searchable"><h4>新增与累加型入口 <span class="tag tag-fact">事实</span></h4><p>DeepSeek Harness、Antigravity、GitHub Copilot CLI、WorkBuddy、CodeBuddy、ZCode。部分工具支持多个渠道同时加入。Antigravity 当前版可路由、接力和聚合，桌面模型列表仍在启动时加载。</p></article><article class="card  searchable"><h4>安装平台与目标位置 <span class="tag tag-fact">事实</span></h4><p>Windows 10+、macOS 12+、Linux（glibc 2.35+ 与 WebKitGTK 4.1）。Windows 可指定支持工具的 WSL 目录。Antigravity 授权中心切号在 Windows 自 v4.0.33、Linux 自 v4.0.38 支持。</p></article></div></section>
+<section class="chapter" id="ch3" aria-labelledby="title3"><div class="ch-kicker">03 · 六项功能规格</div><h2 class="ch-title" id="title3">直连、路由和聚合，各自解决一件事</h2><p class="ch-verdict searchable"><span class="tag tag-fact">事实</span> 直连改原工具配置，路由经本机转发并支持预设备用，聚合把选模型的按钮交还给原工具。三种模式的生效与恢复动作各不相同。</p><figure class="chart-card searchable "><div class="chart-head"><h3 class="chart-title">从挑渠道到请求恢复</h3><button type="button" class="pill-tab" id="step-reset">显示全图</button></div><div class="step-diagram-split"><div class="step-nav"><button class="step-btn" data-step="1" type="button" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">01</span>建立渠道</span><span class="step-btn-desc">选定目标工具与供应商</span></button><button class="step-btn" data-step="2" type="button" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">02</span>按需探测</span><span class="step-btn-desc">定位地址和连通问题</span></button><button class="step-btn" data-step="3" type="button" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">03</span>启用和验真</span><span class="step-btn-desc">回原工具发第一条请求</span></button><button class="step-btn" data-step="4" type="button" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">04</span>查看或恢复</span><span class="step-btn-desc">核对去向或回到原渠道</span></button></div><div class="step-canvas svg-scroll" id="steps-canvas" tabindex="0" aria-label="横向查看切换步骤图"><svg viewBox="0 0 480 444" class="diagram diagram-steps" role="img" aria-label="从渠道设置到首条请求与恢复">
+    <defs><marker id="steps-arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1 L9 5 L1 9Z" fill="var(--ink-3)"/></marker></defs>
+    <g><rect class="lane lane-front" x="8" y="8" width="464" height="112" rx="8"/><text class="lane-name" x="20" y="28" text-anchor="start">用户选方案</text><rect class="lane lane-back" x="8" y="132" width="464" height="136" rx="8"/><text class="lane-name" x="460" y="152" text-anchor="end">CC Switch 设置与诊断</text><rect class="lane lane-front" x="8" y="280" width="464" height="156" rx="8"/><text class="lane-name" x="460" y="300" text-anchor="end">原工具验证与恢复</text></g><g class="edges"><g class="svg-edge " data-steps="1"><path class="edge-route" d="M94 104 V180" marker-end="url(#steps-arrow)"/><rect class="edge-mask" x="62.0" y="130" width="64" height="20" rx="3"/><text x="94" y="144">渠道方案</text></g><g class="svg-edge " data-steps="2"><path class="edge-route" d="M316 208 H164" marker-end="url(#steps-arrow)"/><rect class="edge-mask" x="208.0" y="195" width="64" height="20" rx="3"/><text x="240" y="209">检查结果</text></g><g class="svg-edge " data-steps="3"><path class="edge-route" d="M94 236 V332" marker-end="url(#steps-arrow)"/><rect class="edge-mask" x="55.5" y="262" width="77" height="20" rx="3"/><text x="94" y="276">启用与刷新</text></g><g class="svg-edge " data-steps="4"><path class="edge-route" d="M164 364 H316" marker-end="url(#steps-arrow)"/><rect class="edge-mask" x="208.0" y="351" width="64" height="20" rx="3"/><text x="240" y="365">请求结果</text></g></g><g class="nodes"><g class="svg-node " data-node="pick" data-steps="1" transform="translate(24,48)"><rect class="node-box" width="140" height="56" rx="8"/><text class="node-title" x="70.0" y="23.0">选工具与渠道</text><text class="node-sub" x="70.0" y="42.0">预设或自定义</text></g><g class="svg-node focal" data-node="write" data-steps="1,2,3" transform="translate(24,180)"><rect class="node-box" width="140" height="56" rx="8"/><text class="node-title" x="70.0" y="23.0">应用配置</text><text class="node-sub" x="70.0" y="42.0">按模式写入</text></g><g class="svg-node " data-node="probe" data-steps="2" transform="translate(316,180)"><rect class="node-box" width="140" height="56" rx="8"/><text class="node-title" x="70.0" y="23.0">可选连通检测</text><text class="node-sub" x="70.0" y="42.0">定位连接问题</text></g><g class="svg-node focal" data-node="run" data-steps="3,4" transform="translate(24,332)"><rect class="node-box" width="140" height="64" rx="8"/><text class="node-title" x="70.0" y="27.0">原工具发请求</text><text class="node-sub" x="70.0" y="46.0">检查实际结果</text></g><g class="svg-node risk" data-node="recovery" data-steps="4" transform="translate(316,332)"><rect class="node-box" width="140" height="64" rx="8"/><text class="node-title" x="70.0" y="27.0">查看或恢复</text><text class="node-sub" x="70.0" y="46.0">核对用量 / 切回</text></g></g></svg></div></div><figcaption class="caveat">点击步骤会同时突出对应节点和连线。连通检测可以独立进行，实际请求验证发生在原工具。<span class="mobile-figure-hint">可横向滑动查看全图</span></figcaption></figure><h3 class="sub-heading">反向 PRD 规格</h3><div class="pill-tabs" aria-label="规格筛选"><button class="pill-tab active" type="button" data-filter="all" aria-pressed="true">全部 6 项</button><button class="pill-tab" type="button" data-filter="connect" aria-pressed="false">接入与探测</button><button class="pill-tab" type="button" data-filter="run" aria-pressed="false">切换与运行</button><button class="pill-tab" type="button" data-filter="data" aria-pressed="false">同步与恢复</button></div><div class="spec-stack"><details class="spec-card searchable" data-category="connect" open><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">1. 应用范围与渠道卡</span><span class="spec-sub">工具和渠道先选清楚，切换才有确定的影响范围。</span></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h4>用户问题</h4><p>同一家平台可以通过不同客户端、账号与地址接入，只有一个「默认模型」解释不了当前到底在用谁。</p></div><div class="spec-box"><h4>操作</h4><p>进入对应应用页，选择预设、从当前配置导入或添加自定义。给日常、备用或公司渠道起独立名称。</p></div><div class="spec-box"><h4>关键规则</h4><p>按应用读写适配。部分应用用「启用」选择一个当前渠道，累加型工具可同时添加多个模型来源。「统一供应商」面向 Claude Code、Codex、Gemini CLI。「保存」只改统一卡，「保存并同步」则更新关联卡，可能覆盖关联卡上的旧值。</p></div><div class="spec-box"><h4>验收边界</h4><p>应用页和托盘显示对应工具与当前状态。单应用切换时，逐项核对其他工具和项目级设置实际受影响范围。</p></div></div></div></details><details class="spec-card searchable" data-category="connect"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">2. 自定义渠道与提前探测</span><span class="spec-sub">在保存之前把地址、认证和目标模型写明。</span></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h4>用户问题</h4><p>自定义网关常把「地址可访问」「能认证」「这个模型能返回」混成一个状态。</p></div><div class="spec-box"><h4>操作</h4><p>用自定义表单填名称、地址、凭据和应用适用的协议或模型。以 Codex 为例，原生 Responses 可直连，Chat Completions 与 Anthropic Messages 走本地路由转换。</p></div><div class="spec-box"><h4>关键规则</h4><p>保存有字段和特定应用校验。连通检测是手动诊断，普通直连切换无需先通过。可探测的卡片收到 401、403、404 或 5xx 也显示地址可达。需要路由的供应商须在路由中使用。</p></div><div class="spec-box"><h4>验收边界</h4><p>连通检测反馈可达、较慢或不可达。真实工具里的有效回复才能确认该凭据与模型组合能用，再检查任务需要的附加能力。</p></div></div></div></details><details class="spec-card searchable" data-category="run"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">3. 直连切换与生效回执</span><span class="spec-sub">用户手动换默认渠道，目标工具读取新的设置。</span></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h4>用户问题</h4><p>换家以后最常问的是「现在这个终端到底走谁」。</p></div><div class="spec-box"><h4>操作</h4><p>在对应应用的直连页点击启用，也可以从托盘快速切。随后按客户端提示重开或开始新会话。</p></div><div class="spec-box"><h4>关键规则</h4><p>4.0 重点保护通用设置，只替换供应商相关内容。临时在客户端改过的模型和推理档位，在来回切后会回到渠道保存值。</p></div><div class="spec-box"><h4>验收边界</h4><p>识别 Codex、Gemini CLI、Grok Build 的重启入口。原会话内的生效时点交给宿主，切换回执要与下一次请求区分。</p></div></div></div></details><details class="spec-card searchable" data-category="run"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">4. 本地路由与故障转移</span><span class="spec-sub">用户开启本地路由与故障转移后，可用备用渠道接住符合规则的请求失败。</span></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h4>用户问题</h4><p>地址协议不匹配、网络偶发失败或额度用尽时，希望有可控的恢复方式。</p></div><div class="spec-box"><h4>操作</h4><p>在支持的应用进「路由」，选当前渠道，打开故障转移并排列候选。使用日志定位哪一家收到请求。</p></div><div class="spec-box"><h4>关键规则</h4><p>请求先到本地路由。队列覆盖 Claude Code、Codex、Gemini CLI、Grok Build、Antigravity。开启后按优先级尝试，暂时跳过反复失败的候选。Antigravity 只接受同协议且符合路由资格的卡。</p></div><div class="spec-box"><h4>验收边界</h4><p>用匿名供应商构造超时、拒绝和中途断流三种测试。确认任何实际转发目标能被解释，同一任务是否安全重试由任务状态决定。</p></div></div></div></details><details class="spec-card searchable" data-category="run"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">5. 聚合模型菜单与运行记录</span><span class="spec-sub">在宿主里显式选哪一家，回头能查请求去向。</span></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h4>用户问题</h4><p>同一工作里经常要从快模型切到更擅长规划的模型，反复往返配置窗口会打断注意力。</p></div><div class="spec-box"><h4>操作</h4><p>把供应商添加进聚合列表，确认默认渠道，再从目标工具的模型列表挑选。按当前应用规则刷新列表。</p></div><div class="spec-box"><h4>关键规则</h4><p>聚合按选定模型定向分发。Claude Code 与 Codex 的列表刷新方式有差异，Antigravity 需满足当前协议限制。跨渠道首轮可能重建缓存。</p></div><div class="spec-box"><h4>验收边界</h4><p>用量视图能帮助核对实际渠道和模型。费用来源、可见范围和缺失数据分开表达，避免把估算当交易账单。</p></div></div></div></details><details class="spec-card searchable" data-category="data"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">6. 导入、同步与撤回配置</span><span class="spec-sub">本机识别、搬设备和回退分别对应一项操作。</span></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h4>用户问题</h4><p>新电脑需要已有渠道，出错又想回到上一个能用的状态。两种动作覆盖的内容不同。</p></div><div class="spec-box"><h4>操作</h4><p>先把当前工具配置导入为卡片。迁移从设置里的本地备份或云同步入口开始，分清上传和下载。出错可切回原渠道、退出路由或按需要恢复备份。</p></div><div class="spec-box"><h4>关键规则</h4><p>WebDAV 与 S3 同时启用一种。自动同步是向云端上传，手动下载先预览再覆盖本机。快照包含配置库和托管 Skills，应用配置失败会恢复原有 Skills。单条深链接先预览确认。</p></div><div class="spec-box"><h4>验收边界</h4><p>本地备份与恢复操作会覆盖配置，操作前自动留副本，导入成功回显备份 ID。换机后先核对本机安装、授权与当前启用项，再发最小请求。</p></div></div></div></details></div><h3 class="sub-heading">CC Switch 与 Magpie 的自动接力差在哪里</h3><div class="table-wrap searchable" tabindex="0" role="region" aria-label="自动接力体验对比"><table><thead><tr><th scope="col">用户想做什么</th><th scope="col">CC Switch v4.0.46</th><th scope="col">Magpie</th></tr></thead><tbody><tr><th scope="row">明确换一家</th><td>直连或路由手动启用。聚合模式每个模型指向对应渠道。</td><td>可选单个来源，也能选账号池或由多个来源组成的模型组。</td></tr><tr><th scope="row">运行失败自动找备用</th><td>按应用开启路由、加入候选、启用故障转移。合格失败按队列顺序尝试。</td><td>围绕一个逻辑模型选项，按能力和策略分配账号或渠道，失败时选下一成员。</td></tr><tr><th scope="row">避免重复半成品</th><td>聚合按所选模型固定分发。若已开始返回内容，保留现场再判断要不要重发。</td><td>在首次可见输出前后采用不同接力规则，已有输出的任务要保留已发生的结果。</td></tr></tbody></table></div></section>
+<section class="chapter" id="ch4" aria-labelledby="title4"><div class="ch-kicker">04 · 隐藏规则与异常恢复</div><h2 class="ch-title" id="title4">每个失败状态都需要一个能走回去的入口</h2><p class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 重登、重开客户端、退出路由和恢复快照分别解决凭据、宿主、连接路径和配置版本问题。恢复按钮的文案要说清会影响哪一层。</p><div class="grid-2"><article class="card  searchable"><h4>当前卡片和实际去向有时各说各的 <span class="tag tag-infer">推断</span></h4><p>卡片是配置结果，真实请求还可能受宿主重启、项目覆盖和账户版本影响。用「已写入」「待重启」「已通过实际请求」标出不同证据。</p></article><article class="card  searchable"><h4>已有卡片优先保留用户改动 <span class="tag tag-fact">事实</span></h4><p>官方 4.0 说明预设变化只影响新建卡；保留已建卡的配置，让升级和重新配置成为不同动作。</p></article><article class="card  searchable"><h4>编辑整页仍看得见侧栏 <span class="tag tag-fact">事实</span></h4><p>4.0 将卡片、MCP 和提示词编辑移进内容区；带未保存修改离开时先提醒。使用托盘切走也要顾及编辑状态。</p></article><article class="card  searchable"><h4>一份列表会遇到多种目标能力 <span class="tag tag-fact">事实</span></h4><p>代理、规则、工具、技能或插件可集中整理；具体下发目标按每项支持应用显示。统一管理保留作用范围。</p></article></div><h3 class="sub-heading">八种异常与恢复路径</h3><div class="table-wrap searchable" tabindex="0" role="region" aria-label="八种异常与恢复"><table><thead><tr><th scope="col">异常</th><th scope="col">怎么识别</th><th scope="col">用户如何恢复</th></tr></thead><tbody><tr><th scope="row">无效授权或额度用光</th><td>测试或运行收到拒绝，凭据位置、账号和套餐可能各自有问题。</td><td>OAuth 续期失败走重新登录，额度查询失败可单独重试。普通上游的 401/403 可触发已启用队列尝试下一家。Codex 官方路由和托管 xAI 本机登录失效会交回处理。</td></tr><tr><th scope="row">探测通过，宿主首条失败</th><td>连通检测只证明请求地址有响应，甚至可能返回 401 或 403。</td><td>核对目标工具的版本、实际模型、工具调用与输入类型，分别复跑最小样例。</td></tr><tr><th scope="row">换完工具仍用旧设置</th><td>已运行的进程或工作区配置可能继续沿用自己的值。</td><td>跟随宿主刷新提示，新开一条请求，核对实际请求去向；再看工作区配置是否覆盖。</td></tr><tr><th scope="row">聚合列表没有新模型</th><td>可能是旧宿主版本、需要刷新或当前渠道不具备资格。</td><td>Claude Code 聚合看最低版本。Codex 看列表刷新。Antigravity 桌面重启后核对同协议和可路由渠道。</td></tr><tr><th scope="row">路由关停或退出后无法请求</th><td>原客户端仍依赖本机转发地址。</td><td>正常退出路由会恢复原直连供应商。应用仍走本地路由时，设置会阻止停止服务。若异常中断后地址仍指向本机，先恢复服务，再通过模式入口退出。</td></tr><tr><th scope="row">Antigravity 短输入能用，长输入失败</th><td>非内置认识的模型需要正确的上下文声明，输出上限也受约束。</td><td>编辑模型补全上下文和输出上限，保存校验通过后，用逐步加长的匿名输入复核。</td></tr><tr><th scope="row">同步下载后显示另一套渠道</th><td>选择了来源快照，目标机原有配置可能被覆盖。</td><td>先保留目标快照，回看最近备份，再还原；逐项确认本机登录与当前启用的渠道。</td></tr><tr><th scope="row">升级后直接安装旧版</th><td>旧版可能无法读取新版配置数据。</td><td>按目标版本对应的升级前备份恢复，再校验目标工具配置、备份日期和首条请求。</td></tr></tbody></table></div></section>
+<section class="chapter" id="ch5" aria-labelledby="title5"><div class="ch-kicker">05 · AI 体验与质检</div><h2 class="ch-title" id="title5">连上模型之后，还要验证任务能完整做完</h2><p class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 发一段文字只能说明基础调用可用。先核对实际模型和请求去向，再用图片、长输入和工具调用分别测路线完整性。</p><figure class="chart-card searchable "><div class="chart-head"><h3 class="chart-title">用真实请求检验链接、授权和任务能力</h3><div class="diagram-legend"><span class="legend-item"><i class="legend-swatch focal"></i>关键动作</span><span class="legend-item"><i class="legend-swatch bg"></i>配置或运行分层</span></div></div><div class="svg-scroll" tabindex="0" aria-label="横向查看质检图"><svg viewBox="0 0 760 344" class="diagram diagram-quality" role="img" aria-label="首次请求的验收和返工路径">
+    <defs><marker id="quality-arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1 L9 5 L1 9Z" fill="var(--ink-3)"/></marker></defs>
+    <g><rect class="lane lane-front" x="8" y="8" width="744" height="116" rx="8"/><text class="lane-name" x="20" y="28" text-anchor="start">连接与生效确认</text><rect class="lane lane-back" x="8" y="152" width="744" height="180" rx="8"/><text class="lane-name" x="20" y="172" text-anchor="start">真实任务检验</text></g><g class="edges"><g class="svg-edge " data-steps=""><path class="edge-route" d="M180 76 H300" marker-end="url(#quality-arrow)"/><rect class="edge-mask" x="195.0" y="63" width="90" height="20" rx="3"/><text x="240" y="77">尝试真实请求</text></g><g class="svg-edge warn" data-steps=""><path class="edge-route" d="M460 76 H580" marker-end="url(#quality-arrow)"/><rect class="edge-mask" x="468.5" y="63" width="103" height="20" rx="3"/><text x="520" y="77">授权或地址异常</text></g><g class="svg-edge " data-steps=""><path class="edge-route" d="M380 108 V216" marker-end="url(#quality-arrow)"/><rect class="edge-mask" x="341.5" y="151" width="77" height="20" rx="3"/><text x="380" y="165">短请求通过</text></g><g class="svg-edge warn" data-steps=""><path class="edge-route" d="M460 248 H580" marker-end="url(#quality-arrow)"/><rect class="edge-mask" x="475.0" y="235" width="90" height="20" rx="3"/><text x="520" y="249">产生部分输出</text></g><g class="svg-edge warn" data-steps=""><path class="edge-route" d="M654 108 V128 Q654 136 646 136 H428 Q420 136 420 128 V108" marker-end="url(#quality-arrow)"/><rect class="edge-mask" x="503.5" y="123" width="77" height="20" rx="3"/><text x="542" y="137">修正后重试</text></g></g><g class="nodes"><g class="svg-node " data-node="reachable" data-steps="" transform="translate(32,48)"><rect class="node-box" width="148" height="60" rx="8"/><text class="node-title" x="74.0" y="25.0">连通检查</text><text class="node-sub" x="74.0" y="44.0">网络可达证据</text></g><g class="svg-node focal" data-node="vehicle" data-steps="" transform="translate(300,48)"><rect class="node-box" width="160" height="60" rx="8"/><text class="node-title" x="80.0" y="25.0">原工具首个请求</text><text class="node-sub" x="80.0" y="44.0">确认实际模型</text></g><g class="svg-node risk" data-node="credentials" data-steps="" transform="translate(580,48)"><rect class="node-box" width="148" height="60" rx="8"/><text class="node-title" x="74.0" y="25.0">修正连接或授权</text><text class="node-sub" x="74.0" y="44.0">还原渠道再试</text></g><g class="svg-node focal" data-node="tasks" data-steps="" transform="translate(300,216)"><rect class="node-box" width="160" height="64" rx="8"/><text class="node-title" x="80.0" y="27.0">验证能力样例</text><text class="node-sub" x="80.0" y="46.0">工具 / 图片 / 长输入</text></g><g class="svg-node risk" data-node="stop" data-steps="" transform="translate(580,216)"><rect class="node-box" width="148" height="64" rx="8"/><text class="node-title" x="74.0" y="27.0">任务状态待确认</text><text class="node-sub" x="74.0" y="46.0">核对已有输出</text></g></g></svg></div><figcaption class="caveat">图中接通后的能力样例是验收建议。已有部分输出时，先由用户确认任务状态，再决定是否重做。<span class="mobile-figure-hint">可横向滑动查看全图</span></figcaption></figure><div class="grid-2"><article class="card  searchable"><h4>凭据与请求去向 <span class="tag tag-fact">事实</span></h4><p>直连时原客户端持有连接配置。经本地路由时原客户端看到本机地址，CC Switch 负责向选定供应商转发。私有技能仓库访问令牌与普通渠道快照按不同范围保存。</p></article><article class="card  searchable"><h4>上下文与真实能力 <span class="tag tag-fact">事实</span></h4><p>Antigravity 允许填上下文、输出上限与思考等级，并对特定组合做保存校验。4.0.46 修复了 Codex 提前压缩与 Claude Code 映射后思考块丢失两类问题。</p></article><article class="card  searchable"><h4>防止任务被带偏 <span class="tag tag-infer">推断</span></h4><p>工具型任务的备用资格应考虑模型是否支持相同工具、图片和上下文。重试前若已经出现回复或外部动作，把恢复交回用户判断。</p></article><article class="card  searchable"><h4>用最小样例验收 <span class="tag tag-infer">推断</span></h4><p>固定四组匿名样例：一条纯文本、一条工具调用、一条含图片任务、一条中途失败。逐一记录请求去向、首字时间、结果完整性与任务是否重复。</p></article></div></section>
+<section class="chapter" id="ch6" aria-labelledby="title6"><div class="ch-kicker">06 · 用户声音与借鉴</div><h2 class="ch-title" id="title6">能省步骤会传播，能说清失败才留得住人</h2><p class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 最适合搬到自己产品里的，是贴近任务的生效回执、按原因给出的恢复动作，以及事后能查的实际请求结果。</p><div class="grid-2"><article class="card card-pos searchable"><h4>社区喜欢 · 少改配置，快换渠道 <span class="tag tag-fact">事实</span></h4><p>Reddit 的 DeepSeek 用户把 CC Switch 放进一周工作流，使用自定义渠道替换 Claude Code 的后端；另有用户做了远程切换的 Skill，希望 SSH 时也能沿用同一套渠道配置。</p></article><article class="card card-neg searchable"><h4>社区卡住 · 切换后解释不清 <span class="tag tag-fact">事实</span></h4><p>历史工单有切回 Codex 官方账号仍遇 401 的案例，维护者记录了 4.0 的修复。也有人反馈多设备配置被覆盖，以及希望在聚合列表里把同名模型合并后组内接力。</p></article></div><h3 class="sub-heading">可以直接进入需求评审的动作</h3><div class="grid-2"><article class="card card-pos searchable"><h4>P0 必抄 · 分开写入与验真 <span class="tag tag-infer">推断</span></h4><p><b>为什么有效</b> 用户能在第一次失败时判断该回哪里。<br><b>怎么画</b> 渠道卡展示已保存、已启用、已验证三种状态，附实际请求去向和建议下一步。</p></article><article class="card card-accent searchable"><h4>P1 推荐 · 切前说清范围 <span class="tag tag-infer">推断</span></h4><p><b>为什么有效</b> 降低选错应用、工作区或设备的概率。<br><b>怎么画</b> 切换按钮旁先给影响范围与生效时机，显示随时能点回的上一渠道。</p></article><article class="card card-neg searchable"><h4>千万别照抄 · 一盏绿灯包办所有状态 <span class="tag tag-infer">推断</span></h4><p><b>为什么危险</b> 地址可达时也可能收到授权拒绝。<br><b>怎么画</b> 给网络可达、授权有效、模型能调用各自的反馈，并用短请求覆盖最终确认。</p></article></div><h3 class="sub-heading">三项衍生产品机会</h3><div class="grid-2"><article class="card card-accent searchable"><h4>渠道变更回执 <span class="tag tag-infer">推断</span></h4><p>记录启用前后的渠道、模型和首次验证状态。面向频繁换模型的工作台，按异常可快速回到上一项。</p></article><article class="card card-accent searchable"><h4>匿名能力试验台 <span class="tag tag-infer">推断</span></h4><p>用固定样例做长输入、工具调用、图片等能力探测，结果直接挂回当前渠道。适合试新通道的工程与运营人员。</p></article><article class="card card-accent searchable"><h4>团队迁移预检 <span class="tag tag-infer">推断</span></h4><p>下载快照前列出目标机已有的默认渠道、登录状态和将被覆盖的配置。把选错同步方向提前暴露给操作人。</p></article></div><h3 class="sub-heading">三项长期风险</h3><div class="grid-2"><article class="card card-neg searchable"><h4>宿主适配追不上版本 <span class="tag tag-infer">推断</span></h4><p>客户端的登录、平台、格式和加载规则会变。适配面越大，越容易出现同一动作在不同工具上含义不同。</p></article><article class="card card-neg searchable"><h4>同步与凭据信任 <span class="tag tag-infer">推断</span></h4><p>使用自建存储仍要管理可访问者与备份。影响范围和敏感字段若不可预判，用户容易在两台机器间来回覆盖。</p></article><article class="card card-neg searchable"><h4>接力导致成本或动作重复 <span class="tag tag-infer">推断</span></h4><p>备用模型能力、上下文和计价不同，已开始输出或触发工具以后重试可能重复动作或结算。</p></article></div></section>
+
+<footer class="footer"><details class="sources"><summary>参考来源与原始证据</summary><ol><li><strong>版本与覆盖</strong><p>产品基线为 2026-12-01 发布的 v4.0.46。同标签应用注册清单列出 18 个。README 的 12 个与官网 16 个是不同更新进度的清单。</p><p class="source-links"> <a href="https://github.com/farion1231/cc-switch/releases/tag/v4.0.46" rel="noreferrer">稳定发行</a> <a href="https://github.com/farion1231/cc-switch/blob/v4.0.46/src/config/appSpecs.ts" rel="noreferrer">应用列表与能力</a> <a href="https://github.com/farion1231/cc-switch/blob/v4.0.46/src-tauri/src/app_config.rs#L480-L522" rel="noreferrer">应用注册项</a> <a href="https://github.com/farion1231/cc-switch/blob/v4.0.46/docs/user-manual/zh/1-getting-started/1.2-installation.md" rel="noreferrer">安装要求</a> <a href="https://github.com/farion1231/cc-switch/blob/v4.0.46/README_ZH.md" rel="noreferrer">项目中文说明</a></p></li><li><strong>市场与快照</strong><p>2026-12-01 21:34（北京时间）公开镜像记录 GitHub 仓库 158,452 Stars、10,353 Forks。10 月 3 日 139.6k 来自站点独立快照，11 月 7 日 152,429 来自 Mid or Real。建仓日及发版统计见快照来源。五格权重和六维评分为编辑判断。</p><p class="source-links"> <a href="https://www.maliradar.cn/repo/farion1231/cc-switch" rel="noreferrer">码力雷达 GitHub 快照</a> <a href="https://midorreal.com/project/farion1231-cc-switch" rel="noreferrer">11 月 7 日星数</a> <a href="https://github.com/farion1231/cc-switch/releases" rel="noreferrer">正式发布列表</a> <a href="https://github.com/farion1231/cc-switch/releases/tag/v4.0.4" rel="noreferrer">首个 4.0 正式版</a></p></li><li><strong>商业与同类路线</strong><p>以项目官网和各路线的公开说明为准。桌面软件按 MIT 发布，分发修改版本时保留版权与许可声明。上游账号与付费按各供应商规则。</p><p class="source-links"> <a href="https://github.com/farion1231/cc-switch/blob/v4.0.46/LICENSE" rel="noreferrer">MIT 全文</a> <a href="https://ccswitch.io/zh/" rel="noreferrer">官网与赞助</a> <a href="https://github.com/farion1231/cc-switch/blob/v4.0.46/README_ZH.md" rel="noreferrer">同版项目赞助与推荐</a> <a href="https://usemagpie.ai/docs/routing-groups" rel="noreferrer">Magpie 路由组</a> <a href="https://github.com/yetone/magpie/blob/v0.1.4916/docs/reference.md" rel="noreferrer">Magpie 稳定版参考</a> <a href="https://github.com/SaladDay/cc-switch-cli" rel="noreferrer">CC Switch CLI</a> <a href="https://docs.litellm.ai/docs/proxy/client_setup/overview" rel="noreferrer">LiteLLM Proxy</a></p></li><li><strong>添加、切换、探测与接力</strong><p>同版手册说明连通检测只查看网络可达。v3.16.3 以前的流式模型检查属于历史行为。授权错误受渠道类型、模式与候选资格影响。</p><p class="source-links"> <a href="https://github.com/farion1231/cc-switch/blob/v4.0.46/docs/user-manual/zh/2-providers/2.1-add.md" rel="noreferrer">自定义与统一供应商</a> <a href="https://github.com/farion1231/cc-switch/blob/v4.0.46/docs/user-manual/zh/2-providers/2.2-switch.md" rel="noreferrer">切换规则</a> <a href="https://github.com/farion1231/cc-switch/blob/v4.0.46/docs/user-manual/zh/4-proxy/4.5-model-test.md" rel="noreferrer">模型与连通性检测</a> <a href="https://github.com/farion1231/cc-switch/blob/v4.0.46/docs/user-manual/zh/4-proxy/4.3-failover.md" rel="noreferrer">故障转移</a> <a href="https://github.com/farion1231/cc-switch/blob/v4.0.46/src-tauri/src/proxy/forwarder.rs#L2560-L2601" rel="noreferrer">授权失败与继续尝试</a></p></li><li><strong>备份与平台差异</strong><p>手册记录上传、下载、导入确认和恢复入口。云快照应用包含托管 Skills，导入失败时有恢复分支。Antigravity 平台与账号行为见逐版记录。</p><p class="source-links"> <a href="https://github.com/farion1231/cc-switch/blob/v4.0.46/docs/user-manual/zh/1-getting-started/1.5-settings.md#数据" rel="noreferrer">数据设置</a> <a href="https://github.com/farion1231/cc-switch/blob/v4.0.46/src-tauri/src/services/sync_protocol.rs#L371-L395" rel="noreferrer">快照应用与恢复</a> <a href="https://github.com/farion1231/cc-switch/releases/tag/v4.0.33" rel="noreferrer">Windows 切号</a> <a href="https://github.com/farion1231/cc-switch/releases/tag/v4.0.38" rel="noreferrer">Linux 切号</a> <a href="https://github.com/farion1231/cc-switch/releases/tag/v4.0.44" rel="noreferrer">Antigravity 授权与额度</a></p></li><li><strong>社区与实际问题</strong><p>社区样本用于定位体验问题。#6384 与 4.0 修复相关，#8665 是组内接力需求，#6603 是多设备覆盖反馈。</p><p class="source-links"> <a href="https://www.reddit.com/r/ClaudeCode/comments/1t5xm50/tested_deepseek_v4_as_my_claude_code_backend_for/" rel="noreferrer">Reddit DeepSeek 使用记录</a> <a href="https://www.reddit.com/r/ClaudeCode/comments/1sm7tae/i_got_tired_of_opening_a_gui_to_switch_ai_coding/" rel="noreferrer">Reddit 远程切换 Skill</a> <a href="https://github.com/farion1231/cc-switch/issues/6384" rel="noreferrer">Codex 401 #6384</a> <a href="https://github.com/farion1231/cc-switch/issues/8665" rel="noreferrer">组内接力 #8665</a> <a href="https://github.com/farion1231/cc-switch/issues/6603" rel="noreferrer">同步反馈 #6603</a></p></li><li><strong>验证范围</strong><p>图表和交互使用离线 HTML 阅读与自动化核验。CC Switch 行为依据发布、同版手册、公开产品规则和问题记录。真实账号、跨设备写入及生产请求耗时留待对应环境测量。</p><p class="source-links"></p></li></ol></details><time datetime="2026-12-02">分析日期 2026-12-02</time></footer></main></div><script>    const html = document.documentElement;
+    const themeButtons = [...document.querySelectorAll('.theme-toggle')];
+    let theme = 'light';
+    try { theme = localStorage.getItem('cc-switch-report-theme') || theme; } catch {}
+    function setTheme(value) {
+      html.dataset.theme = value;
+      themeButtons.forEach(button => button.setAttribute('aria-pressed', String(value === 'dark')));
+      try { localStorage.setItem('cc-switch-report-theme', value); } catch {}
+    }
+    setTheme(theme);
+    themeButtons.forEach(button => button.addEventListener('click', () =>
+      setTheme(html.dataset.theme === 'dark' ? 'light' : 'dark')));
+
+    const filters = [...document.querySelectorAll('[data-filter]')];
+    const specifications = [...document.querySelectorAll('.spec-card')];
+    const searchable = [...document.querySelectorAll('.searchable')];
+    const searchInputs = [...document.querySelectorAll('input[type=search]')];
+    let activeFilter = 'all';
+    let query = '';
+    const originalExpansion = new Map();
+    function applyFilter() {
+      filters.forEach(button => {
+        const active = button.dataset.filter === activeFilter;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+      specifications.forEach(card => {
+        const visible = activeFilter === 'all' || card.dataset.category === activeFilter;
+        card.hidden = !visible && !(query && card.classList.contains('search-hit'));
+      });
+    }
+    filters.forEach(button => button.addEventListener('click', () => {
+      if (query) updateSearch('');
+      activeFilter = button.dataset.filter;
+      applyFilter();
+    }));
+    function firstHit() {
+      const hit = document.querySelector('.search-hit');
+      if (hit) hit.scrollIntoView({ block: 'start' });
+    }
+    function updateSearch(value) {
+      const next = value.trim().toLowerCase();
+      if (!query && next) specifications.forEach(card => originalExpansion.set(card, card.open));
+      if (query && !next) originalExpansion.forEach((open, card) => { card.open = open; });
+      query = next;
+      let hits = 0;
+      searchable.forEach(item => {
+        const match = Boolean(query) && item.textContent.toLowerCase().includes(query);
+        item.classList.toggle('search-hit', match);
+        item.classList.toggle('search-dim', Boolean(query) && !match);
+        if (match) {
+          hits += 1;
+          if (item.matches('.spec-card')) item.open = true;
+        } else if (query && originalExpansion.has(item)) {
+          item.open = originalExpansion.get(item);
+        }
+      });
+      for (const input of searchInputs) {
+        if (input.value !== value) input.value = value;
+        const wrapper = input.closest('.search-wrap');
+        wrapper.querySelector('.clear-search').hidden = !value;
+        const status = wrapper.querySelector('.search-status');
+        status.hidden = !query;
+        status.querySelector('span').textContent = hits ? '命中 ' + hits + ' 处内容' : '未找到匹配内容';
+        status.querySelector('button').hidden = !hits;
+      }
+      applyFilter();
+    }
+    for (const input of searchInputs) {
+      const wrapper = input.closest('.search-wrap');
+      input.addEventListener('input', () => updateSearch(input.value));
+      input.addEventListener('keydown', event => {
+        if (event.key === 'Enter') firstHit();
+        if (event.key === 'Escape') updateSearch('');
+      });
+      wrapper.querySelector('.clear-search').addEventListener('click', () => {
+        updateSearch('');
+        input.focus();
+      });
+      wrapper.querySelector('.first-hit').addEventListener('click', firstHit);
+    }
+
+    const stepButtons = [...document.querySelectorAll('.step-btn')];
+    const stepCanvas = document.querySelector('#steps-canvas');
+    let currentStep = '';
+    function focusStep(id) {
+      currentStep = id;
+      stepCanvas.classList.toggle('has-focus', Boolean(id));
+      stepCanvas.querySelectorAll('[data-steps]').forEach(element => {
+        element.classList.toggle('lit', Boolean(id) && element.dataset.steps.split(',').includes(id));
+      });
+      stepButtons.forEach(button => {
+        const active = button.dataset.step === id;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+    }
+    stepButtons.forEach(button => button.addEventListener('click', () => {
+      focusStep(currentStep === button.dataset.step ? '' : button.dataset.step);
+    }));
+    document.querySelector('#step-reset').addEventListener('click', () => focusStep(''));
+
+    const progress = document.querySelector('#progressBar');
+    const chapters = [...document.querySelectorAll('.chapter')];
+    const links = [...document.querySelectorAll('.toc a, .mobile-toc-strip a')];
+    function syncReadingPosition() {
+      const distance = Math.max(1, html.scrollHeight - innerHeight);
+      progress.style.width = Math.min(100, scrollY / distance * 100) + '%';
+      const active = chapters.filter(chapter => chapter.getBoundingClientRect().top <= 168).at(-1);
+      links.forEach(link => {
+        const selected = active && link.hash === '#' + active.id;
+        link.classList.toggle('active', Boolean(selected));
+        if (selected) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+    }
+    addEventListener('scroll', syncReadingPosition, { passive: true });
+    addEventListener('resize', syncReadingPosition);
+    syncReadingPosition();
+</script>
+<nav class="panda-portal-pill" aria-label="Panda AI 站点导航">
+  <a href="/#discover" title="返回 Panda AI 拆解目录"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span>全部 48 份笔记</span></a>
+  <span class="sep" aria-hidden="true"></span>
+  <a href="https://github.com/Builder-Vic/open-product-notes" target="_blank" rel="noopener noreferrer" title="GitHub 开源仓库"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.41-5.27 5.69.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg><span>GitHub</span></a>
+</nav>
+
+</body></html>

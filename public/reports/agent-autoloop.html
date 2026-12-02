@@ -1,0 +1,1367 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Agent Autoloop 产品拆解笔记 — 让命令行 Agent 接活，遇到关口再找人 | Panda AI</title><style>
+    /* ==========================================================================
+       Executive Editorial Brief Design Tokens (v6)
+       深色聚焦封面 × 清晰三级语义色阶 × 高对比重点锚点 × 克制研报呼吸感
+       ========================================================================== */
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-subtle: #f1f3f6;
+      --surface-hover: #eaedf2;
+
+      /* 深色封面与强焦点墨色 */
+      --hero-bg: linear-gradient(135deg, #0f172a 0%, #172554 58%, #1e3a8a 100%);
+      --hero-card: rgba(255, 255, 255, 0.08);
+      --hero-card-border: rgba(255, 255, 255, 0.14);
+
+      --border: #e2e6ee;
+      --border-strong: #c8d0de;
+
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --ink-3: #64748b;
+
+      --accent: #2563eb;
+      --accent-deep: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+
+      --pos: #047857;
+      --pos-soft: #ecfdf5;
+      --pos-border: #a7f3d0;
+
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --warn-border: #fcd34d;
+
+      --neg: #be123c;
+      --neg-soft: #fff1f2;
+      --neg-border: #fecdd3;
+
+      --radius-sm: 6px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.03);
+      --shadow-hero: 0 14px 36px rgba(15, 23, 42, 0.16);
+
+      --font: "Inter", "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+      --sidebar-w: 248px;
+      --content-max: 910px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --surface-subtle: #191f2e;
+      --surface-hover: #21293c;
+
+      --hero-bg: linear-gradient(135deg, #111827 0%, #1e293b 55%, #172554 100%);
+      --hero-card: rgba(255, 255, 255, 0.07);
+      --hero-card-border: rgba(255, 255, 255, 0.14);
+
+      --border: #232b3d;
+      --border-strong: #36425c;
+
+      --ink: #f8fafc;
+      --ink-2: #cbd5e1;
+      --ink-3: #94a3b8;
+
+      --accent: #60a5fa;
+      --accent-deep: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --accent-border: rgba(96, 165, 250, 0.34);
+
+      --pos: #34d399;
+      --pos-soft: rgba(52, 211, 153, 0.12);
+      --pos-border: rgba(52, 211, 153, 0.3);
+
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.12);
+      --warn-border: rgba(251, 191, 36, 0.3);
+
+      --neg: #fb7185;
+      --neg-soft: rgba(251, 113, 133, 0.12);
+      --neg-border: rgba(251, 113, 133, 0.3);
+
+      --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.25);
+      --shadow-hero: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .ico {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* ================= 顶部阅读进度条 ================= */
+    .progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2.5px;
+      width: 0%;
+      background: var(--accent);
+      z-index: 100;
+      transition: width 80ms linear;
+    }
+
+    /* ================= 主体双栏骨架（左侧吸顶目录 + 右侧研报正文） ================= */
+    .shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 28px;
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      gap: 44px;
+      align-items: start;
+    }
+
+    /* 左侧目录 */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 28px 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      overflow-y: auto;
+    }
+
+    .side-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .side-brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .side-brand-sub {
+      font-size: 12px;
+      color: var(--ink-3);
+      margin-top: 2px;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: border-color 140ms var(--ease);
+    }
+
+    .icon-btn:hover { border-color: var(--border-strong); color: var(--ink); }
+
+    .side-search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .side-search:focus-within { border-color: var(--accent); }
+
+    .side-search input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font-size: 13px;
+      font-family: var(--font);
+    }
+
+    .side-search input::placeholder { color: var(--ink-3); }
+
+    .search-count {
+      font-size: 11.5px;
+      color: var(--ink-3);
+      min-height: 18px;
+      margin-top: -12px;
+    }
+
+    .toc-group-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-3);
+      margin: 4px 0 6px 10px;
+      letter-spacing: 0.02em;
+    }
+
+    .toc {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .toc a {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      color: var(--ink-2);
+      transition: background 140ms var(--ease), color 140ms var(--ease);
+    }
+
+    .toc a:hover {
+      background: var(--surface-hover);
+      color: var(--ink);
+    }
+
+    .toc a.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .toc-num {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      opacity: 0.7;
+      width: 18px;
+    }
+
+    .side-ratio {
+      margin-top: auto;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--ink-3);
+      line-height: 1.55;
+    }
+
+    .ratio-bar {
+      height: 6px;
+      border-radius: 99px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      display: flex;
+      margin: 8px 0 6px;
+    }
+
+    .ratio-a { width: 65%; background: var(--accent); }
+    .ratio-b { width: 35%; background: var(--border-strong); }
+
+    /* 移动端顶栏 */
+    .mobile-bar {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mobile-toc-strip {
+      display: none;
+      overflow-x: auto;
+      white-space: nowrap;
+      padding: 8px 16px;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .mobile-toc-strip a {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 12.5px;
+      color: var(--ink-2);
+      background: var(--surface-subtle);
+      margin-right: 6px;
+    }
+
+    /* ================= 主阅读区 ================= */
+    .main {
+      max-width: var(--content-max);
+      padding: 36px 0 96px;
+      min-width: 0;
+    }
+
+    /* 报告封面头：深邃墨蓝 Hero 卡片，一眼建立视觉重心 */
+    .report-header {
+      background: var(--hero-bg);
+      color: #f8fafc;
+      border-radius: 20px;
+      padding: 32px 34px 28px;
+      margin-bottom: 40px;
+      box-shadow: var(--shadow-hero);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .report-header::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(600px circle at 92% 8%, rgba(96, 165, 250, 0.24), transparent 55%);
+      pointer-events: none;
+    }
+
+    .report-header > * { position: relative; z-index: 1; }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      font-size: 12.5px;
+      color: rgba(226, 232, 240, 0.78);
+      margin-bottom: 16px;
+    }
+
+    .meta-strip a {
+      color: #93c5fd;
+      font-weight: 600;
+    }
+
+    .meta-strip a:hover { text-decoration: underline; }
+
+    .report-title {
+      margin: 0 0 12px;
+      font-size: clamp(26px, 3.4vw, 36px);
+      font-weight: 800;
+      line-height: 1.24;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+      color: #ffffff;
+    }
+
+    .report-lead {
+      margin: 0 0 24px;
+      font-size: 15.5px;
+      line-height: 1.68;
+      color: rgba(226, 232, 240, 0.9);
+      max-width: 780px;
+    }
+
+    /* 关键数据条（深色封面上的高对比半透明仪表卡） */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat-card {
+      background: var(--hero-card);
+      border: 1px solid var(--hero-card-border);
+      border-radius: var(--radius-md);
+      padding: 14px 15px;
+      backdrop-filter: blur(8px);
+    }
+
+    .stat-card:first-child {
+      background: rgba(59, 130, 246, 0.24);
+      border-color: rgba(147, 197, 253, 0.45);
+    }
+
+    .stat-label {
+      font-size: 11.5px;
+      color: rgba(203, 213, 225, 0.82);
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+
+    .stat-val {
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: #ffffff;
+    }
+
+    .stat-card:first-child .stat-val { color: #fde68a; }
+
+    .stat-hint {
+      font-size: 11.5px;
+      color: rgba(203, 213, 225, 0.72);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    /* 章节排版 */
+    .chapter {
+      padding-top: 48px;
+      margin-top: 48px;
+      border-top: 1px solid var(--border);
+      scroll-margin-top: 24px;
+    }
+
+    .chapter:first-of-type {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .ch-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .ch-weight {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 1px 8px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .ch-title {
+      margin: 0 0 10px;
+      font-size: 24px;
+      font-weight: 750;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+    }
+
+    .ch-verdict {
+      margin: 0 0 24px;
+      padding: 16px 20px;
+      border-left: 4px solid var(--accent);
+      background: linear-gradient(90deg, var(--accent-soft) 0%, var(--surface) 65%);
+      border-top: 1px solid var(--accent-border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      font-size: 15.2px;
+      color: var(--ink);
+      line-height: 1.7;
+      box-shadow: var(--shadow-card);
+    }
+
+    .sub-heading {
+      margin: 30px 0 14px;
+      font-size: 17px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 证据置信度标签 */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 8px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .tag-fact { background: var(--pos-soft); color: var(--pos); border-color: var(--pos-border); }
+    .tag-infer { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+    .tag-risk { background: var(--neg-soft); color: var(--neg); border-color: var(--neg-border); }
+    .tag-warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-border); }
+    .tag-neutral { background: var(--surface-subtle); color: var(--ink-2); border-color: var(--border); }
+
+    /* 结论要点清单 */
+    .takeaway-list {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .takeaway-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 18px;
+      display: grid;
+      grid-template-columns: 30px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      box-shadow: var(--shadow-card);
+    }
+
+    .takeaway-idx {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      margin-top: 1px;
+    }
+
+    .takeaway-item:last-child .takeaway-idx {
+      background: var(--neg);
+    }
+
+    .takeaway-item strong { color: var(--ink); }
+    .takeaway-item p { margin: 0; color: var(--ink-2); font-size: 14.5px; }
+
+    /* 六维评分条 */
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .score-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .score-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+
+    .score-dim { font-size: 13.5px; font-weight: 700; }
+    .score-num { font-size: 15px; font-weight: 750; color: var(--accent); }
+
+    .score-track {
+      height: 5px;
+      border-radius: 99px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .score-fill { height: 100%; background: var(--accent); border-radius: 99px; }
+    .score-reason { font-size: 12.5px; color: var(--ink-3); line-height: 1.5; }
+
+    /* 图表容器 */
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      margin-bottom: 20px;
+    }
+
+    .chart-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .chart-title { font-size: 15.5px; font-weight: 700; margin: 0; }
+    .chart-sub { font-size: 12.5px; color: var(--ink-3); }
+
+    .caveat {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      font-size: 12.5px;
+      color: var(--ink-3);
+      line-height: 1.55;
+    }
+
+    /* 驱动因素条 */
+    .driver-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .driver-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+    }
+
+    .driver-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .driver-name { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .driver-desc { font-size: 14px; color: var(--ink-2); margin: 0; }
+
+    .dots {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .dot.on { background: var(--accent); border-color: var(--accent); }
+
+    /* 时间线阶段卡片 */
+    .phase-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .phase-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .phase-card.risk-border { border-color: var(--neg-border); background: color-mix(in srgb, var(--neg-soft) 45%, var(--surface)); }
+
+    .phase-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-3);
+    }
+
+    .phase-card h4 { margin: 0; font-size: 15.5px; font-weight: 700; }
+    .phase-card p { margin: 0; font-size: 13.8px; color: var(--ink-2); line-height: 1.62; }
+    .phase-lesson {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    /* 通用表格 */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      margin-bottom: 18px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.8px;
+      line-height: 1.58;
+    }
+
+    th {
+      text-align: left;
+      padding: 11px 14px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      color: var(--ink-2);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr.self-row td { background: var(--accent-soft); color: var(--ink); }
+    td strong { color: var(--ink); }
+
+    /* 产品架构图与 Archify 步骤联动图样式（融合 diagram-design + archify） */
+    .diagram-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--ink-3);
+      align-items: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+    }
+
+    .legend-swatch.focal { background: var(--accent-deep); border-color: var(--accent-deep); border-width: 1.5px; }
+    .legend-swatch.risk { background: var(--warn-soft); border-color: var(--warn); }
+    .legend-swatch.bg { background: var(--surface-subtle); border-style: dashed; }
+
+    .step-diagram-split {
+      display: grid;
+      grid-template-columns: 272px minmax(0, 1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .step-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .step-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      transition: border-color 140ms var(--ease), background 140ms var(--ease);
+    }
+
+    .step-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+    }
+
+    .step-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .step-btn-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    .step-btn-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink-2);
+    }
+
+    .step-btn.active .step-btn-num {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .step-btn-desc {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--ink-3);
+    }
+
+    .step-canvas {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    .svg-node, .svg-edge {
+      transition: opacity 180ms var(--ease);
+    }
+
+    .step-canvas.has-focus .svg-node:not(.lit),
+    .step-canvas.has-focus .svg-edge:not(.lit) {
+      opacity: 0.24;
+    }
+
+    .step-canvas.has-focus .svg-node.lit rect.node-box {
+      stroke: var(--accent);
+      stroke-width: 2;
+    }
+
+    /* 用户旅程横条 */
+    .journey-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .journey-step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: 126px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .journey-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .journey-stage strong { font-size: 14.5px; }
+    .journey-time { font-size: 12px; color: var(--ink-3); font-family: var(--font-mono); }
+
+    .journey-body { font-size: 14px; color: var(--ink-2); }
+    .journey-body p { margin: 0 0 6px; }
+    .journey-body p:last-child { margin-bottom: 0; }
+    .journey-note { font-size: 13.5px; color: var(--ink); background: var(--surface-subtle); padding: 8px 12px; border-radius: var(--radius-sm); margin-top: 8px; }
+
+    /* 杀手功能：交互式反向 PRD 规格卡（可展开/筛选） */
+    .pill-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .pill-tab {
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      transition: all 140ms var(--ease);
+    }
+
+    .pill-tab:hover { border-color: var(--border-strong); color: var(--ink); }
+    .pill-tab.active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+    .spec-stack {
+      display: grid;
+      gap: 14px;
+    }
+
+    .spec-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .spec-trigger {
+      width: 100%;
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: left;
+      transition: background 140ms var(--ease);
+    }
+
+    .spec-trigger:hover { background: var(--surface-hover); }
+
+    .spec-head-left { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .spec-title { font-size: 16.5px; font-weight: 750; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .spec-sub { font-size: 13.5px; color: var(--ink-3); }
+
+    .chev { transition: transform 180ms var(--ease); color: var(--ink-3); }
+    .spec-card.open .chev { transform: rotate(180deg); color: var(--ink); }
+
+    .spec-body {
+      display: none;
+      padding: 0 22px 22px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .spec-card.open .spec-body { display: block; }
+
+    .spec-grid {
+      padding-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .spec-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 17px;
+    }
+
+    .spec-box h5 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-3);
+    }
+
+    .spec-box ul {
+      margin: 0;
+      padding-left: 17px;
+      font-size: 13.8px;
+      color: var(--ink-2);
+      line-height: 1.65;
+    }
+
+    .spec-box li + li { margin-top: 6px; }
+    .spec-box strong { color: var(--ink); }
+
+    /* 双栏卡片 */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+
+    .card h4 { margin: 0 0 8px; font-size: 15.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .card p { margin: 0; font-size: 14px; color: var(--ink-2); line-height: 1.65; }
+    .card ul { margin: 8px 0 0; padding-left: 18px; font-size: 13.8px; color: var(--ink-2); line-height: 1.65; }
+    .card li + li { margin-top: 5px; }
+    .card strong { color: var(--ink); }
+
+    /* 借鉴卡：按 P0 / P1 / 避坑拉出清晰语义顶边色条 */
+    .borrow-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .borrow-row:has(.tag-fact) { border-top-color: var(--pos); }
+    .borrow-row:has(.tag-risk) {
+      border-top-color: var(--neg);
+      background: color-mix(in srgb, var(--neg-soft) 40%, var(--surface));
+    }
+
+    .chart-card, .spec-card, .card, .phase-card, .driver-row, .score-card {
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-pos { border-top: 3px solid var(--pos); }
+    .card-neg { border-top: 3px solid var(--neg); }
+    .card-warn { border-top: 3px solid var(--warn); }
+    .card-accent { border-top: 3px solid var(--accent); }
+
+    .borrow-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .borrow-title { font-size: 16px; font-weight: 750; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .borrow-cols {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .borrow-cell {
+      background: var(--surface-subtle);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      font-size: 13.5px;
+      color: var(--ink-2);
+      line-height: 1.6;
+    }
+
+    .borrow-cell b { display: block; font-size: 12px; color: var(--ink-3); margin-bottom: 3px; }
+
+    /* 搜索高亮 */
+    .search-hit { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .search-dim { opacity: 0.28; }
+
+    .footer {
+      margin-top: 56px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--ink-3);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* ================= 响应式 ================= */
+    @media (max-width: 1024px) {
+      .shell { grid-template-columns: 1fr; gap: 0; padding: 0 20px; }
+      .sidebar { display: none; }
+      .mobile-bar { display: flex; }
+      .mobile-toc-strip { display: block; }
+      .main { padding-top: 24px; }
+      .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .step-diagram-split { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .shell { padding: 0 16px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .score-grid, .phase-grid, .spec-grid, .grid-2, .borrow-cols { grid-template-columns: 1fr; }
+      .journey-step { grid-template-columns: 1fr; gap: 8px; }
+      .chart-card { padding: 16px; }
+      .spec-trigger { padding: 15px 16px; }
+      .spec-body { padding: 0 16px 16px; }
+    }
+  
+
+[hidden] { display: none !important; }
+html { overflow-x: visible; }
+.shell > *, .step-diagram-split > * { min-width: 0; }
+button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.side-controls { display: grid; gap: 5px; }
+.side-controls .search-count { margin: 0; }
+.search-results { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 5px; max-height: 180px; overflow-y: auto; }
+.search-results button { display: block; width: 100%; padding: 5px 8px; text-align: left; font-size: 12px; border-radius: 4px; }
+.search-results button:hover { background: var(--accent-soft); }
+.report-header .stat-card:first-child { background: rgba(253,230,138,.14); border-color: rgba(253,230,138,.44); }
+.takeaway-item { grid-template-columns: 44px minmax(0,1fr); }
+.takeaway-idx { width: 40px; height: 40px; background: var(--accent-deep); font-size: 19px; }
+.takeaway-item p + p, .card p + p { margin-top: 7px; }
+.source-id { font-size: .72em; font-family: var(--font-mono); color: var(--ink-3); margin-left: .36em; white-space: nowrap; }
+.step-btn { min-width: 260px; }
+.step-canvas { min-width: 0; padding: 8px; background: var(--surface); }
+.flow-svg { display: block; width: 100%; max-width: 460px; height: auto; margin: auto; }
+.star-svg { display: block; width: 100%; min-width: 590px; height: auto; }
+.star-scroll { overflow-x: auto; }
+.lane-box { fill: var(--surface-subtle); stroke: var(--border-strong); stroke-width: 1; stroke-dasharray: 4 4; }
+.lane-text { fill: var(--ink-3); font-size: 12px; font-weight: 700; }
+.edge-line { stroke: var(--ink-3); stroke-width: 1.35; fill: none; }
+.svg-edge.branch .edge-line { stroke: var(--warn); stroke-dasharray: 4 3; }
+.edge-label rect { fill: var(--surface); stroke: var(--border); stroke-width: .65; }
+.edge-label text { fill: var(--ink-2); font-size: 11.5px; font-weight: 650; }
+.node-box { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1; }
+.node-title { font-size: 14.5px; font-weight: 750; fill: var(--ink); }
+.node-desc { font-size: 11.8px; fill: var(--ink-3); }
+.svg-node.focal .node-box { fill: var(--accent-deep); stroke: var(--accent-deep); }
+.svg-node.focal text { fill: #fff; }
+.svg-node.risk .node-box { fill: var(--warn-soft); stroke: var(--warn); }
+.svg-node.input .node-box { stroke-dasharray: 4 3; }
+.step-canvas.has-focus .svg-edge.lit .edge-line { stroke: var(--accent); stroke-width: 2.5; }
+figure.chart-card { margin-inline: 0; }
+.chart-card .text-path { margin: 10px 0 0; color: var(--ink-2); font-size: 13px; }
+.spec-box p { margin: 0; color: var(--ink-2); font-size: 14px; }
+.spec-box p + p { margin-top: 6px; }
+.spec-trigger .chev { flex: 0 0 auto; width: 9px; height: 9px; border-right: 1.5px solid; border-bottom: 1.5px solid; transform: rotate(45deg); }
+.spec-card.open .chev { transform: rotate(225deg); }
+.source-list { margin-top: 40px; padding: 14px 18px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+.source-list summary { cursor: pointer; font-weight: 750; }
+.source-list ol { padding-left: 24px; }
+.source-list li + li { margin-top: 13px; }
+.source-list a { color: var(--accent-deep); text-decoration: underline; text-underline-offset: 3px; margin-right: .8em; overflow-wrap: anywhere; }
+.source-list p { margin: 4px 0; color: var(--ink-2); font-size: 13px; }
+.sub-heading + .grid-2 { margin-bottom: 16px; }
+.review .borrow-cols { margin-top: 0; }
+.separate { margin-top: 18px; }
+.table-wrap td { overflow-wrap: anywhere; }
+.stat-card, .score-card { min-width: 0; }
+:root[data-theme="dark"] .svg-node.focal .node-box { fill: #1d4ed8; }
+@media (max-width: 1024px) {
+  .sidebar { position: static; display: flex; height: auto; gap: 12px; padding: 14px 0 6px; overflow: visible; }
+  .side-ratio, .toc-group-label { display: none; }
+  .toc { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); }
+  .toc a { align-items: flex-start; padding: 5px 6px; font-size: 12px; gap: 4px; }
+  .toc-num { flex: 0 0 16px; width: auto; }
+  .sidebar [data-nav] { display: contents; }
+}
+@media (max-width: 680px) {
+  .report-header { padding: 22px 18px; }
+  .toc { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .stat-card { padding: 10px 11px; }
+  .ch-title { font-size: 22px; }
+  .ch-verdict { padding: 12px 14px; }
+  .chapter { padding-top: 26px; margin-top: 26px; }
+  .table-wrap { padding: 0 12px; overflow: visible; }
+  .table-wrap table, .table-wrap tbody, .table-wrap tr, .table-wrap td { display: block; }
+  .table-wrap thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  .table-wrap tr { padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .table-wrap tr:last-child { border-bottom: 0; }
+  .table-wrap td { border: 0; padding: 4px 6px; }
+  .table-wrap td::before { content: attr(data-label); display: block; font-size: 11.5px; font-weight: 650; color: var(--ink-3); }
+  .table-wrap td:first-child::before { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: 0s !important; }
+}
+</style>
+<!-- pandaai-teardown-seo:start -->
+<meta name="description" content="定时、反馈和告警都可以派给已经登录的 Agent。一轮干完就退出。需要人决定时，卡片留下现场和选项，收到答复后再接着办。" />
+<meta name="keywords" content="Agent Autoloop, KKKKhazix/agent-autoloop, 开源产品拆解, AI产品经理, 反向PRD, open-product-notes, Panda AI" />
+<link rel="canonical" href="https://pandaai.me/reports/agent-autoloop.html" />
+<link rel="icon" href="/brand/favicon.ico" />
+<link rel="apple-touch-icon" href="/brand/panda-keycap-icon.png" />
+<meta property="og:site_name" content="Panda AI" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Agent Autoloop 产品拆解笔记 — 让命令行 Agent 接活，遇到关口再找人 | Panda AI" />
+<meta property="og:description" content="定时、反馈和告警都可以派给已经登录的 Agent。一轮干完就退出。需要人决定时，卡片留下现场和选项，收到答复后再接着办。" />
+<meta property="og:url" content="https://pandaai.me/reports/agent-autoloop.html" />
+<meta property="og:image" content="https://pandaai.me/brand/og-cover.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Agent Autoloop 产品拆解笔记 — 让命令行 Agent 接活，遇到关口再找人 | Panda AI" />
+<meta name="twitter:description" content="定时、反馈和告警都可以派给已经登录的 Agent。一轮干完就退出。需要人决定时，卡片留下现场和选项，收到答复后再接着办。" />
+<meta name="twitter:image" content="https://pandaai.me/brand/og-cover.png" />
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Agent Autoloop：让命令行 Agent 接活，遇到关口再找人", "description": "定时、反馈和告警都可以派给已经登录的 Agent。一轮干完就退出。需要人决定时，卡片留下现场和选项，收到答复后再接着办。", "url": "https://pandaai.me/reports/agent-autoloop.html", "image": "https://pandaai.me/brand/og-cover.png", "datePublished": "2026-12-02", "dateModified": "2026-12-02", "inLanguage": "zh-CN", "author": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me"}, "publisher": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me", "logo": {"@type": "ImageObject", "url": "https://pandaai.me/brand/panda-keycap-icon.png"}}, "about": {"@type": "SoftwareApplication", "name": "Agent Autoloop", "codeRepository": "https://github.com/KKKKhazix/agent-autoloop"}, "isPartOf": {"@type": "WebSite", "name": "Panda AI — Open Product Notes", "url": "https://pandaai.me"}}</script>
+<script id="pandaai-ga4" data-measurement-id="G-YMZTP6SZQZ">
+(() => {
+  const id = document.currentScript.dataset.measurementId;
+  if (location.hostname !== 'pandaai.me' || !/^G-[A-Z0-9]+$/.test(id)) return;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function(){ window.dataLayer.push(arguments); };
+  window.gtag('js', new Date());
+  window.gtag('config', id);
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+  document.head.appendChild(s);
+})();
+</script>
+<style id="pandaai-portal-bar-css">
+.panda-portal-pill{position:fixed;right:18px;bottom:18px;z-index:9999;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(18,18,18,.92);color:#f5f5f5;border:1px solid rgba(198,255,74,.32);box-shadow:0 14px 32px rgba(0,0,0,.35);backdrop-filter:blur(12px);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Inter",sans-serif;font-size:12px;font-weight:600;line-height:1}
+.panda-portal-pill a{color:#f5f5f5 !important;text-decoration:none !important;display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:999px;transition:background .15s ease,color .15s ease}
+.panda-portal-pill a:hover{background:rgba(198,255,74,.16);color:#C6FF4A !important}
+.panda-portal-pill .sep{width:1px;height:12px;background:rgba(255,255,255,.2)}
+@media print{.panda-portal-pill{display:none !important}}
+</style>
+<!-- pandaai-teardown-seo:end -->
+
+</head>
+<body><div class="progress-bar" id="progressBar" aria-hidden="true"></div>
+<div class="shell"><aside class="sidebar" aria-label="报告导航">
+<div class="side-brand"><div><div class="side-brand-title">Agent Autoloop</div><div class="side-brand-sub">产品深度拆解 · 2026-12-02</div></div>
+<button class="icon-btn" style="width:auto;padding:0 8px" id="themeToggle" type="button" aria-label="切换深浅主题" aria-pressed="false">深色</button></div>
+<div class="side-controls"><label class="side-search"><input id="searchInput" type="search" aria-label="搜索报告全文" placeholder="搜索功能、规则、验收点…" autocomplete="off"></label>
+<div class="search-count" id="searchCount" aria-live="polite"></div><div class="search-results" id="searchResults" hidden></div></div>
+<div data-nav><div class="toc-group-label">市场与增长 · 35%</div><nav class="toc" aria-label="市场与增长"><a href="#ch00"><span class="toc-num">00</span>结论与评分</a><a href="#ch01"><span class="toc-num">01</span>定位与增长</a></nav>
+<div class="toc-group-label" style="margin-top:14px">产品功能与规则 · 65%</div><nav class="toc" aria-label="产品功能与规则"><a href="#ch02"><span class="toc-num">02</span>从接活到交付</a><a href="#ch03"><span class="toc-num">03</span>七项功能规格</a><a href="#ch04"><span class="toc-num">04</span>异常与恢复</a><a href="#ch05"><span class="toc-num">05</span>质检与返工</a><a href="#ch06"><span class="toc-num">06</span>社区与借鉴</a><a href="#ch07"><span class="toc-num">07</span></a></nav></div>
+<div class="side-ratio"><strong>报告构成</strong><div class="ratio-bar"><div class="ratio-a"></div><div class="ratio-b"></div></div>65% 产品机制与使用体验<br>35% 定位、增长与商业</div>
+</aside><main class="main">
+<header class="report-header"><div class="meta-strip"><a href="https://github.com/KKKKhazix/agent-autoloop" target="_blank" rel="noreferrer">KKKKhazix / agent-autoloop</a><span>MIT</span><span>稳定版 v1.11.1</span><span>2026-12-02</span></div>
+<h1 class="report-title">Agent Autoloop<br>让命令行 Agent 接活，遇到关口再找人</h1>
+<p class="report-lead">定时、反馈和告警都可以派给已经登录的 Agent。一轮干完就退出。需要人决定时，卡片留下现场和选项，收到答复后再接着办。</p>
+<div class="stats-grid tabular"><div class="stat-card searchable" data-search-title="GitHub Stars"><div class="stat-label">GitHub Stars</div><div class="stat-val">7.0k</div><div class="stat-hint">公开仓库显示</div></div><div class="stat-card searchable" data-search-title="GitHub Forks"><div class="stat-label">GitHub Forks</div><div class="stat-val">1.3k</div><div class="stat-hint">公开仓库显示</div></div><div class="stat-card searchable" data-search-title="内置接单方式"><div class="stat-label">内置接单方式</div><div class="stat-val">6</div><div class="stat-hint">含通用命令接入</div></div><div class="stat-card searchable" data-search-title="通知通道"><div class="stat-label">通知通道</div><div class="stat-val">6</div><div class="stat-hint">桌面、飞书及四种模板</div></div><div class="stat-card searchable" data-search-title="文档主推场景"><div class="stat-label">文档主推场景</div><div class="stat-val">8</div><div class="stat-hint">从早报到上线交付</div></div></div></header>
+<section class="chapter" id="ch00"><div class="ch-kicker">00 · 执行摘要</div><h2 class="ch-title">把“盯着 Agent 干活”改成等结果、批例外</h2><div class="ch-verdict searchable" data-search-title="结论与评分"><span class="tag tag-infer">推断</span> Autoloop 最适合交给 Agent 反复处理的已知事项。人先定来源和权限，之后只在缺决定、连接中断或交付有疑点时接手。<sup class="source-id">[3, 4, 6, 7]</sup></div><div class="takeaway-list"><article class="takeaway-item searchable" data-search-title="后台接活有清晰的责任边界"><span class="takeaway-idx">01</span><div><p><strong>后台接活有清晰的责任边界</strong> <span class="tag tag-fact">事实</span><sup class="source-id">[3, 4]</sup></p><p>定时、GitHub / GitLab 事件、业务系统事件和手动运行都能进入规则。同一事项排队时有新信息，会合进待处理的一轮。来源给事实，接单人、工作位置和能做的动作由用户配置。</p></div></article><article class="takeaway-item searchable" data-search-title="真正省下的是等答案的时间"><span class="takeaway-idx">02</span><div><p><strong>真正省下的是等答案的时间</strong> <span class="tag tag-fact">事实</span><sup class="source-id">[4, 5]</sup></p><p>Agent 把问题和选项留在卡片，结束这一轮并退出。人可以晚一点再回。飞书先显示决定已记录，续办交卷之后才更新为「已执行」。</p></div></article><article class="takeaway-item searchable" data-search-title="公开传播靠一句话能讲清的演示"><span class="takeaway-idx">03</span><div><p><strong>公开传播靠一句话能讲清的演示</strong> <span class="tag tag-infer">推断</span><sup class="source-id">[1, 2]</sup></p><p>开源之初就能把定时唤起、飞书拍板和接着干串成一个故事。公开星标快照从 11 月 4 日的 1,042 上升至 11 月 30 日的 6,861，前几天已经积累了大量关注。</p></div></article><article class="takeaway-item searchable" data-search-title="交付有不同层级的证据"><span class="takeaway-idx">04</span><div><p><strong>交付有不同层级的证据</strong> <span class="tag tag-fact">事实</span><sup class="source-id">[4, 7]</sup></p><p>一轮历史可以追到触发缘由、执行者、回执和回答。代码交付模板还能核对合并后的线上版本。只配到合并的项目会明确显示交付范围。</p></div></article><article class="takeaway-item searchable" data-search-title="放手前先看 Agent 原有权限"><span class="takeaway-idx">05</span><div><p><strong>放手前先看 Agent 原有权限</strong> <span class="tag tag-fact">事实</span><sup class="source-id">[6]</sup></p><p>“先问我”依赖 Agent 遵守步骤。对通用命令，能访问的文件和能执行的动作取决于底层程序。高风险任务的安全边界从配置接单人时就开始。</p></div></article></div><h3 class="sub-heading">六维评分</h3><div class="score-grid"><div class="score-card searchable" data-search-title="定位与差异化"><div class="score-top"><span class="score-dim">定位与差异化</span><span class="score-num tabular">4.7 / 5</span></div><div class="score-track"><div class="score-fill" style="width:94.0%"></div></div><div class="score-reason">同一套事件和回执规则可接多家 Agent，适合重复的后台事项。</div></div><div class="score-card searchable" data-search-title="首次上手"><div class="score-top"><span class="score-dim">首次上手</span><span class="score-num tabular">3.3 / 5</span></div><div class="score-track"><div class="score-fill" style="width:66.0%"></div></div><div class="score-reason">试跑把提问到续办缩到一次选择。首次安装、登录、通知配置仍分属不同入口。</div></div><div class="score-card searchable" data-search-title="人机交接"><div class="score-top"><span class="score-dim">人机交接</span><span class="score-num tabular">4.5 / 5</span></div><div class="score-track"><div class="score-fill" style="width:90.0%"></div></div><div class="score-reason">规则、轮次、卡片分别可查，方便看出决定已收还是工作已完。</div></div><div class="score-card searchable" data-search-title="恢复与交付"><div class="score-top"><span class="score-dim">恢复与交付</span><span class="score-num tabular">4.3 / 5</span></div><div class="score-track"><div class="score-fill" style="width:86.0%"></div></div><div class="score-reason">有重试停止线、回执修复和线上版本核对。通用接入的连续性偏弱。</div></div><div class="score-card searchable" data-search-title="增长与社区"><div class="score-top"><span class="score-dim">增长与社区</span><span class="score-num tabular">4.2 / 5</span></div><div class="score-track"><div class="score-fill" style="width:84.0%"></div></div><div class="score-reason">建仓当月达到约 7 千星，中文作者分发与社区补齐平台细节并行。</div></div><div class="score-card searchable" data-search-title="权限与信任"><div class="score-top"><span class="score-dim">权限与信任</span><span class="score-num tabular">3.5 / 5</span></div><div class="score-track"><div class="score-fill" style="width:70.0%"></div></div><div class="score-reason">有权限分档和回答人校验，实际保护随 Agent 接法和部署身份变化。</div></div></div><p><small>评分为产品判断，5 分代表同类场景下的成熟体验。</small></p></section><section class="chapter" id="ch01"><div class="ch-kicker">01 · 定位、增长与商业</div><h2 class="ch-title">从开源发布到约 7 千星，传播的是一条完整工作路径</h2><div class="ch-verdict searchable" data-search-title="定位与增长"><span class="tag tag-infer">推断</span> 多数用户首先能理解“让它先干、遇到关口发卡”。复用命令行 Agent 和一组具体场景，让这个点子有可立即试用的入口。<sup class="source-id">[1, 2, 3, 8]</sup></div><figure class="chart-card searchable"><figcaption class="chart-head"><div><h3 class="chart-title">星标快照与产品事件</h3><div class="chart-sub">GitHub 累计 Stars · 2026 年 11 月</div></div></figcaption><div class="star-scroll" role="region" aria-label="星标曲线，窄屏可横向滚动" tabindex="0"><svg class="star-svg" viewBox="0 0 748 302" role="img" aria-label="11 月 4 日 1042 星，11 月 12 日 4552 星，11 月 30 日 6861 星。11 月 3 日无快照。" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="star-fill" x2="0%" y2="100%"><stop stop-color="var(--accent)" stop-opacity=".23"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".025"/></linearGradient></defs><line x1="52" x2="716" y1="213.0" y2="213.0" stroke="var(--border-strong)" stroke-dasharray="3 5"/><text x="45" y="217.0" text-anchor="end" fill="var(--ink-3)" font-size="11">0</text><line x1="52" x2="716" y1="170.25" y2="170.25" stroke="var(--border-strong)" stroke-dasharray="3 5"/><text x="45" y="174.25" text-anchor="end" fill="var(--ink-3)" font-size="11">1,750</text><line x1="52" x2="716" y1="127.5" y2="127.5" stroke="var(--border-strong)" stroke-dasharray="3 5"/><text x="45" y="131.5" text-anchor="end" fill="var(--ink-3)" font-size="11">3,500</text><line x1="52" x2="716" y1="84.75" y2="84.75" stroke="var(--border-strong)" stroke-dasharray="3 5"/><text x="45" y="88.75" text-anchor="end" fill="var(--ink-3)" font-size="11">5,250</text><line x1="52" x2="716" y1="42.0" y2="42.0" stroke="var(--border-strong)" stroke-dasharray="3 5"/><text x="45" y="46.0" text-anchor="end" fill="var(--ink-3)" font-size="11">7,000</text><polygon points="84.6,213 84.6,187.5 107.2,145.7 129.8,130.0 175.0,115.5 265.4,101.8 355.8,77.4 423.6,67.9 514.0,58.4 604.4,50.0 672.2,45.4 672.2,213" fill="url(#star-fill)"/><polyline points="84.6,187.5 107.2,145.7 129.8,130.0 175.0,115.5 265.4,101.8 355.8,77.4 423.6,67.9 514.0,58.4 604.4,50.0 672.2,45.4" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linejoin="round"/><line x1="62" x2="80.6" y1="187.54542857142857" y2="187.54542857142857" stroke="var(--ink-3)" stroke-dasharray="3 3"/><circle cx="84.6" cy="187.54542857142857" r="3.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.7"/><text x="100" y="204" text-anchor="start" fill="var(--ink)" font-size="12" font-weight="700">1,042</text><circle cx="107.2" cy="145.6992857142857" r="3.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.7"/><text x="71" y="141" text-anchor="start" fill="var(--ink)" font-size="12" font-weight="700">2,755</text><circle cx="129.8" cy="129.9917142857143" r="3.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.7"/><circle cx="175.0" cy="115.50557142857143" r="3.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.7"/><circle cx="265.4" cy="101.80114285714286" r="3.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.7"/><text x="272" y="120" text-anchor="start" fill="var(--ink)" font-size="12" font-weight="700">4,552</text><circle cx="355.8" cy="77.37257142857143" r="3.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.7"/><circle cx="423.6" cy="67.86985714285714" r="3.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.7"/><text x="432.6" y="58.86985714285714" text-anchor="start" fill="var(--ink)" font-size="12" font-weight="700">5,941</text><circle cx="514.0" cy="58.44042857142858" r="3.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.7"/><circle cx="604.4000000000001" cy="50.037000000000006" r="3.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.7"/><circle cx="672.2" cy="45.39557142857143" r="3.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.7"/><text x="679.2" y="33.39557142857143" text-anchor="end" fill="var(--ink)" font-size="12" font-weight="700">6,861</text><line x1="62" x2="695" y1="247" y2="247" stroke="var(--border-strong)"/><line x1="62.0" x2="62.0" y1="241" y2="252" stroke="var(--accent)"/><text x="62.0" y="270" text-anchor="start" fill="var(--ink-2)" font-size="11.7">11/03 建仓</text><line x1="107.2" x2="107.2" y1="241" y2="252" stroke="var(--accent)"/><text x="107.2" y="291" text-anchor="start" fill="var(--ink-2)" font-size="11.7">11/05 稳定版分发</text><line x1="197.60000000000002" x2="197.60000000000002" y1="241" y2="252" stroke="var(--accent)"/><text x="197.60000000000002" y="270" text-anchor="middle" fill="var(--ink-2)" font-size="11.7">11/09 趋势榜</text><line x1="672.2" x2="672.2" y1="241" y2="252" stroke="var(--accent)"/><text x="672.2" y="270" text-anchor="end" fill="var(--ink-2)" font-size="11.7">11/30 审查规则调整</text><line x1="694.8000000000001" x2="694.8000000000001" y1="241" y2="252" stroke="var(--accent)"/><text x="694.8000000000001" y="291" text-anchor="end" fill="var(--ink-2)" font-size="11.7">12/01 最新发版</text></svg></div><div class=caveat>折线连接 Agent Data Co 的有日期快照。左侧虚线标记建仓至首个快照的缺口，事件轨道独立于星标数。封面采用 12 月 1 日 GitHub 显示值。</div></figure><h3 class="sub-heading">四个可以追溯的阶段</h3><div class="phase-grid"><article class="phase-card searchable"><div class="phase-meta">11/03–11/06<span class="tag tag-fact">事实</span></div><h4>自用工具发布，最早一波关注集中涌入<sup class="source-id">[1, 2]</sup></h4><p>11 月 3 日建仓。作者公开自己的后台自动化做法。11 月 4 日起有每日快照，三天从 1,042 到 3,398 星。11 月 5 日发布 v1.1.0，安装与更新自此跟随稳定版。</p></article><article class="phase-card searchable"><div class="phase-meta">11/08–11/12<span class="tag tag-fact">事实</span></div><h4>进入公开榜单，接入面变宽<sup class="source-id">[1, 2]</sup></h4><p>RepoRadar 记录 11 月 8、9 日两次日榜第一。11 月 6 日发布原生 Windows 支持，公开快照从 3,991 增至 4,552。使用 Windows 或混合电脑的团队可以开始评估。</p></article><article class="phase-card searchable"><div class="phase-meta">11/13–11/23<span class="tag tag-fact">事实</span></div><h4>增长持续，场景覆盖从处理扩到验证<sup class="source-id">[1, 3]</sup></h4><p>公开快照达到 6,327 星。11 月 22 日的发版开始说明飞书送达失败的原因和处理路径。当前模板包含网站恢复后更新原卡、反馈修复后的再核验和飞书摘要等可复用流程。</p></article><article class="phase-card searchable"><div class="phase-meta">11/24–12/01<span class="tag tag-fact">事实</span></div><h4>接近 7 千星，开始修交付的边角<sup class="source-id">[1, 2, 9]</sup></h4><p>11 月 30 日第三方快照为 6,861 星。11 月 22 日至 12 月 1 日，GitHub 列出 10 个正式发版。v1.11.0 调整审查两轮后的返工处理，次日 v1.11.1 修复中台地址带尾部斜杠时诊断误报。</p></article></div><h3 class="sub-heading">为什么会被收藏与分发</h3><div class="driver-list"><div class="driver-row searchable" data-search-title="飞书拍板可以直接演示"><div class="driver-top"><div class="driver-name">飞书拍板可以直接演示 <span class="tag tag-infer">推断</span><sup class="source-id">[2, 3]</sup></div><div class="dots" role="img" aria-label="权重 5 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span></div></div><p class="driver-desc">删除、花钱、外发时让人接手，结果回原会话。演示一次比解释调度名词更容易，让已经用 Agent 的人迅速认出自己的工作。</p></div><div class="driver-row searchable" data-search-title="沿用已有 Agent，试错成本低"><div class="driver-top"><div class="driver-name">沿用已有 Agent，试错成本低 <span class="tag tag-infer">推断</span><sup class="source-id">[3]</sup></div><div class="dots" role="img" aria-label="权重 5 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span></div></div><p class="driver-desc">用户可以先接在用的 Claude Code 或 Codex，复用工作目录和授权。愿意尝试的个人用户不必先迁移整套工作。</p></div><div class="driver-row searchable" data-search-title="作者先讲真实来历与触发场景"><div class="driver-top"><div class="driver-name">作者先讲真实来历与触发场景 <span class="tag tag-infer">推断</span><sup class="source-id">[1, 2]</sup></div><div class="dots" role="img" aria-label="权重 4 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span></div></div><p class="driver-desc">作者以自身的日常后台工作开篇，读者能拿巡检、早报和待处理事项对号入座。开源初期上涨与公开传播在时间上接近。</p></div><div class="driver-row searchable" data-search-title="模板一眼看得到产物和确认人"><div class="driver-top"><div class="driver-name">模板一眼看得到产物和确认人 <span class="tag tag-infer">推断</span><sup class="source-id">[3]</sup></div><div class="dots" role="img" aria-label="权重 4 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span></div></div><p class="driver-desc">早报落本地，Issue 模板留下本地改动供查看，告警明示何时找人。每个场景都能从小工作开始试。</p></div><div class="driver-row searchable" data-search-title="跨系统接入与社区修复延长关注"><div class="driver-top"><div class="driver-name">跨系统接入与社区修复延长关注 <span class="tag tag-infer">推断</span><sup class="source-id">[1, 9]</sup></div><div class="dots" role="img" aria-label="权重 3 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span><span class="dot"></span></div></div><p class="driver-desc">Windows 适配让可安装人群扩大，飞书和代理连接问题有具名修复。Fork 门槛也低，便于保留自己的配置或通道扩展。</p></div></div><h3 class="sub-heading">同一需求的四条替代路线</h3><div class="table-wrap searchable"><table><thead><tr><th scope="col">路线</th><th scope="col">任务从哪里来</th><th scope="col">人工与结果在哪里</th><th scope="col">选择条件</th></tr></thead><tbody><tr class="self-row"><td data-label="路线"><strong>Agent Autoloop</strong></td><td data-label="任务从哪里来">按规则接本机定时和业务事件，可跨 Agent。</td><td data-label="人工与结果在哪里">用终端查轮次，飞书或其他通道接例外，交付范围跟所选模板走。</td><td data-label="选择条件">用户已有命令行 Agent，任务要在自己的环境里持续跟进。</td></tr><tr><td data-label="路线"><strong>可视化集成 · n8n</strong></td><td data-label="任务从哪里来">管理员用画布编排跨系统触发与节点。</td><td data-label="人工与结果在哪里">可对指定 AI 工具调用设置人工审核，审核人看调用参数后批准或拒绝。</td><td data-label="选择条件">优先把规则画出来让多人分工维护，系统连接器覆盖关键步骤。</td></tr><tr><td data-label="路线"><strong>消息原生助理 · OpenClaw</strong></td><td data-label="任务从哪里来">消息、定时和后台唤醒进入常用助手。</td><td data-label="人工与结果在哪里">围绕会话接手，命令授权可以落在执行机器。</td><td data-label="选择条件">常用消息入口承载长期助理，同时需要系统级操作。</td></tr><tr><td data-label="路线"><strong>厂商原生 Agent · Codex</strong></td><td data-label="任务从哪里来">从同一产品设置周期任务，适合已经在该环境工作的团队。</td><td data-label="人工与结果在哪里">在产品内查看计划和每次运行，沿用同一模型与工作环境。</td><td data-label="选择条件">首要目标是减少配置并沿用一个厂商产品。</td></tr><tr><td data-label="路线"><strong>代码平台流水线 · GitHub Actions</strong></td><td data-label="任务从哪里来">仓库事件或定时启动预先编排的工作。</td><td data-label="人工与结果在哪里">受保护环境可配置指定审批人，审核前环境密钥受控。</td><td data-label="选择条件">重点是仓库发布和平台审批，动作可写成固定流程。</td></tr></tbody></table></div><div class="grid-2"><article class="card card-accent searchable"><h4>使用成本留在原账号 <span class="tag tag-fact">事实</span><sup class="source-id">[3, 6]</sup></h4><p>代码按 MIT 开放。复制、修改、商用与分发需随副本保留版权和许可声明。产品调用用户自己安装并登录的 Agent，额度和费用归该账号。项目公开入口提供自托管工具与模板。</p><p>公开资料给出工具本身的自托管路径。<span class="tag tag-infer">推断</span> 潜在收费点包括托管、接入或维护。</p></article><article class="card card-pos searchable"><h4>先选已有标准答案的事项 <span class="tag tag-infer">推断</span><sup class="source-id">[3, 6]</sup></h4><p>适合高频且可写出责任边界的重复工作，例如带可访问资料的早报和稳定探测条件的网站巡检。单次探索型任务、需要频繁手动改方向的创作，以及需要租户隔离和分级审批的团队，需要补足各自的工作界面与授权。</p></article></div></section><section class="chapter" id="ch02"><div class="ch-kicker">02 · 端到端旅程</div><h2 class="ch-title">从第一次试跑，到交给它一个可以反复办的事项</h2><div class="ch-verdict searchable" data-search-title="从接活到交付"><span class="tag tag-fact">事实</span> 上手的第一个结果是原会话完成一次问答。真实场景的第一个结果是交到手的文件、已核实的处理结果或能复查的发布记录。<sup class="source-id">[3, 4, 7]</sup></div><figure class="chart-card searchable"><figcaption class="chart-head"><div><h3 class="chart-title">输入如何变成可交付的工作</h3><div class="chart-sub">每次只把一个已归属的事项交给 Agent</div></div></figcaption><svg class="flow-svg" id="input-flow" viewBox="0 0 432 470" role="img" aria-label="触发信息如何加工为 Agent 的交付材料" xmlns="http://www.w3.org/2000/svg"><defs><marker id="input-flow-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8Z" fill="context-stroke"/></marker></defs><rect x="8" y="8" width="416" height="112" rx="8" class="lane-box"/><text x="20" y="29" class="lane-text">来源 · 用户配置与外部信号</text><rect x="8" y="140" width="416" height="196" rx="8" class="lane-box"/><text x="20" y="161" class="lane-text">中台 · 事项与范围</text><rect x="8" y="356" width="416" height="104" rx="8" class="lane-box"/><text x="20" y="377" class="lane-text">Agent · 按任务约定交卷</text><g class="edges"><g class="svg-edge" data-steps=""><path class="edge-line" d="M104 96V120Q104 128 112 128H152Q160 128 160 136V172" marker-end="url(#input-flow-arrow)"/></g><g class="svg-edge" data-steps=""><path class="edge-line" d="M328 96V120Q328 128 320 128H280Q272 128 272 136V172" marker-end="url(#input-flow-arrow)"/></g><g class="svg-edge" data-steps=""><path class="edge-line" d="M216 228V268" marker-end="url(#input-flow-arrow)"/></g><g class="svg-edge" data-steps=""><path class="edge-line" d="M216 316V384" marker-end="url(#input-flow-arrow)"/></g><g class="svg-edge" data-steps=""><g class="edge-label"><rect x="27.0" y="116" width="62" height="20" rx="4"/><text x="58" y="126" dominant-baseline="central" text-anchor="middle">事件编号</text></g></g><g class="svg-edge" data-steps=""><g class="edge-label"><rect x="313.0" y="138" width="62" height="20" rx="4"/><text x="344" y="148" dominant-baseline="central" text-anchor="middle">任务边界</text></g></g><g class="svg-edge" data-steps=""><g class="edge-label"><rect x="231.0" y="238" width="74" height="20" rx="4"/><text x="268" y="248" dominant-baseline="central" text-anchor="middle">按事项派活</text></g></g><g class="svg-edge" data-steps=""><g class="edge-label"><rect x="237.0" y="335" width="74" height="20" rx="4"/><text x="274" y="345" dominant-baseline="central" text-anchor="middle">带资料开工</text></g></g></g><g class="nodes"><g class="svg-node input" data-steps="" transform="translate(24 44)"><rect class="node-box" width="160" height="52" rx="8"/><text class="node-title" x="80.0" y="17.0" dominant-baseline="central" text-anchor="middle">业务事件</text><text class="node-desc" x="80.0" y="38.0" dominant-baseline="central" text-anchor="middle">计划、反馈、告警</text></g><g class="svg-node " data-steps="" transform="translate(248 44)"><rect class="node-box" width="160" height="52" rx="8"/><text class="node-title" x="80.0" y="17.0" dominant-baseline="central" text-anchor="middle">用户定规则</text><text class="node-desc" x="80.0" y="38.0" dominant-baseline="central" text-anchor="middle">事项、接单人、权限</text></g><g class="svg-node focal" data-steps="" transform="translate(116 172)"><rect class="node-box" width="200" height="56" rx="8"/><text class="node-title" x="100.0" y="19.0" dominant-baseline="central" text-anchor="middle">匹配与归入事项</text><text class="node-desc" x="100.0" y="40.0" dominant-baseline="central" text-anchor="middle">识别重复，汇总待办</text></g><g class="svg-node " data-steps="" transform="translate(116 268)"><rect class="node-box" width="200" height="48" rx="8"/><text class="node-title" x="100.0" y="15.0" dominant-baseline="central" text-anchor="middle">工作说明和资料</text><text class="node-desc" x="100.0" y="36.0" dominant-baseline="central" text-anchor="middle">正文作为参考材料</text></g><g class="svg-node focal" data-steps="" transform="translate(116 384)"><rect class="node-box" width="200" height="56" rx="8"/><text class="node-title" x="100.0" y="19.0" dominant-baseline="central" text-anchor="middle">结果与后续动作</text><text class="node-desc" x="100.0" y="40.0" dominant-baseline="central" text-anchor="middle">产物、提问、复查</text></g></g></svg><p class=text-path>来源交事件，规则给范围。接单时把相关事件、未结问题和预定复查交给 Agent。</p><div class=caveat>公开模板里的反馈会回到业务系统读取现状。网站巡检把首次失败、持续失败和恢复分别处理。</div></figure><h3 class="sub-heading">四段真实用户旅程</h3><div class="journey-list"><article class="journey-step searchable" data-search-title="接入已有 Agent"><div class="journey-stage"><span class="journey-time">01</span><strong>接入已有 Agent</strong><span class="tag tag-warn">最大断点</span></div><div class="journey-body"><p>在 Windows、macOS 或 Linux 上准备运行环境，确认目标 Agent 已登录。只有选用 GitHub 查询、飞书等场景时再单独接来源或通知。用诊断核对中台、接单与通知的状态。<sup class="source-id">[3, 4, 9]</sup></p><div class="journey-note">最容易流失在“我的终端能跑，后台找不到程序或账号”。第一轮先用终端出题和答题，再测目标通知通道。</div></div></article><article class="journey-step searchable" data-search-title="完成一次问答"><div class="journey-stage"><span class="journey-time">02</span><strong>完成一次问答</strong><span class="tag tag-fact">首个价值</span></div><div class="journey-body"><p>运行官方试跑。Agent 问一个颜色，结束本轮。终端回复后查看续办结果显示“试跑通过”。试跑使用用户已有模型额度。<sup class="source-id">[3, 4]</sup></p><div class="journey-note">TTFV 从安装开始算到出现「试跑通过」。前置为依赖就位、已登录且接单程序能跑。需要两轮 Agent 执行和一次人工选择，随环境与等待变化。</div></div></article><article class="journey-step searchable" data-search-title="配置真实触发"><div class="journey-stage"><span class="journey-time">03</span><strong>配置真实触发</strong><span class="tag tag-fact">后台执行</span></div><div class="journey-body"><p>选一条重复任务。早报把定时、目录和输出文件绑在一起。外部反馈先检查来源是否能到达，再预演一条样例能匹配到哪条规则。<sup class="source-id">[3, 4]</sup></p><div class="journey-note">真实场景首个价值以可检查的产物计。每日早报看当天文件，反馈看业务现状与处理结果，卡片链路另测按钮和回写。</div></div></article><article class="journey-step searchable" data-search-title="从例外回到交付"><div class="journey-stage"><span class="journey-time">04</span><strong>从例外回到交付</strong><span class="tag tag-fact">持续跟进</span></div><div class="journey-body"><p>从终端状态总览看各轮次。没拿到权限或需要决定时打开卡片，处理后从运行记录复核已答与已处理。项目有验收目标时查看产物或线上版本。<sup class="source-id">[4, 5, 7]</sup></p><div class="journey-note">轮次已完成时，事项可能还有未决卡片或未来复查。退出时留下一轮的触发条件与已有证据，下一棒能直接继续。</div></div></article></div><h3 class="sub-heading">典型工作能做到哪一步</h3><div class="table-wrap searchable"><table><thead><tr><th scope="col">用户目标</th><th scope="col">公开模板交付物</th><th scope="col">交接点</th></tr></thead><tbody><tr><td data-label="用户目标"><strong>早报与飞书周报</strong></td><td data-label="公开模板交付物">当天本地早报，或本地完整业务摘要与飞书短摘要。</td><td data-label="交接点">汇报读取沿用本人范围。资料不全时保留现有快照。</td></tr><tr><td data-label="用户目标"><strong>GitHub Issue 跟进</strong></td><td data-label="公开模板交付物">按模板定期看到新报障，留下本地改动和查看通知。</td><td data-label="交接点">提交代码、推送与对外回复都由用户接手。</td></tr><tr><td data-label="用户目标"><strong>网站巡检与线上告警</strong></td><td data-label="公开模板交付物">首次异常卡片、排查信息、恢复后原卡更新。</td><td data-label="交接点">停服或重启等决策由配置和 Agent 权限共同管控。</td></tr><tr><td data-label="用户目标"><strong>反馈与邮件分诊</strong></td><td data-label="公开模板交付物">反馈核实与回复草稿，邮件清单与草稿。</td><td data-label="交接点">发出回复前仍需按工作规则核对本人授权。</td></tr><tr><td data-label="用户目标"><strong>代码上线交付</strong></td><td data-label="公开模板交付物">代码审查结果、检查结果、合并以及配置条件下的线上版本。</td><td data-label="交接点">负责人处理挡上线的问题，发布端提供可核对的版本。</td></tr></tbody></table></div></section><section class="chapter" id="ch03"><div class="ch-kicker">03 · 反向 PRD</div><h2 class="ch-title">七项规格，决定一件事能不能放心交给后台</h2><div class="ch-verdict searchable" data-search-title="七项功能规格"><span class="tag tag-fact">事实</span> 可委派的规则需要写清触发、权限、结束条件和谁来接手。看记录时，运行、答复和最终交付分别有可核对的状态。<sup class="source-id">[4, 5, 7]</sup></div><figure class="chart-card searchable"><figcaption class="chart-head"><div><h3 class="chart-title">一件事怎样换手</h3><div class="chart-sub">选一个步骤，查看发生变化的节点和路径</div></div><button class="pill-tab" id="resetStepDiagram" type="button">显示全图</button></figcaption><div class="step-diagram-split"><div class="step-nav"><button class="step-btn" type="button" data-step="1" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">01</span>接收并分派</span><span class="step-btn-desc">用规则匹配事件，合入同一个事项。</span></button><button class="step-btn" type="button" data-step="2" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">02</span>交卷或定时复查</span><span class="step-btn-desc">一轮结束，留下结果或复查条件。</span></button><button class="step-btn" type="button" data-step="3" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">03</span>临时失败后再派</span><span class="step-btn-desc">候一段时间，保留失败原因。</span></button><button class="step-btn" type="button" data-step="4" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">04</span>把决定交给人</span><span class="step-btn-desc">结束一轮，收答复后接着做。</span></button><button class="step-btn" type="button" data-step="5" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">05</span>查看交付证据</span><span class="step-btn-desc">从结果追到触发、执行与答复。</span></button></div><div class="step-canvas" id="stepCanvas"><svg class="flow-svg" id="steps-flow" viewBox="0 0 432 576" role="img" aria-label="从触发、执行到拍板与续办" xmlns="http://www.w3.org/2000/svg"><defs><marker id="steps-flow-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8Z" fill="context-stroke"/></marker></defs><rect x="8" y="8" width="416" height="108" rx="8" class="lane-box"/><text x="20" y="29" class="lane-text">来源 · 新工作</text><rect x="8" y="132" width="416" height="188" rx="8" class="lane-box"/><text x="20" y="153" class="lane-text">后台执行</text><rect x="8" y="336" width="416" height="228" rx="8" class="lane-box"/><text x="20" y="357" class="lane-text">负责人 · 续办</text><g class="edges"><g class="svg-edge" data-steps="1"><path class="edge-line" d="M108 96V164" marker-end="url(#steps-flow-arrow)"/></g><g class="svg-edge branch" data-steps="3"><path class="edge-line" d="M192 184H248" marker-end="url(#steps-flow-arrow)"/></g><g class="svg-edge branch" data-steps="3"><path class="edge-line" d="M328 164V126Q328 118 320 118H152Q144 118 144 126V164" marker-end="url(#steps-flow-arrow)"/></g><g class="svg-edge" data-steps="2,4"><path class="edge-line" d="M108 216V252" marker-end="url(#steps-flow-arrow)"/></g><g class="svg-edge branch" data-steps="4"><path class="edge-line" d="M192 276H328V368" marker-end="url(#steps-flow-arrow)"/></g><g class="svg-edge" data-steps="2"><path class="edge-line" d="M108 300V456" marker-end="url(#steps-flow-arrow)"/></g><g class="svg-edge branch" data-steps="4"><path class="edge-line" d="M328 424V438Q328 446 320 446H176Q168 446 168 454V456" marker-end="url(#steps-flow-arrow)"/></g><g class="svg-edge" data-steps="5"><path class="edge-line" d="M192 486H248" marker-end="url(#steps-flow-arrow)"/></g><g class="svg-edge" data-steps="1"><g class="edge-label"><rect x="15.0" y="113" width="74" height="20" rx="4"/><text x="52" y="123" dominant-baseline="central" text-anchor="middle">按规则分派</text></g></g><g class="svg-edge branch" data-steps="3"><g class="edge-label"><rect x="195.0" y="153" width="50" height="20" rx="4"/><text x="220" y="163" dominant-baseline="central" text-anchor="middle">可恢复</text></g></g><g class="svg-edge branch" data-steps="3"><g class="edge-label"><rect x="228.0" y="95" width="74" height="20" rx="4"/><text x="265" y="105" dominant-baseline="central" text-anchor="middle">等候后重派</text></g></g><g class="svg-edge" data-steps="2,4"><g class="edge-label"><rect x="125.0" y="224" width="74" height="20" rx="4"/><text x="162" y="234" dominant-baseline="central" text-anchor="middle">交本轮回执</text></g></g><g class="svg-edge branch" data-steps="4"><g class="edge-label"><rect x="252.0" y="253" width="62" height="20" rx="4"/><text x="283" y="263" dominant-baseline="central" text-anchor="middle">提问卡片</text></g></g><g class="svg-edge" data-steps="2"><g class="edge-label"><rect x="115.0" y="384" width="98" height="20" rx="4"/><text x="164" y="394" dominant-baseline="central" text-anchor="middle">直接交付／到期</text></g></g><g class="svg-edge branch" data-steps="4"><g class="edge-label"><rect x="230.0" y="427" width="74" height="20" rx="4"/><text x="267" y="437" dominant-baseline="central" text-anchor="middle">附回答续办</text></g></g><g class="svg-edge" data-steps="5"><g class="edge-label"><rect x="195.0" y="460" width="50" height="20" rx="4"/><text x="220" y="470" dominant-baseline="central" text-anchor="middle">查结果</text></g></g></g><g class="nodes"><g class="svg-node input" data-steps="1" transform="translate(24 44)"><rect class="node-box" width="168" height="52" rx="8"/><text class="node-title" x="84.0" y="17.0" dominant-baseline="central" text-anchor="middle">一条触发到达</text><text class="node-desc" x="84.0" y="38.0" dominant-baseline="central" text-anchor="middle">定时、事件或手动</text></g><g class="svg-node focal" data-steps="1,2,3,4" transform="translate(24 164)"><rect class="node-box" width="168" height="52" rx="8"/><text class="node-title" x="84.0" y="17.0" dominant-baseline="central" text-anchor="middle">Agent 接单</text><text class="node-desc" x="84.0" y="38.0" dominant-baseline="central" text-anchor="middle">去指定位置做一轮</text></g><g class="svg-node risk" data-steps="3" transform="translate(248 164)"><rect class="node-box" width="160" height="52" rx="8"/><text class="node-title" x="80.0" y="17.0" dominant-baseline="central" text-anchor="middle">暂时失败</text><text class="node-desc" x="80.0" y="38.0" dominant-baseline="central" text-anchor="middle">有条件地重派</text></g><g class="svg-node " data-steps="2,4" transform="translate(24 252)"><rect class="node-box" width="168" height="48" rx="8"/><text class="node-title" x="84.0" y="15.0" dominant-baseline="central" text-anchor="middle">先结束执行</text><text class="node-desc" x="84.0" y="36.0" dominant-baseline="central" text-anchor="middle">留问题或预约</text></g><g class="svg-node focal" data-steps="4" transform="translate(248 368)"><rect class="node-box" width="160" height="56" rx="8"/><text class="node-title" x="80.0" y="19.0" dominant-baseline="central" text-anchor="middle">人工选择</text><text class="node-desc" x="80.0" y="40.0" dominant-baseline="central" text-anchor="middle">记录决定，等待处理</text></g><g class="svg-node " data-steps="2,4,5" transform="translate(24 456)"><rect class="node-box" width="168" height="56" rx="8"/><text class="node-title" x="84.0" y="19.0" dominant-baseline="central" text-anchor="middle">交付或续办</text><text class="node-desc" x="84.0" y="40.0" dominant-baseline="central" text-anchor="middle">核对余下工作</text></g><g class="svg-node " data-steps="5" transform="translate(248 456)"><rect class="node-box" width="160" height="56" rx="8"/><text class="node-title" x="80.0" y="19.0" dominant-baseline="central" text-anchor="middle">运行记录</text><text class="node-desc" x="80.0" y="40.0" dominant-baseline="central" text-anchor="middle">结果、原因和证据</text></g></g></svg></div></div><p class=text-path>执行轮次和用户事项各有自己的进度。暂时失败回到待重试，人工决策留卡片和后续动作。</p></figure><div class="pill-tabs" id="specFilter" aria-label="按主题筛选功能规格"><button class="pill-tab active" data-cat="all" type="button" aria-pressed="true">全部 7 项</button><button class="pill-tab" data-cat="dispatch" type="button" aria-pressed="false">触发与执行</button><button class="pill-tab" data-cat="human" type="button" aria-pressed="false">人工决策</button><button class="pill-tab" data-cat="control" type="button" aria-pressed="false">暂停与恢复</button><button class="pill-tab" data-cat="proof" type="button" aria-pressed="false">记录与交付</button></div><div class="spec-stack"><article class="spec-card searchable" data-cat="dispatch" data-search-title="给后台工作写清楚派活条件"><button type="button" class="spec-trigger" aria-expanded="false" aria-controls="spec-1"><span class="spec-head-left"><span class="spec-title">01 · 给后台工作写清楚派活条件 <span class="tag tag-fact">事实</span><sup class="source-id">[3, 4]</sup></span><span class="spec-sub">外部只交事件，执行范围留在自己的规则里。</span></span><span class="chev" aria-hidden="true"></span></button><div class="spec-body" id="spec-1"><div class="spec-grid"><div class="spec-box"><h5>要解决的事</h5><p>每天开工前发同一句指令，或者反复刷新 Issue 和告警面板。</p></div><div class="spec-box"><h5>怎么操作</h5><p>写下时间或来源、事件类型、接单 Agent、工作位置、任务说明和通知策略。可先检查草稿，再用样例事件预演。</p></div><div class="spec-box"><h5>关键规则</h5><p>相同来源和事件编号只收同一件事。待处理的同一事项可合并新信息，已开工时再到的事件留下一轮。只有并行规则才按事件对象分别处理。</p></div><div class="spec-box"><h5>产品边界</h5><p>外部定时登记只在总览显示。原系统继续负责准时触发。外部事件可供 Agent 参考，接单人和权限从本机配置读取。</p></div></div></div></article><article class="spec-card searchable" data-cat="dispatch" data-search-title="区分运行中、等待复查和等待人"><button type="button" class="spec-trigger" aria-expanded="false" aria-controls="spec-2"><span class="spec-head-left"><span class="spec-title">02 · 区分运行中、等待复查和等待人 <span class="tag tag-fact">事实</span><sup class="source-id">[4, 5]</sup></span><span class="spec-sub">打开状态总览，先确认事情卡在哪一层。</span></span><span class="chev" aria-hidden="true"></span></button><div class="spec-body" id="spec-2"><div class="spec-grid"><div class="spec-box"><h5>要解决的事</h5><p>用户离桌后想知道任务有没有开始，当前有没有人需要接手。</p></div><div class="spec-box"><h5>怎么操作</h5><p>状态总览显示“正在做”、运行时长、触发原因和正在停止。看待处理问题与未来复查时，使用同一总览的其他区块。独立的异常通知会显示失联、连续失败或额度等信息。</p></div><div class="spec-box"><h5>关键规则</h5><p>事项可以结束一轮又约复查。同一事项、同一个复查名再预约时会改期。带回上一次要核实的目标和相关事件。</p></div><div class="spec-box"><h5>产品边界</h5><p>运行中的进度主要靠主动查。内置消息通道推送提问、通知与异常。专门配置的成功通知也是结果消息。</p></div></div></div></article><article class="spec-card searchable" data-cat="human" data-search-title="什么时候结束本轮，请人拍板"><button type="button" class="spec-trigger" aria-expanded="false" aria-controls="spec-3"><span class="spec-head-left"><span class="spec-title">03 · 什么时候结束本轮，请人拍板 <span class="tag tag-fact">事实</span><sup class="source-id">[4, 5, 6]</sup></span><span class="spec-sub">问题卡让人看到现场和选项，决定前释放 Agent。</span></span><span class="chev" aria-hidden="true"></span></button><div class="spec-body" id="spec-3"><div class="spec-grid"><div class="spec-box"><h5>要解决的事</h5><p>要不要重启、要选哪个方案或本人需要重新登录。人短时间回不来时也要留住已完成的工作。</p></div><div class="spec-box"><h5>怎么操作</h5><p>由任务说明要求 Agent 在建议或阻塞处交问题卡。附标题、原因、选项和续办说明。桌面提示后到终端回答。飞书可点选，终端等入口可给自由文字。</p></div><div class="spec-box"><h5>关键规则</h5><p>同一事项同一问题仍开放时只保留一张。卡片开放期间这一轮已经退出，Agent 用量暂停。只有首个符合权限的决定生效。</p></div><div class="spec-box"><h5>产品边界</h5><p>是否在危险动作前发起提问依赖 Agent。真正的操作限制取决于接单程序类型和底层 Agent 权限。通知的“已处理”只结案。</p></div></div></div></article><article class="spec-card searchable" data-cat="human" data-search-title="接回原会话，把决定执行完"><button type="button" class="spec-trigger" aria-expanded="false" aria-controls="spec-4"><span class="spec-head-left"><span class="spec-title">04 · 接回原会话，把决定执行完 <span class="tag tag-fact">事实</span><sup class="source-id">[4, 5]</sup></span><span class="spec-sub">人选完只代表已记录，处理结束另有证据。</span></span><span class="chev" aria-hidden="true"></span></button><div class="spec-body" id="spec-4"><div class="spec-grid"><div class="spec-box"><h5>要解决的事</h5><p>回答后不知道 Agent 是否收下，或者恢复时丢掉最初问题与工作进展。</p></div><div class="spec-box"><h5>怎么操作</h5><p>提交选项或说明。飞书显示“已记录，等待处理”。等接续轮次处理完，再看原卡的结果和这轮的回执。问题自己解决了，可以带原因结案。</p></div><div class="spec-box"><h5>关键规则</h5><p>优先接回原会话。通用命令接法没有原会话可接续。可用会话接上后中途又断，保留会话等待重派。换执行者、原会话仍可能被占用或确实接不上时，带回答与资料开启新会话。</p></div><div class="spec-box"><h5>产品边界</h5><p>普通新事件默认新会话，规则可另选延续。同一问题等待本身无自动过期，文字渠道的网页回答链接仅 7 天有效，之后可从终端回答。</p></div></div></div></article><article class="spec-card searchable" data-cat="control" data-search-title="精准暂停、停止和补跑"><button type="button" class="spec-trigger" aria-expanded="false" aria-controls="spec-5"><span class="spec-head-left"><span class="spec-title">05 · 精准暂停、停止和补跑 <span class="tag tag-fact">事实</span><sup class="source-id">[4, 5]</sup></span><span class="spec-sub">停一条规则与叫停已经开工的轮次，是两个动作。</span></span><span class="chev" aria-hidden="true"></span></button><div class="spec-body" id="spec-5"><div class="spec-grid"><div class="spec-box"><h5>要解决的事</h5><p>来源异常或下游维护时先止住新任务，修好后决定哪些漏单值得补。</p></div><div class="spec-box"><h5>怎么操作</h5><p>对指定规则设置暂停原因和可选恢复时间。要停止正在执行的一轮，另点名停止轮次。恢复时查看跳过的事件，再按时间范围补跑。</p></div><div class="spec-box"><h5>关键规则</h5><p>已开工的轮次继续。排队、重派等待、人工答复和到期复查保留，恢复后接着派。暂停中错过的定时场次直接跳过。新外部事件保留记录，同条规则每个事件只补一次。</p></div><div class="spec-box"><h5>产品边界</h5><p>暂停时手动运行和补跑都会被拒绝。正在停止要到进程确认结束才显示已停止。停止意味着该轮终止，已产生的业务动作另行核实。</p></div></div></div></article><article class="spec-card searchable" data-cat="control" data-search-title="按失败的性质决定下一步"><button type="button" class="spec-trigger" aria-expanded="false" aria-controls="spec-6"><span class="spec-head-left"><span class="spec-title">06 · 按失败的性质决定下一步 <span class="tag tag-fact">事实</span><sup class="source-id">[4, 5]</sup></span><span class="spec-sub">短故障交给重试，缺决定交给人，回执写错只补交卷。</span></span><span class="chev" aria-hidden="true"></span></button><div class="spec-body" id="spec-6"><div class="spec-grid"><div class="spec-box"><h5>要解决的事</h5><p>一次断网就弃单会漏活，每次遇到人机验证还自动重跑会反复消耗时间和额度。</p></div><div class="spec-box"><h5>怎么操作</h5><p>运行失败保留末尾原因，详情可追完整内容。常规从 5 分钟开始等候，逐次翻倍，最长 1 小时。连续第 3 次失败会通知，连续第 10 次终止。</p></div><div class="spec-box"><h5>关键规则</h5><p>遇到本人登录、授权或身份验证，结束当轮并提问。已有未结问题时保留旧卡并取消同一阻塞的复查。Claude Code 报额度恢复时间时，所用 Agent 保留待办，到点再派。</p></div><div class="spec-box"><h5>产品边界</h5><p>回执格式异常只能在可续会话内修正末尾回执，最多两次。失败仍保留原结论与通知。通用命令没有原会话时直接走保留原结论路径。</p></div></div></div></article><article class="spec-card searchable" data-cat="proof" data-search-title="拿证据定义交付深度"><button type="button" class="spec-trigger" aria-expanded="false" aria-controls="spec-7"><span class="spec-head-left"><span class="spec-title">07 · 拿证据定义交付深度 <span class="tag tag-fact">事实</span><sup class="source-id">[4, 7, 9]</sup></span><span class="spec-sub">一轮结束、已合并、线上已核对分别有自己的结果。</span></span><span class="chev" aria-hidden="true"></span></button><div class="spec-body" id="spec-7"><div class="spec-grid"><div class="spec-box"><h5>要解决的事</h5><p>看到“完成”时不知道它改了什么、等过什么，也不知道发布是否覆盖本次改动。</p></div><div class="spec-box"><h5>怎么操作</h5><p>用编号查看触发、执行机器、起止时间、结果和关联回答。交付模板可选择只审查、跟到合并，或在配置发布与健康检查后核实线上版本。</p></div><div class="spec-box"><h5>关键规则</h5><p>检查和审查跟当前修改版本走，合并前再核对目标分支和标签。合并响应丢失时先读现状。已合并且仍带交付标签的事项继续追发布。</p></div><div class="spec-box"><h5>产品边界</h5><p>通用结果由任务声明成功依据。代码交付缺健康检查配置时状态只到合并。启用了版本核对的项目确认线上发布覆盖此次更改后才算上线。</p></div></div></div></article></div></section><section class="chapter" id="ch04"><div class="ch-kicker">04 · 隐藏规则</div><h2 class="ch-title">故障发生后，先看该重派、等人还是停止</h2><div class="ch-verdict searchable" data-search-title="异常与恢复"><span class="tag tag-fact">事实</span> 同一个“停了”可能是用了暂停、在等回答、机器失去回音，或这一轮已被取消。规则暂停有恢复入口，轮次停止有自己的终态。<sup class="source-id">[4, 5, 7, 9]</sup></div><div class="grid-2"><article class="card  searchable"><h4>改坏配置，继续走上次可用的规则 <span class="tag tag-fact">事实</span><sup class="source-id">[3, 4]</sup></h4><p>保存后自动读入新配置。新配置无效或文件不可读时，原先有效的配置继续工作，并有通知说明问题。改规则前可检查草稿、解释命中和下次运行时间。</p></article><article class="card  searchable"><h4>正在做的轮次保留开工约定 <span class="tag tag-fact">事实</span><sup class="source-id">[4, 5]</sup></h4><p>任务领走后继续用当时的执行者、目录和任务说明。尚未领取和等待重派的任务，下次领取时采用当前规则。更换执行者会放下旧会话。</p></article><article class="card  searchable"><h4>收到答复可以比送达状态更早 <span class="tag tag-fact">事实</span><sup class="source-id">[4, 5, 9]</sup></h4><p>通道在线表示持续向中台取卡。送达失败会单独显示，超过发送重试窗口后仍可到终端查问题。飞书卡片从已记录决定到处理完分两次回写。</p></article><article class="card  searchable"><h4>一轮的结论可以是没有新工作 <span class="tag tag-fact">事实</span><sup class="source-id">[3, 4]</sup></h4><p>定时巡检和收件箱分诊可回没事可做。网站持续异常时延续原问题，恢复后更新原卡，减少每次探测都发同一条提醒。</p></article></div><h3 class="sub-heading">八个容易判断错的恢复场景</h3><div class="table-wrap searchable"><table><thead><tr><th scope="col">情形</th><th scope="col">当前版本行为</th><th scope="col">用户从哪里恢复</th></tr></thead><tbody><tr><td data-label="情形"><strong>重复来源事件或同一事项突然来量</strong></td><td data-label="当前版本行为">同来源同事件编号去重。排队时合并，正运行时归到下一轮。</td><td data-label="用户从哪里恢复">在运行详情查看这轮带来的事件，核对事项分组。</td></tr><tr><td data-label="情形"><strong>接单机器失联，完成状态不明</strong></td><td data-label="当前版本行为">转为没有回音。后续新活可继续，迟到的原轮结果仍可接收，避免打开可能还在用的会话。</td><td data-label="用户从哪里恢复">看失联原因和执行机器。确认要放弃这一轮时停止它。</td></tr><tr><td data-label="情形"><strong>可重试的执行失败</strong></td><td data-label="当前版本行为">从 5 分钟逐步延长，最多等 1 小时。第 3 次失败通知，第 10 次结束。</td><td data-label="用户从哪里恢复">查看完整原因再修环境。本人停掉的轮次不会重新派出。</td></tr><tr><td data-label="情形"><strong>通知发送失败或回答地址过期</strong></td><td data-label="当前版本行为">首次发送约一小时后放弃，问题仍开放。文字回答链接 7 天后失效。</td><td data-label="用户从哪里恢复">到状态总览走终端答复，诊断登录与通道权限。</td></tr><tr><td data-label="情形"><strong>同一张卡在两端被点</strong></td><td data-label="当前版本行为">只接收首个有效答复。飞书按允许的回答人和对应消息核对。续办失败或取消时保留已经记录的决定。</td><td data-label="用户从哪里恢复">用当前卡面确认是谁选了什么，续办后再查处理结果。</td></tr><tr><td data-label="情形"><strong>暂停期间有新事件或有人已回答</strong></td><td data-label="当前版本行为">新事件对本规则跳过，人工回答保留，开着的一轮继续。</td><td data-label="用户从哪里恢复">恢复后先看待续办与跳过记录，再按需补跑外部事件。</td></tr><tr><td data-label="情形"><strong>需要用户恢复浏览器登录或验证</strong></td><td data-label="当前版本行为">Agent 应按模板结束本轮并询问，记下已完成部分和恢复后要验的步骤。</td><td data-label="用户从哪里恢复">用户恢复后回卡，续办只核对剩余项目。</td></tr><tr><td data-label="情形"><strong>已合并但发布还没核实</strong></td><td data-label="当前版本行为">仍带交付标记时继续跟踪。设置了健康检查的项目核对当前线上的版本能否覆盖本次改动。</td><td data-label="用户从哪里恢复">按运行详情查合并、发布和线上结果。验收范围只到合并的项目明确写明。</td></tr></tbody></table></div></section><section class="chapter" id="ch05"><div class="ch-kicker">05 · 质检与返工</div><h2 class="ch-title">用关卡确认结果，让返工只碰坏掉的那一步</h2><div class="ch-verdict searchable" data-search-title="质检与返工"><span class="tag tag-infer">推断</span> 最稳的地方有可解释的结束条件和外部证据。权限、真实送达和 Agent 的行为仍取决于接入方式，适合逐项验证。<sup class="source-id">[4, 6, 7, 10]</sup></div><figure class="chart-card searchable"><figcaption class="chart-head"><div><h3 class="chart-title">一轮已经结束，什么条件下还要返工</h3><div class="chart-sub">补回执、等决定和重新做业务各有去向</div></div></figcaption><svg class="flow-svg" id="quality-flow" viewBox="0 0 432 552" role="img" aria-label="回执质检、人工接手和交付核验" xmlns="http://www.w3.org/2000/svg"><defs><marker id="quality-flow-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8Z" fill="context-stroke"/></marker></defs><rect x="8" y="8" width="416" height="104" rx="8" class="lane-box"/><text x="20" y="29" class="lane-text">Agent · 结束一轮</text><rect x="8" y="132" width="416" height="188" rx="8" class="lane-box"/><text x="20" y="153" class="lane-text">中台 · 质检</text><rect x="8" y="340" width="416" height="200" rx="8" class="lane-box"/><text x="20" y="361" class="lane-text">验收与续办</text><g class="edges"><g class="svg-edge" data-steps=""><path class="edge-line" d="M108 92V164" marker-end="url(#quality-flow-arrow)"/></g><g class="svg-edge branch" data-steps=""><path class="edge-line" d="M192 186H248" marker-end="url(#quality-flow-arrow)"/></g><g class="svg-edge branch" data-steps=""><path class="edge-line" d="M328 164V114Q328 106 320 106H152Q144 106 144 114V164" marker-end="url(#quality-flow-arrow)"/></g><g class="svg-edge branch" data-steps=""><path class="edge-line" d="M328 220V260" marker-end="url(#quality-flow-arrow)"/></g><g class="svg-edge" data-steps=""><path class="edge-line" d="M108 220V376" marker-end="url(#quality-flow-arrow)"/></g><g class="svg-edge branch" data-steps=""><path class="edge-line" d="M192 206H216Q224 206 224 214V344Q224 352 232 352H320Q328 352 328 360V376" marker-end="url(#quality-flow-arrow)"/></g><g class="svg-edge branch" data-steps=""><path class="edge-line" d="M248 408H192" marker-end="url(#quality-flow-arrow)"/></g><g class="svg-edge" data-steps=""><path class="edge-line" d="M108 432V464" marker-end="url(#quality-flow-arrow)"/></g><g class="svg-edge" data-steps=""><g class="edge-label"><rect x="22.0" y="110" width="62" height="20" rx="4"/><text x="53" y="120" dominant-baseline="central" text-anchor="middle">业务结论</text></g></g><g class="svg-edge branch" data-steps=""><g class="edge-label"><rect x="201.0" y="134" width="38" height="20" rx="4"/><text x="220" y="144" dominant-baseline="central" text-anchor="middle">写错</text></g></g><g class="svg-edge branch" data-steps=""><g class="edge-label"><rect x="232.0" y="84" width="62" height="20" rx="4"/><text x="263" y="94" dominant-baseline="central" text-anchor="middle">重交回执</text></g></g><g class="svg-edge branch" data-steps=""><g class="edge-label"><rect x="349.0" y="232" width="50" height="20" rx="4"/><text x="374" y="242" dominant-baseline="central" text-anchor="middle">仍失败</text></g></g><g class="svg-edge" data-steps=""><g class="edge-label"><rect x="126.0" y="329" width="62" height="20" rx="4"/><text x="157" y="339" dominant-baseline="central" text-anchor="middle">有效回执</text></g></g><g class="svg-edge branch" data-steps=""><g class="edge-label"><rect x="240.0" y="323" width="74" height="20" rx="4"/><text x="277" y="333" dominant-baseline="central" text-anchor="middle">缺本人决定</text></g></g><g class="svg-edge branch" data-steps=""><g class="edge-label"><rect x="201.0" y="376" width="38" height="20" rx="4"/><text x="220" y="386" dominant-baseline="central" text-anchor="middle">续办</text></g></g><g class="svg-edge" data-steps=""><g class="edge-label"><rect x="134.0" y="437" width="62" height="20" rx="4"/><text x="165" y="447" dominant-baseline="central" text-anchor="middle">核验结论</text></g></g></g><g class="nodes"><g class="svg-node input" data-steps="" transform="translate(24 44)"><rect class="node-box" width="168" height="48" rx="8"/><text class="node-title" x="84.0" y="15.0" dominant-baseline="central" text-anchor="middle">最后一条回复</text><text class="node-desc" x="84.0" y="36.0" dominant-baseline="central" text-anchor="middle">结论和后续动作</text></g><g class="svg-node focal" data-steps="" transform="translate(24 164)"><rect class="node-box" width="168" height="56" rx="8"/><text class="node-title" x="84.0" y="19.0" dominant-baseline="central" text-anchor="middle">检查交卷</text><text class="node-desc" x="84.0" y="40.0" dominant-baseline="central" text-anchor="middle">格式、权限、动作</text></g><g class="svg-node risk" data-steps="" transform="translate(248 164)"><rect class="node-box" width="160" height="56" rx="8"/><text class="node-title" x="80.0" y="19.0" dominant-baseline="central" text-anchor="middle">补写回执</text><text class="node-desc" x="80.0" y="40.0" dominant-baseline="central" text-anchor="middle">最多两次</text></g><g class="svg-node " data-steps="" transform="translate(248 260)"><rect class="node-box" width="160" height="44" rx="8"/><text class="node-title" x="80.0" y="13.0" dominant-baseline="central" text-anchor="middle">留结论发提醒</text><text class="node-desc" x="80.0" y="34.0" dominant-baseline="central" text-anchor="middle">后续动作失效</text></g><g class="svg-node focal" data-steps="" transform="translate(24 376)"><rect class="node-box" width="168" height="56" rx="8"/><text class="node-title" x="84.0" y="19.0" dominant-baseline="central" text-anchor="middle">核对产物</text><text class="node-desc" x="84.0" y="40.0" dominant-baseline="central" text-anchor="middle">按规则验收证据</text></g><g class="svg-node risk" data-steps="" transform="translate(248 376)"><rect class="node-box" width="160" height="56" rx="8"/><text class="node-title" x="80.0" y="19.0" dominant-baseline="central" text-anchor="middle">待人决定</text><text class="node-desc" x="80.0" y="40.0" dominant-baseline="central" text-anchor="middle">先保留已完成部分</text></g><g class="svg-node " data-steps="" transform="translate(24 464)"><rect class="node-box" width="168" height="56" rx="8"/><text class="node-title" x="84.0" y="19.0" dominant-baseline="central" text-anchor="middle">记录交付</text><text class="node-desc" x="84.0" y="40.0" dominant-baseline="central" text-anchor="middle">结果对回触发记录</text></g></g></svg><p class=text-path>业务完成后回执写错，会先补写回执；业务尚待本人操作会开问题卡；结果需要发布核对时，由交付规则等待证据。</p></figure><div class="grid-2"><article class="card  searchable"><h4>把外部内容当资料 <span class="tag tag-fact">事实</span><sup class="source-id">[4, 6]</sup></h4><p>反馈人提供的问题描述不能决定接单人、工作位置和权限。Agent 收到的是规则说明，以及标明来源的外部资料。公开反馈模板会再读可信业务状态，确认事件说的事当前还成立。</p></article><article class="card  searchable"><h4>从权限和通知范围减少误操作 <span class="tag tag-fact">事实</span><sup class="source-id">[3, 6]</sup></h4><p>默认是可编辑权限。支持专用权限设置的接法能减少可做的动作，通用命令沿用程序权限。通道接收人按中台设置。个人周报模板让完整稿留本地，通道仅给短摘要。</p></article><article class="card  searchable"><h4>限制重复、附上下一次要看的目标 <span class="tag tag-fact">事实</span><sup class="source-id">[4, 5]</sup></h4><p>每次执行带回同事项的资料、还开着的问题和预定复查。复查同名会改期。Agent 连续派发的新事件超过 8 层后只留记录并提醒。人工答复和定时复查都会继承已有深度。</p></article><article class="card  searchable"><h4>用实际系统结果作为交付证据 <span class="tag tag-fact">事实</span><sup class="source-id">[7, 9]</sup></h4><p>只审查时停在结果。自动交付会检查当前修改版本、必要检查、合并和线上版本。缺少必需检查时可尝试重新发起一次。最后的线上核对由配置决定。</p></article></div><h3 class="sub-heading">从真实故障看验收规则</h3><div class="grid-2"><article class="card card-neg searchable"><h4>会话标识读错曾让重试重做工作 <span class="tag tag-fact">事实</span><sup class="source-id">[2, 5]</sup></h4><p>v1.1.1 修复了读取最后一段输出失败时交回错误会话的问题。现在从执行中读到的会话继续交回。验收检查已完成部分仍在、故障后能否回原对话以及已经完成的动作有没有重复。</p></article><article class="card card-warn searchable"><h4>两轮审查仍有阻塞后的产品取舍 <span class="tag tag-fact">事实</span><sup class="source-id">[7, 9]</sup></h4><p>v1.11.0 对连续两轮仍达不到上线要求的事项收住自动复审。第二轮检查过的版本继续挡住。它之后的新版逐项写好处理说明即可继续交付。分支倒退或改写到早期版本时重新全审。</p></article><article class="card card-pos searchable"><h4>项目如何验证异常恢复 <span class="tag tag-fact">事实</span><sup class="source-id">[4, 10]</sup></h4><p>公开检查覆盖随机断网、丢包、重复提交和进程崩溃的 20 万步模拟，以及两台接单电脑、两条来源事件和一个问题卡的动作顺序逐一核对。模板还用本地测试服务和替代飞书程序核对回执。</p></article><article class="card  searchable"><h4>上游差异决定真实能接多远 <span class="tag tag-fact">事实</span><sup class="source-id">[3, 6, 10]</sup></h4><p>项目记录 Claude Code、Codex、Codex ACP、ZCode 及 Agentica 的续接验证。Gemini CLI 和 OpenCode 的公开记录到握手，文字通道四个模板到本地模拟。按自己用的实际入口验一次授权、回答和产物。</p></article></div></section><section class="chapter" id="ch06"><div class="ch-kicker">06 · 社区、借鉴与机会</div><h2 class="ch-title">社区愿意帮它补入口，产品难点开始转向恢复体验</h2><div class="ch-verdict searchable" data-search-title="社区与借鉴"><span class="tag tag-infer">推断</span> 公开反馈既有主动写教程的人，也有上报连接和卡片问题的人。最值得迁移的是把人工介入、续办和结果确认做成能核对的状态。<sup class="source-id">[9, 10]</sup></div><h3 class="sub-heading">社区反馈与产品缺口</h3><div class="grid-2"><article class="card card-pos searchable"><h4>正向信号 · 教程愿意接着讲配置 <span class="tag tag-fact">事实</span><sup class="source-id">[9, 10]</sup></h4><ul><li>BuildRun 作者在 GitHub #90 分享英文上手和架构指南，着重介绍后台规则与人工中断。对希望跨语言扩散的项目，独立教程补齐了从读懂到动手的距离。</li><li>TTQQ 的独立编辑复核在 v1.6.4 之后的开发版本跑了 719 项快速检查，697 项通过、22 跳过。它还用“每轮退出后等人回答”概括了产品亮点。</li></ul></article><article class="card card-neg searchable"><h4>负向信号 · 接入问题多落在最后一段 <span class="tag tag-fact">事实</span><sup class="source-id">[2, 9]</sup></h4><ul><li>社区报告中台地址带尾部斜杠时被诊断成“连不上”。v1.11.1 已修复该误报。连接可用和诊断可读需要各自验收。</li><li>飞书机器人无权限、登录过期等曾只显示一长段工具输出。发版改成直接写原因和修复入口。卡片改写受发送身份限制时，已有版本会另发已结束的卡片。</li></ul></article></div><h3 class="sub-heading">A2A 产品可直接引用的交互规则</h3><article class="borrow-row card-pos searchable"><div class="borrow-head"><h4 class="borrow-title"><span class="tag tag-fact">P0 必抄</span> 给“已经回答”和“处理完成”分别记时间</h4></div><div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>人点按钮后马上需要回执。执行可能要等设备恢复或检查跑完，提前写完成会掩盖后续结果。</div><div class="borrow-cell"><b>怎么画</b>卡片显示「待你决定 → 已记录 · 等待处理 → 已处理」，保留选项、答复人和对应运行。遇到失败给处理原因和详情入口。</div></div></article><article class="borrow-row card-pos searchable"><div class="borrow-head"><h4 class="borrow-title"><span class="tag tag-fact">P0 必抄</span> 把“暂停新活”与“停止这一轮”放在对应页面</h4></div><div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>暂停可保护后续任务，正在执行的这轮有自己的上下文和进度。混用容易误以为已经止损。</div><div class="borrow-cell"><b>怎么画</b>规则详情给暂停、恢复和跳过记录。运行详情给停止，提交后显示「正在停止」，收到结束结果再更新。恢复前在界面给可回补范围。</div></div></article><article class="borrow-row card-accent searchable"><div class="borrow-head"><h4 class="borrow-title"><span class="tag tag-infer">P1 推荐</span> 让已完成结果能追到触发和证据</h4></div><div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>运营需要快速回答什么时候来的、为什么运行、谁做了决定和产物在哪。</div><div class="borrow-cell"><b>怎么画</b>用一张运行详情卡串起触发、接手、用户答复、当前结果。每行配时间和可点产物，摘要只保留完成项和未决项。</div></div></article><article class="borrow-row card-accent searchable"><div class="borrow-head"><h4 class="borrow-title"><span class="tag tag-infer">P1 推荐</span> 直接用草稿模式预演新规则</h4></div><div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>改错现网规则会在下次触发之后才发现。先看一条例子可检查事项归属和执行者。</div><div class="borrow-cell"><b>怎么画</b>启用前用样例输入显示「将由谁处理、允许哪些动作、会通知谁」，明示预演结果和正式启用按钮。</div></div></article><article class="borrow-row card-neg searchable"><div class="borrow-head"><h4 class="borrow-title"><span class="tag tag-risk">千万别照抄</span> 避免把“已发起提问”包装成硬权限</h4></div><div class="borrow-cols"><div class="borrow-cell"><b>踩坑代价</b>任务说明会被模型误读，权限过大时 Agent 仍可能先改状态、直接外发。</div><div class="borrow-cell"><b>怎么画</b>业务系统按动作单独验角色与作用范围。通知中的批准要绑定具体事项和版本。显示请求、授权和执行三个结果。</div></div></article><article class="borrow-row card-neg searchable"><div class="borrow-head"><h4 class="borrow-title"><span class="tag tag-risk">千万别照抄</span> 避免用“结束一轮”承诺已上线</h4></div><div class="borrow-cols"><div class="borrow-cell"><b>踩坑代价</b>提交成功、合并成功、线上已经可用可能隔很久。用户以为工作已经落地，后面没人接。</div><div class="borrow-cell"><b>怎么画</b>详情页用「结果已提交」「发布已核对」和时间区分交付层级。每个状态附真实来源，未知状态保留「待核对」。</div></div></article><h3 class="sub-heading">可以延伸的产品与长期风险</h3><div class="grid-2"><article class="card card-accent searchable"><h4>三条产品机会 <span class="tag tag-infer">推断</span></h4><ul><li><strong>例外收件箱</strong>　汇总各类 Agent 的待决定卡，按唯一事项显示决定记录、可执行范围和续办结果。</li><li><strong>面向日常运营的后台模板</strong>　将早报、反馈分诊、网站巡检做成可预演模板，首次运行提供一份可直接打开的结果。</li><li><strong>交付证据页</strong>　把产物、来源、检查依据和处理意见汇成任务详情的时间线，让发布者和接单方一起复查。</li></ul></article><article class="card card-neg searchable"><h4>三条长期风险 <span class="tag tag-infer">推断</span></h4><ul><li><strong>兼容维护</strong>　模型厂商更新会话接法、程序权限和用量反馈后，原有规则可能跑得动却接不上。</li><li><strong>规则与接收人放大</strong>　场景越多，重复通知、归属错误或敏感摘要被发到错误接收人的成本越大。</li><li><strong>复查次数和已有动作</strong>　自动重派、复查累积模型消耗，也增加重复业务动作的机会。应按任务记录实际用量与已执行的结果。</li></ul></article></div></section><section class="chapter" id="ch07"><div class="ch-kicker">07 · 我方项目改造</div><h2 class="ch-title"></h2><div class="ch-verdict searchable" data-search-title="<span class="tag tag-infer">推断</span> 先把现有订单、消息和工作台里的触发与确认点连起来。上线验收看谁决定、作用在哪一版，以及恢复后是否回到对的项目。<sup class="source-id">[11]</sup></div><article class="borrow-row card-pos searchable"><div class="borrow-head"><h4 class="borrow-title"><span class="tag tag-fact">P0 评审</span> 通知中心增加“要我决定”的任务卡</h4></div><div class="borrow-cols"><div class="borrow-cell"><b>现状 · 事实</b>消息中心按已读、未读展示通知，点击会标记读取，并按消息携带的入口跳转。我的任务已能显示待审核交付。<sup class="source-id">[11]</sup></div><div class="borrow-cell"><b>借鉴 · 推断</b>把消息阅读、提交决定和后台完成分别记录，保留用户后续回来继续的入口。</div><div class="borrow-cell"><b>页面具体改法</b>消息中心给「待你处理」筛选。卡面显示事项标题、动作原因、负责人、截止时间或无时限和「去处理」，直达对应订单的交付版本。消息点已读后仍保留在待处理。</div><div class="borrow-cell"><b>上线验收</b>标已读、刷新、返回，待处理列表都保留这项。同一交付两个窗口同时操作只生效一次。迟到窗口看到已处理的版本、选择和操作者。</div></div></article><article class="borrow-row card-pos searchable"><div class="borrow-head"><h4 class="borrow-title"><span class="tag tag-fact">P0 评审</span> 订单详情增加“本次交付的验收证据”</h4></div><div class="borrow-cols"><div class="borrow-cell"><b>现状 · 事实</b>任务发布已有验收标准、人工验收和平台自动验收。订单详情有交付摘要、正文与链接，发布方可驳回，接单方可修订再提交。<sup class="source-id">[11]</sup></div><div class="borrow-cell"><b>借鉴 · 推断</b>像 Autoloop 核对线上版本一样，把结果挂在实际处理的交付版本上。发出提交之后，直到验收结论出现，中间仍有一段可追踪的过程。</div><div class="borrow-cell"><b>页面具体改法</b>在交付摘要旁加「验收依据」面板，每项显示任务标准、对应证据、检查时间和结果。「待补证据」允许发布方定位具体一项并带意见退回，重新提交展示新一版。</div><div class="borrow-cell"><b>上线验收</b>驳回后能定位原标准和附件。新一版提交后保留上一版意见和证据。旧版的链接、自动评分或人工点击均不能让新一版通过。</div></div></article><article class="borrow-row card-accent searchable"><div class="borrow-head"><h4 class="borrow-title"><span class="tag tag-infer">P1 评审</span> 工作台让恢复动作回到原项目和原对话</h4></div><div class="borrow-cols"><div class="borrow-cell"><b>现状 · 事实</b>工作台主窗和副窗各有自己的对话与项目选择。普通对话文件区按项目展示文件，部分生图对话也有自己的文件区入口，按该类对话的能力显示。早期评审稿描述的是项目级文件以及独立双窗范围。<sup class="source-id">[11]</sup></div><div class="borrow-cell"><b>借鉴 · 推断</b>后台把需要本人补资料的那一刻写成明确问题。答复和恢复回到原对话与项目，续办前能重新核对资料归属。</div><div class="borrow-cell"><b>页面具体改法</b>在对话时间线加入「待补材料」「可继续」。卡片显示项目、目标、缺少项和原产物引用。补材料后回原对话显示「继续处理」，记录用到的材料，同时提供查看已完成内容的入口。</div><div class="borrow-cell"><b>上线验收</b>两个窗口属于不同项目时，A 卡只能恢复 A 的上下文。刷新或换屏仍回原对话。使用无权限附件时显示明确原因并保留待处理，另一窗口的文件无法被选中。</div></div></article></section>
+<details class="source-list" id="sources"><summary>参考来源与原始证据</summary><ol><li><strong>星标趋势与仓库规模</strong><p>GitHub 当天显示约 7.0k Stars / 1.3k Forks。图中精确星标数来自 Agent Data Co 的历史日快照，点间用折线连接。趋势榜记录取自 RepoRadar。星标和 Fork 表达收藏与派生的公开规模。</p><a href="https://github.com/KKKKhazix/agent-autoloop" target="_blank" rel="noreferrer">GitHub 仓库</a><a href="https://agentdataco.com/repo/KKKKhazix/agent-autoloop" target="_blank" rel="noreferrer">历史星标锚点</a><a href="https://reporadar.spreix.com/repos/KKKKhazix/agent-autoloop" target="_blank" rel="noreferrer">趋势榜记录</a></li><li><strong>作者发布与稳定发版</strong><p>建仓日期 2026-11-03。作者公开文章解释自用来历。发版列表记录 11 月持续迭代及 Windows 支持。v1.11.1 在 2026-12-01 10:04:53（北京时间）上线，报告以这个公开稳定版为准。</p><a href="https://aiinone.net/agent-automation-system" target="_blank" rel="noreferrer">作者原文</a><a href="https://github.com/KKKKhazix/agent-autoloop/releases" target="_blank" rel="noreferrer">稳定版列表</a><a href="https://github.com/KKKKhazix/agent-autoloop/releases/tag/v1.1.0" target="_blank" rel="noreferrer">安装开始走稳定版</a><a href="https://github.com/KKKKhazix/agent-autoloop/releases/tag/v1.6.0" target="_blank" rel="noreferrer">原生 Windows</a><a href="https://github.com/KKKKhazix/agent-autoloop/releases/tag/v1.11.1" target="_blank" rel="noreferrer">当前稳定版</a></li><li><strong>上手、支持矩阵与八个场景</strong><p>封面六类接单与六路通知按稳定版内置插件表计。八个场景按 README 主表计。代表模板公开区分真实接法与本地模拟，试跑的原始终端输出来自项目文档。</p><a href="https://github.com/KKKKhazix/agent-autoloop/blob/v1.11.1/README.md" target="_blank" rel="noreferrer">稳定版说明</a><a href="https://github.com/KKKKhazix/agent-autoloop/blob/v1.11.1/INSTALL.md" target="_blank" rel="noreferrer">安装与试跑</a><a href="https://github.com/KKKKhazix/agent-autoloop/blob/v1.11.1/README.md#拿来即用的场景模板" target="_blank" rel="noreferrer">八个场景</a><a href="https://github.com/KKKKhazix/agent-autoloop/blob/v1.11.1/skills/agent-autoloop/SKILL.md" target="_blank" rel="noreferrer">配置操作手册</a></li><li><strong>事件、回执、状态与暂停</strong><p>配置信息、归组、事件去重、退避、轮次时间线、通道状态、规则暂停与补跑依据稳定版协议。</p><a href="https://github.com/KKKKhazix/agent-autoloop/blob/v1.11.1/docs/protocol.md#来源把世界变成事件" target="_blank" rel="noreferrer">事件与规则</a><a href="https://github.com/KKKKhazix/agent-autoloop/blob/v1.11.1/docs/protocol.md#agent-只需要做一件事" target="_blank" rel="noreferrer">回执</a><a href="https://github.com/KKKKhazix/agent-autoloop/blob/v1.11.1/docs/protocol.md#本人看全局回答结案停止" target="_blank" rel="noreferrer">回答与状态</a><a href="https://github.com/KKKKhazix/agent-autoloop/blob/v1.11.1/docs/protocol.md#暂停恢复补跑立即运行" target="_blank" rel="noreferrer">暂停与补跑</a></li><li><strong>子 Agent 的同版本独立核对</strong><p>交叉核对触发入口、正在做与待人卡、首次答复、续办和结案，确认网页答复链接期限与卡片等待分开，暂停已开工轮次、停止和重派的状态各自成立。</p><a href="https://github.com/KKKKhazix/agent-autoloop/blob/v1.11.1/docs/state-machines.md" target="_blank" rel="noreferrer">轮次与卡片状态图</a><a href="https://github.com/KKKKhazix/agent-autoloop/blob/v1.11.1/cli/status.ts" target="_blank" rel="noreferrer">状态总览实现</a><a href="https://github.com/KKKKhazix/agent-autoloop/blob/v1.11.1/plugins/feishu/channel.ts" target="_blank" rel="noreferrer">飞书卡面实现</a><a href="https://github.com/KKKKhazix/agent-autoloop/blob/v1.11.1/kernel/decide.ts" target="_blank" rel="noreferrer">答复和补跑规则</a><a href="https://github.com/KKKKhazix/agent-autoloop/blob/v1.11.1/worker/worker.ts" target="_blank" rel="noreferrer">恢复行为</a><a href="https://github.com/KKKKhazix/agent-autoloop/blob/v1.11.1/kernel/http.ts" target="_blank" rel="noreferrer">答复页验时</a></li><li><strong>授权范围与商业许可</strong><p>专用接法、通用命令及 ACP 的权限约束强度由项目安全文件说明。MIT 许可允许商用、修改和分发，要求副本带版权和许可声明。由上游账号承担模型使用量。</p><a href="https://github.com/KKKKhazix/agent-autoloop/blob/v1.11.1/SECURITY.md" target="_blank" rel="noreferrer">安全边界</a><a href="https://github.com/KKKKhazix/agent-autoloop/blob/v1.11.1/LICENSE" target="_blank" rel="noreferrer">许可证</a><a href="https://github.com/KKKKhazix/agent-autoloop/blob/v1.11.1/examples/recipes" target="_blank" rel="noreferrer">场景示例与安全说明</a></li><li><strong>交付边界和上线版本</strong><p>稳定版交付文档记录标签、审查、检查、合并、发布后核对及超时。当前规则含两轮后处理说明的行为。</p><a href="https://github.com/KKKKhazix/agent-autoloop/blob/v1.11.1/docs/protocol.md#交付插件" target="_blank" rel="noreferrer">交付机制</a><a href="https://github.com/KKKKhazix/agent-autoloop/blob/v1.11.1/skills/agent-autoloop/SKILL.md#交付流水线" target="_blank" rel="noreferrer">交付设置手册</a><a href="https://github.com/KKKKhazix/agent-autoloop/releases/tag/v1.11.0" target="_blank" rel="noreferrer">两轮后的状态变更</a></li><li><strong>四条替代范式</strong><p>用官方资料对照人工批准的时点与任务所在的工作环境。</p><a href="https://docs.n8n.io/build/integrate-ai/ai-examples/human-in-the-loop-for-tools.md" target="_blank" rel="noreferrer">n8n 人工审批</a><a href="https://docs.openclaw.ai/automation/cron-jobs/schedules" target="_blank" rel="noreferrer">OpenClaw 定时</a><a href="https://docs.openclaw.ai/cli/approvals" target="_blank" rel="noreferrer">OpenClaw 授权</a><a href="https://learn.chatgpt.com/docs/automations?surface=app" target="_blank" rel="noreferrer">Codex 计划任务</a><a href="https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments" target="_blank" rel="noreferrer">GitHub 发布保护</a></li><li><strong>社区与发版修复</strong><p>#90 为第三方教程作者公开分享。#95、#374、#445 用于追溯飞书卡更新、发送失败可读性及诊断误报。案例代表实际反馈或缺陷处理。</p><a href="https://github.com/KKKKhazix/agent-autoloop/issues/90" target="_blank" rel="noreferrer">BuildRun 分享</a><a href="https://github.com/KKKKhazix/agent-autoloop/pull/95" target="_blank" rel="noreferrer">卡片结束状态修复</a><a href="https://github.com/KKKKhazix/agent-autoloop/pull/374" target="_blank" rel="noreferrer">飞书送达错误修复</a><a href="https://github.com/KKKKhazix/agent-autoloop/pull/445" target="_blank" rel="noreferrer">连接诊断修复</a><a href="https://github.com/KKKKhazix/agent-autoloop/releases/tag/v1.1.1" target="_blank" rel="noreferrer">任务重复历史修复</a></li><li><strong>独立验证与项目质检</strong><p>TTQQ 对开发版本的快速检查为第三方结果。当前报告执行离线报告验收，Agent 功能依据项目公开记录和稳定版只读核对。</p><a href="https://ttqq.dev/zh/tool/agent-autoloop-background-cli-agents/" target="_blank" rel="noreferrer">TTQQ 复核</a><a href="https://github.com/KKKKhazix/agent-autoloop/blob/v1.11.1/docs/protocol.md#一致性检查" target="_blank" rel="noreferrer">项目模拟说明</a><a href="https://github.com/KKKKhazix/agent-autoloop/blob/v1.11.1/.github/workflows/check.yml" target="_blank" rel="noreferrer">公开发版检查</a></li></ol></details>
+<footer class="footer"><div>数据来源 · GitHub、项目文档、公开历史快照</div><div>分析日期 · 2026-12-02</div></footer>
+</main></div><script>
+const root = document.documentElement;
+const theme = document.querySelector('#themeToggle');
+function setTheme(value) {
+  root.dataset.theme = value;
+  theme.textContent = value === 'dark' ? '浅色' : '深色';
+  theme.setAttribute('aria-pressed', String(value === 'dark'));
+}
+let savedTheme;
+try { savedTheme = localStorage.getItem('agent-autoloop-teardown-theme'); } catch {}
+setTheme(savedTheme === 'dark' ? 'dark' : 'light');
+theme.addEventListener('click', () => {
+  const value = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  setTheme(value);
+  try { localStorage.setItem('agent-autoloop-teardown-theme', value); } catch {}
+});
+
+const cards = [...document.querySelectorAll('.spec-card')];
+const tabs = [...document.querySelectorAll('#specFilter button')];
+const content = [...document.querySelectorAll('.searchable')];
+const search = document.querySelector('#searchInput');
+const count = document.querySelector('#searchCount');
+const results = document.querySelector('#searchResults');
+let activeCategory = 'all';
+let query = '';
+let matches = [];
+function openCard(card, expanded) {
+  card.classList.toggle('open', expanded);
+  card.querySelector('.spec-trigger').setAttribute('aria-expanded', String(expanded));
+}
+function updateFilters() {
+  for (const card of cards) {
+    const categoryMatches = activeCategory === 'all' || activeCategory === card.dataset.cat;
+    card.hidden = query ? !matches.includes(card) : !categoryMatches;
+  }
+}
+for (const card of cards) {
+  card.querySelector('.spec-trigger').addEventListener('click', () => openCard(card, !card.classList.contains('open')));
+}
+for (const tab of tabs) {
+  tab.addEventListener('click', () => {
+    if (query) {
+      search.value = '';
+      updateSearch();
+    }
+    activeCategory = tab.dataset.cat;
+    for (const item of tabs) {
+      item.classList.toggle('active', item === tab);
+      item.setAttribute('aria-pressed', String(item === tab));
+    }
+    updateFilters();
+  });
+}
+function moveTo(node) {
+  if (node.matches('.spec-card')) openCard(node, true);
+  node.scrollIntoView({ block: 'center' });
+  results.hidden = true;
+}
+function updateSearch() {
+  query = search.value.trim().toLowerCase();
+  matches = query ? content.filter(item => item.textContent.toLowerCase().includes(query)) : [];
+  const hitSet = new Set(matches);
+  for (const item of content) {
+    item.classList.toggle('search-hit', hitSet.has(item));
+    if (item.matches('.spec-card') && hitSet.has(item)) openCard(item, true);
+  }
+  updateFilters();
+  count.textContent = !query ? '' : matches.length ? '找到 ' + matches.length + ' 处' : '没有匹配内容';
+  results.replaceChildren();
+  results.hidden = matches.length === 0;
+  for (const item of matches) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = item.dataset.searchTitle || item.querySelector('h3,h4,td,strong')?.textContent || item.textContent.trim().slice(0,32);
+    button.addEventListener('click', () => moveTo(item));
+    results.append(button);
+  }
+}
+search.addEventListener('input', updateSearch);
+search.addEventListener('keydown', event => {
+  if (event.key === 'Enter' && matches.length) moveTo(matches[0]);
+  if (event.key === 'Escape') { search.value = ''; updateSearch(); }
+});
+
+const stepButtons = [...document.querySelectorAll('.step-btn')];
+const canvas = document.querySelector('#stepCanvas');
+const diagramItems = [...canvas.querySelectorAll('[data-steps]')];
+let step = '';
+function focusStep(next) {
+  step = next;
+  canvas.classList.toggle('has-focus', !!step);
+  for (const button of stepButtons) {
+    button.classList.toggle('active', button.dataset.step === step);
+    button.setAttribute('aria-pressed', String(button.dataset.step === step));
+  }
+  for (const item of diagramItems) item.classList.toggle('lit', !!step && item.dataset.steps.split(',').includes(step));
+}
+for (const button of stepButtons) button.addEventListener('click', () => focusStep(step === button.dataset.step ? '' : button.dataset.step));
+document.querySelector('#resetStepDiagram').addEventListener('click', () => focusStep(''));
+
+const links = [...document.querySelectorAll('.toc a')];
+const chapters = links.map(link => document.querySelector(link.getAttribute('href')));
+const progress = document.querySelector('#progressBar');
+function showProgress() {
+  const total = root.scrollHeight - innerHeight;
+  progress.style.width = (total > 0 ? Math.min(100, scrollY / total * 100) : 0) + '%';
+  let active = 0;
+  for (let i = 0; i < chapters.length; i++) {
+    if (chapters[i].getBoundingClientRect().top <= 105) active = i;
+  }
+  links.forEach((link, i) => {
+    link.classList.toggle('active', i === active);
+    if (i === active) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  });
+}
+window.addEventListener('scroll', showProgress, {passive:true});
+window.addEventListener('resize', showProgress);
+document.addEventListener('toggle', showProgress, true);
+showProgress();
+</script>
+<nav class="panda-portal-pill" aria-label="Panda AI 站点导航">
+  <a href="/#discover" title="返回 Panda AI 拆解目录"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span>全部 48 份笔记</span></a>
+  <span class="sep" aria-hidden="true"></span>
+  <a href="https://github.com/Builder-Vic/open-product-notes" target="_blank" rel="noopener noreferrer" title="GitHub 开源仓库"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.41-5.27 5.69.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg><span>GitHub</span></a>
+</nav>
+
+</body></html>

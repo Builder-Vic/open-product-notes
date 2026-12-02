@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>T3 Code 产品深度拆解 — 从 0 到 85.7k Star，把命令行编程 Agent 做成跨端指挥台 | Panda AI</title>
+  <title>T3 Code 产品拆解笔记 — 从 0 到 85.7k Star，把命令行编程 Agent 做成跨端指挥台 | Panda AI</title>
   <style>
     /* ==========================================================================
        Executive Editorial Brief Design Tokens (v6)
@@ -1104,22 +1104,22 @@
   </style>
 
 <!-- pandaai-teardown-seo:start -->
-<meta name="description" content="拆解 pingdotgg/t3code 如何在 Cursor 与官方客户端并存的格局下 296 天积累 85.7k 星，聚焦多 Agent 并行派活、中途热切模型、电脑发任务手机点批准的委派体验。" />
-<meta name="keywords" content="T3 Code, pingdotgg/t3code, AI产品拆解, AI Product Teardown, 开源产品分析, AI产品经理, 反向PRD, Panda AI" />
+<meta name="description" content="给已经买了 Claude Code、Codex、Cursor 等订阅的开发者，提供一套免费开源的多 Agent 指挥台。不卖模型差价、不抢编辑器饭碗，专攻「同时派多个 AI 并行干活、随时中途换模型、电脑发任务手机点批准」的委派工作流。" />
+<meta name="keywords" content="T3 Code, pingdotgg/t3code, 开源产品拆解, AI产品经理, 反向PRD, open-product-notes, Panda AI" />
 <link rel="canonical" href="https://pandaai.me/reports/t3code.html" />
 <link rel="icon" href="/brand/favicon.ico" />
 <link rel="apple-touch-icon" href="/brand/panda-keycap-icon.png" />
 <meta property="og:site_name" content="Panda AI" />
 <meta property="og:type" content="article" />
-<meta property="og:title" content="T3 Code 产品深度拆解 — 从 0 到 85.7k Star，把命令行编程 Agent 做成跨端指挥台 | Panda AI" />
-<meta property="og:description" content="拆解 pingdotgg/t3code 如何在 Cursor 与官方客户端并存的格局下 296 天积累 85.7k 星，聚焦多 Agent 并行派活、中途热切模型、电脑发任务手机点批准的委派体验。" />
+<meta property="og:title" content="T3 Code 产品拆解笔记 — 从 0 到 85.7k Star，把命令行编程 Agent 做成跨端指挥台 | Panda AI" />
+<meta property="og:description" content="给已经买了 Claude Code、Codex、Cursor 等订阅的开发者，提供一套免费开源的多 Agent 指挥台。不卖模型差价、不抢编辑器饭碗，专攻「同时派多个 AI 并行干活、随时中途换模型、电脑发任务手机点批准」的委派工作流。" />
 <meta property="og:url" content="https://pandaai.me/reports/t3code.html" />
 <meta property="og:image" content="https://pandaai.me/brand/og-cover.png" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="T3 Code 产品深度拆解 — 从 0 到 85.7k Star，把命令行编程 Agent 做成跨端指挥台 | Panda AI" />
-<meta name="twitter:description" content="拆解 pingdotgg/t3code 如何在 Cursor 与官方客户端并存的格局下 296 天积累 85.7k 星，聚焦多 Agent 并行派活、中途热切模型、电脑发任务手机点批准的委派体验。" />
+<meta name="twitter:title" content="T3 Code 产品拆解笔记 — 从 0 到 85.7k Star，把命令行编程 Agent 做成跨端指挥台 | Panda AI" />
+<meta name="twitter:description" content="给已经买了 Claude Code、Codex、Cursor 等订阅的开发者，提供一套免费开源的多 Agent 指挥台。不卖模型差价、不抢编辑器饭碗，专攻「同时派多个 AI 并行干活、随时中途换模型、电脑发任务手机点批准」的委派工作流。" />
 <meta name="twitter:image" content="https://pandaai.me/brand/og-cover.png" />
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "T3 Code：从 0 到 85.7k Star，把命令行编程 Agent 做成跨端指挥台", "description": "拆解 pingdotgg/t3code 如何在 Cursor 与官方客户端并存的格局下 296 天积累 85.7k 星，聚焦多 Agent 并行派活、中途热切模型、电脑发任务手机点批准的委派体验。", "url": "https://pandaai.me/reports/t3code.html", "image": "https://pandaai.me/brand/og-cover.png", "datePublished": "2026-12-01", "dateModified": "2026-12-01", "inLanguage": "zh-CN", "author": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me"}, "publisher": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me", "logo": {"@type": "ImageObject", "url": "https://pandaai.me/brand/panda-keycap-icon.png"}}, "about": {"@type": "SoftwareApplication", "name": "T3 Code", "codeRepository": "https://github.com/pingdotgg/t3code"}, "isPartOf": {"@type": "WebSite", "name": "Panda AI — AI Product Teardown Hub", "url": "https://pandaai.me"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "T3 Code：从 0 到 85.7k Star，把命令行编程 Agent 做成跨端指挥台", "description": "给已经买了 Claude Code、Codex、Cursor 等订阅的开发者，提供一套免费开源的多 Agent 指挥台。不卖模型差价、不抢编辑器饭碗，专攻「同时派多个 AI 并行干活、随时中途换模型、电脑发任务手机点批准」的委派工作流。", "url": "https://pandaai.me/reports/t3code.html", "image": "https://pandaai.me/brand/og-cover.png", "datePublished": "2026-12-02", "dateModified": "2026-12-02", "inLanguage": "zh-CN", "author": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me"}, "publisher": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me", "logo": {"@type": "ImageObject", "url": "https://pandaai.me/brand/panda-keycap-icon.png"}}, "about": {"@type": "SoftwareApplication", "name": "T3 Code", "codeRepository": "https://github.com/pingdotgg/t3code"}, "isPartOf": {"@type": "WebSite", "name": "Panda AI — Open Product Notes", "url": "https://pandaai.me"}}</script>
 <script id="pandaai-ga4" data-measurement-id="G-YMZTP6SZQZ">
 (() => {
   const id = document.currentScript.dataset.measurementId;
@@ -1135,10 +1135,10 @@
 })();
 </script>
 <style id="pandaai-portal-bar-css">
-.panda-portal-pill{position:fixed;right:18px;bottom:18px;z-index:9999;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(15,23,42,.92);color:#f8fafc;border:1px solid rgba(148,163,184,.28);box-shadow:0 10px 28px rgba(15,23,42,.22);backdrop-filter:blur(10px);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Inter",sans-serif;font-size:12px;font-weight:500;line-height:1}
-.panda-portal-pill a{color:#f8fafc !important;text-decoration:none !important;display:inline-flex;align-items:center;gap:5px;padding:3px 6px;border-radius:999px;transition:background .15s ease}
-.panda-portal-pill a:hover{background:rgba(255,255,255,.14)}
-.panda-portal-pill .sep{width:1px;height:12px;background:rgba(148,163,184,.35)}
+.panda-portal-pill{position:fixed;right:18px;bottom:18px;z-index:9999;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(18,18,18,.92);color:#f5f5f5;border:1px solid rgba(198,255,74,.32);box-shadow:0 14px 32px rgba(0,0,0,.35);backdrop-filter:blur(12px);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Inter",sans-serif;font-size:12px;font-weight:600;line-height:1}
+.panda-portal-pill a{color:#f5f5f5 !important;text-decoration:none !important;display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:999px;transition:background .15s ease,color .15s ease}
+.panda-portal-pill a:hover{background:rgba(198,255,74,.16);color:#C6FF4A !important}
+.panda-portal-pill .sep{width:1px;height:12px;background:rgba(255,255,255,.2)}
 @media print{.panda-portal-pill{display:none !important}}
 </style>
 <!-- pandaai-teardown-seo:end -->
@@ -2455,9 +2455,9 @@
   </script>
 
 <nav class="panda-portal-pill" aria-label="Panda AI 站点导航">
-  <a href="/" title="返回 Panda AI 研报目录"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span>全部 13 份研报</span></a>
+  <a href="/#discover" title="返回 Panda AI 拆解目录"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span>全部 48 份笔记</span></a>
   <span class="sep" aria-hidden="true"></span>
-  <a href="https://github.com/Builder-Vic/open-product-notes" target="_blank" rel="noopener noreferrer" title="开源 Skill 与完整仓库"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.41-5.27 5.69.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg><span>GitHub Skill</span></a>
+  <a href="https://github.com/Builder-Vic/open-product-notes" target="_blank" rel="noopener noreferrer" title="GitHub 开源仓库"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.41-5.27 5.69.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg><span>GitHub</span></a>
 </nav>
 
 </body>

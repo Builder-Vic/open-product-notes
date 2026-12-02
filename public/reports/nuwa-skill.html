@@ -1,0 +1,1560 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>女娲 Nuwa Skill 产品拆解笔记 — 女娲 · Nuwa Skill把决策方法做成 Skill | Panda AI</title><style>
+    /* ==========================================================================
+       Executive Editorial Brief Design Tokens (v6)
+       深色聚焦封面 × 清晰三级语义色阶 × 高对比重点锚点 × 克制研报呼吸感
+       ========================================================================== */
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-subtle: #f1f3f6;
+      --surface-hover: #eaedf2;
+
+      /* 深色封面与强焦点墨色 */
+      --hero-bg: linear-gradient(135deg, #0f172a 0%, #172554 58%, #1e3a8a 100%);
+      --hero-card: rgba(255, 255, 255, 0.08);
+      --hero-card-border: rgba(255, 255, 255, 0.14);
+
+      --border: #e2e6ee;
+      --border-strong: #c8d0de;
+
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --ink-3: #64748b;
+
+      --accent: #2563eb;
+      --accent-deep: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+
+      --pos: #047857;
+      --pos-soft: #ecfdf5;
+      --pos-border: #a7f3d0;
+
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --warn-border: #fcd34d;
+
+      --neg: #be123c;
+      --neg-soft: #fff1f2;
+      --neg-border: #fecdd3;
+
+      --radius-sm: 6px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.03);
+      --shadow-hero: 0 14px 36px rgba(15, 23, 42, 0.16);
+
+      --font: "Inter", "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+      --sidebar-w: 248px;
+      --content-max: 910px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --surface-subtle: #191f2e;
+      --surface-hover: #21293c;
+
+      --hero-bg: linear-gradient(135deg, #111827 0%, #1e293b 55%, #172554 100%);
+      --hero-card: rgba(255, 255, 255, 0.07);
+      --hero-card-border: rgba(255, 255, 255, 0.14);
+
+      --border: #232b3d;
+      --border-strong: #36425c;
+
+      --ink: #f8fafc;
+      --ink-2: #cbd5e1;
+      --ink-3: #94a3b8;
+
+      --accent: #60a5fa;
+      --accent-deep: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --accent-border: rgba(96, 165, 250, 0.34);
+
+      --pos: #34d399;
+      --pos-soft: rgba(52, 211, 153, 0.12);
+      --pos-border: rgba(52, 211, 153, 0.3);
+
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.12);
+      --warn-border: rgba(251, 191, 36, 0.3);
+
+      --neg: #fb7185;
+      --neg-soft: rgba(251, 113, 133, 0.12);
+      --neg-border: rgba(251, 113, 133, 0.3);
+
+      --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.25);
+      --shadow-hero: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .ico {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* ================= 顶部阅读进度条 ================= */
+    .progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2.5px;
+      width: 0%;
+      background: var(--accent);
+      z-index: 100;
+      transition: width 80ms linear;
+    }
+
+    /* ================= 主体双栏骨架（左侧吸顶目录 + 右侧研报正文） ================= */
+    .shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 28px;
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      gap: 44px;
+      align-items: start;
+    }
+
+    /* 左侧目录 */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 28px 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      overflow-y: auto;
+    }
+
+    .side-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .side-brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .side-brand-sub {
+      font-size: 12px;
+      color: var(--ink-3);
+      margin-top: 2px;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: border-color 140ms var(--ease);
+    }
+
+    .icon-btn:hover { border-color: var(--border-strong); color: var(--ink); }
+
+    .side-search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .side-search:focus-within { border-color: var(--accent); }
+
+    .side-search input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font-size: 13px;
+      font-family: var(--font);
+    }
+
+    .side-search input::placeholder { color: var(--ink-3); }
+
+    .search-count {
+      font-size: 11.5px;
+      color: var(--ink-3);
+      min-height: 18px;
+      margin-top: -12px;
+    }
+
+    .toc-group-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-3);
+      margin: 4px 0 6px 10px;
+      letter-spacing: 0.02em;
+    }
+
+    .toc {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .toc a {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      color: var(--ink-2);
+      transition: background 140ms var(--ease), color 140ms var(--ease);
+    }
+
+    .toc a:hover {
+      background: var(--surface-hover);
+      color: var(--ink);
+    }
+
+    .toc a.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .toc-num {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      opacity: 0.7;
+      width: 18px;
+    }
+
+    .side-ratio {
+      margin-top: auto;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--ink-3);
+      line-height: 1.55;
+    }
+
+    .ratio-bar {
+      height: 6px;
+      border-radius: 99px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      display: flex;
+      margin: 8px 0 6px;
+    }
+
+    .ratio-a { width: 65%; background: var(--accent); }
+    .ratio-b { width: 35%; background: var(--border-strong); }
+
+    /* 移动端顶栏 */
+    .mobile-bar {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mobile-toc-strip {
+      display: none;
+      overflow-x: auto;
+      white-space: nowrap;
+      padding: 8px 16px;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .mobile-toc-strip a {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 12.5px;
+      color: var(--ink-2);
+      background: var(--surface-subtle);
+      margin-right: 6px;
+    }
+
+    /* ================= 主阅读区 ================= */
+    .main {
+      max-width: var(--content-max);
+      padding: 36px 0 96px;
+      min-width: 0;
+    }
+
+    /* 报告封面头：深邃墨蓝 Hero 卡片，一眼建立视觉重心 */
+    .report-header {
+      background: var(--hero-bg);
+      color: #f8fafc;
+      border-radius: 20px;
+      padding: 32px 34px 28px;
+      margin-bottom: 40px;
+      box-shadow: var(--shadow-hero);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .report-header::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(600px circle at 92% 8%, rgba(96, 165, 250, 0.24), transparent 55%);
+      pointer-events: none;
+    }
+
+    .report-header > * { position: relative; z-index: 1; }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      font-size: 12.5px;
+      color: rgba(226, 232, 240, 0.78);
+      margin-bottom: 16px;
+    }
+
+    .meta-strip a {
+      color: #93c5fd;
+      font-weight: 600;
+    }
+
+    .meta-strip a:hover { text-decoration: underline; }
+
+    .report-title {
+      margin: 0 0 12px;
+      font-size: clamp(26px, 3.4vw, 36px);
+      font-weight: 800;
+      line-height: 1.24;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+      color: #ffffff;
+    }
+
+    .report-lead {
+      margin: 0 0 24px;
+      font-size: 15.5px;
+      line-height: 1.68;
+      color: rgba(226, 232, 240, 0.9);
+      max-width: 780px;
+    }
+
+    /* 关键数据条（深色封面上的高对比半透明仪表卡） */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat-card {
+      background: var(--hero-card);
+      border: 1px solid var(--hero-card-border);
+      border-radius: var(--radius-md);
+      padding: 14px 15px;
+      backdrop-filter: blur(8px);
+    }
+
+    .stat-card:first-child {
+      background: rgba(59, 130, 246, 0.24);
+      border-color: rgba(147, 197, 253, 0.45);
+    }
+
+    .stat-label {
+      font-size: 11.5px;
+      color: rgba(203, 213, 225, 0.82);
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+
+    .stat-val {
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: #ffffff;
+    }
+
+    .stat-card:first-child .stat-val { color: #fde68a; }
+
+    .stat-hint {
+      font-size: 11.5px;
+      color: rgba(203, 213, 225, 0.72);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    /* 章节排版 */
+    .chapter {
+      padding-top: 48px;
+      margin-top: 48px;
+      border-top: 1px solid var(--border);
+      scroll-margin-top: 24px;
+    }
+
+    .chapter:first-of-type {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .ch-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .ch-weight {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 1px 8px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .ch-title {
+      margin: 0 0 10px;
+      font-size: 24px;
+      font-weight: 750;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+    }
+
+    .ch-verdict {
+      margin: 0 0 24px;
+      padding: 16px 20px;
+      border-left: 4px solid var(--accent);
+      background: linear-gradient(90deg, var(--accent-soft) 0%, var(--surface) 65%);
+      border-top: 1px solid var(--accent-border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      font-size: 15.2px;
+      color: var(--ink);
+      line-height: 1.7;
+      box-shadow: var(--shadow-card);
+    }
+
+    .sub-heading {
+      margin: 30px 0 14px;
+      font-size: 17px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 证据置信度标签 */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 8px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .tag-fact { background: var(--pos-soft); color: var(--pos); border-color: var(--pos-border); }
+    .tag-infer { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+    .tag-risk { background: var(--neg-soft); color: var(--neg); border-color: var(--neg-border); }
+    .tag-warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-border); }
+    .tag-neutral { background: var(--surface-subtle); color: var(--ink-2); border-color: var(--border); }
+
+    /* 结论要点清单 */
+    .takeaway-list {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .takeaway-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 18px;
+      display: grid;
+      grid-template-columns: 30px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      box-shadow: var(--shadow-card);
+    }
+
+    .takeaway-idx {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      margin-top: 1px;
+    }
+
+    .takeaway-item:last-child .takeaway-idx {
+      background: var(--neg);
+    }
+
+    .takeaway-item strong { color: var(--ink); }
+    .takeaway-item p { margin: 0; color: var(--ink-2); font-size: 14.5px; }
+
+    /* 六维评分条 */
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .score-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .score-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+
+    .score-dim { font-size: 13.5px; font-weight: 700; }
+    .score-num { font-size: 15px; font-weight: 750; color: var(--accent); }
+
+    .score-track {
+      height: 5px;
+      border-radius: 99px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .score-fill { height: 100%; background: var(--accent); border-radius: 99px; }
+    .score-reason { font-size: 12.5px; color: var(--ink-3); line-height: 1.5; }
+
+    /* 图表容器 */
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      margin-bottom: 20px;
+    }
+
+    .chart-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .chart-title { font-size: 15.5px; font-weight: 700; margin: 0; }
+    .chart-sub { font-size: 12.5px; color: var(--ink-3); }
+
+    .caveat {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      font-size: 12.5px;
+      color: var(--ink-3);
+      line-height: 1.55;
+    }
+
+    /* 驱动因素条 */
+    .driver-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .driver-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+    }
+
+    .driver-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .driver-name { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .driver-desc { font-size: 14px; color: var(--ink-2); margin: 0; }
+
+    .dots {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .dot.on { background: var(--accent); border-color: var(--accent); }
+
+    /* 时间线阶段卡片 */
+    .phase-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .phase-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .phase-card.risk-border { border-color: var(--neg-border); background: color-mix(in srgb, var(--neg-soft) 45%, var(--surface)); }
+
+    .phase-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-3);
+    }
+
+    .phase-card h4 { margin: 0; font-size: 15.5px; font-weight: 700; }
+    .phase-card p { margin: 0; font-size: 13.8px; color: var(--ink-2); line-height: 1.62; }
+    .phase-lesson {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    /* 通用表格 */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      margin-bottom: 18px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.8px;
+      line-height: 1.58;
+    }
+
+    th {
+      text-align: left;
+      padding: 11px 14px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      color: var(--ink-2);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr.self-row td { background: var(--accent-soft); color: var(--ink); }
+    td strong { color: var(--ink); }
+
+    /* 产品架构图与 Archify 步骤联动图样式（融合 diagram-design + archify） */
+    .diagram-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--ink-3);
+      align-items: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+    }
+
+    .legend-swatch.focal { background: var(--accent-deep); border-color: var(--accent-deep); border-width: 1.5px; }
+    .legend-swatch.risk { background: var(--warn-soft); border-color: var(--warn); }
+    .legend-swatch.bg { background: var(--surface-subtle); border-style: dashed; }
+
+    .step-diagram-split {
+      display: grid;
+      grid-template-columns: 272px minmax(0, 1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .step-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .step-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      transition: border-color 140ms var(--ease), background 140ms var(--ease);
+    }
+
+    .step-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+    }
+
+    .step-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .step-btn-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    .step-btn-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink-2);
+    }
+
+    .step-btn.active .step-btn-num {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .step-btn-desc {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--ink-3);
+    }
+
+    .step-canvas {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    .svg-node, .svg-edge {
+      transition: opacity 180ms var(--ease);
+    }
+
+    .step-canvas.has-focus .svg-node:not(.lit),
+    .step-canvas.has-focus .svg-edge:not(.lit) {
+      opacity: 0.24;
+    }
+
+    .step-canvas.has-focus .svg-node.lit rect.node-box {
+      stroke: var(--accent);
+      stroke-width: 2;
+    }
+
+    /* 用户旅程横条 */
+    .journey-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .journey-step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: 126px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .journey-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .journey-stage strong { font-size: 14.5px; }
+    .journey-time { font-size: 12px; color: var(--ink-3); font-family: var(--font-mono); }
+
+    .journey-body { font-size: 14px; color: var(--ink-2); }
+    .journey-body p { margin: 0 0 6px; }
+    .journey-body p:last-child { margin-bottom: 0; }
+    .journey-note { font-size: 13.5px; color: var(--ink); background: var(--surface-subtle); padding: 8px 12px; border-radius: var(--radius-sm); margin-top: 8px; }
+
+    /* 杀手功能：交互式反向 PRD 规格卡（可展开/筛选） */
+    .pill-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .pill-tab {
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      transition: all 140ms var(--ease);
+    }
+
+    .pill-tab:hover { border-color: var(--border-strong); color: var(--ink); }
+    .pill-tab.active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+    .spec-stack {
+      display: grid;
+      gap: 14px;
+    }
+
+    .spec-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .spec-trigger {
+      width: 100%;
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: left;
+      transition: background 140ms var(--ease);
+    }
+
+    .spec-trigger:hover { background: var(--surface-hover); }
+
+    .spec-head-left { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .spec-title { font-size: 16.5px; font-weight: 750; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .spec-sub { font-size: 13.5px; color: var(--ink-3); }
+
+    .chev { transition: transform 180ms var(--ease); color: var(--ink-3); }
+    .spec-card.open .chev { transform: rotate(180deg); color: var(--ink); }
+
+    .spec-body {
+      display: none;
+      padding: 0 22px 22px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .spec-card.open .spec-body { display: block; }
+
+    .spec-grid {
+      padding-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .spec-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 17px;
+    }
+
+    .spec-box h5 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-3);
+    }
+
+    .spec-box ul {
+      margin: 0;
+      padding-left: 17px;
+      font-size: 13.8px;
+      color: var(--ink-2);
+      line-height: 1.65;
+    }
+
+    .spec-box li + li { margin-top: 6px; }
+    .spec-box strong { color: var(--ink); }
+
+    /* 双栏卡片 */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+
+    .card h4 { margin: 0 0 8px; font-size: 15.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .card p { margin: 0; font-size: 14px; color: var(--ink-2); line-height: 1.65; }
+    .card ul { margin: 8px 0 0; padding-left: 18px; font-size: 13.8px; color: var(--ink-2); line-height: 1.65; }
+    .card li + li { margin-top: 5px; }
+    .card strong { color: var(--ink); }
+
+    /* 借鉴卡：按 P0 / P1 / 避坑拉出清晰语义顶边色条 */
+    .borrow-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .borrow-row:has(.tag-fact) { border-top-color: var(--pos); }
+    .borrow-row:has(.tag-risk) {
+      border-top-color: var(--neg);
+      background: color-mix(in srgb, var(--neg-soft) 40%, var(--surface));
+    }
+
+    .chart-card, .spec-card, .card, .phase-card, .driver-row, .score-card {
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-pos { border-top: 3px solid var(--pos); }
+    .card-neg { border-top: 3px solid var(--neg); }
+    .card-warn { border-top: 3px solid var(--warn); }
+    .card-accent { border-top: 3px solid var(--accent); }
+
+    .borrow-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .borrow-title { font-size: 16px; font-weight: 750; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .borrow-cols {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .borrow-cell {
+      background: var(--surface-subtle);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      font-size: 13.5px;
+      color: var(--ink-2);
+      line-height: 1.6;
+    }
+
+    .borrow-cell b { display: block; font-size: 12px; color: var(--ink-3); margin-bottom: 3px; }
+
+    /* 搜索高亮 */
+    .search-hit { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .search-dim { opacity: 0.28; }
+
+    .footer {
+      margin-top: 56px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--ink-3);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* ================= 响应式 ================= */
+    @media (max-width: 1024px) {
+      .shell { grid-template-columns: 1fr; gap: 0; padding: 0 20px; }
+      .sidebar { display: none; }
+      .mobile-bar { display: flex; }
+      .mobile-toc-strip { display: block; }
+      .main { padding-top: 24px; }
+      .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .step-diagram-split { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .shell { padding: 0 16px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .score-grid, .phase-grid, .spec-grid, .grid-2, .borrow-cols { grid-template-columns: 1fr; }
+      .journey-step { grid-template-columns: 1fr; gap: 8px; }
+      .chart-card { padding: 16px; }
+      .spec-trigger { padding: 15px 16px; }
+      .spec-body { padding: 0 16px 16px; }
+    }
+  :root { --focus-fill: #1d4ed8; --brick: #9f3935; }
+:root[data-theme="dark"] { --focus-fill: #2349b6; --brick: #a74440; }
+html { overflow-x: clip; }
+[hidden] { display: none !important; }
+button:focus-visible, a:focus-visible, summary:focus-visible, .svg-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.takeaway-item:last-child .takeaway-idx { background: var(--brick); }
+.stat-card:first-child { background: rgba(253,230,138,.12); border-color: rgba(253,230,138,.42); }
+.mobile-bar { flex-direction: column; align-items: stretch; gap: 6px; }
+.mobile-title { display: flex; align-items: center; justify-content: space-between; }
+.mobile-bar .search-count { margin-top: 0; min-height: 0; }
+.mobile-bar .search-count:empty { display: none; }
+.toc a[aria-current], .mobile-toc-strip a[aria-current] { color: var(--accent); background: var(--accent-soft); }
+.clear-search { padding: 2px 3px; color: var(--ink-3); font-size: 12px; }
+input[type=search]::-webkit-search-cancel-button { display: none; }
+.grid-2, .journey-list { margin-bottom: 18px; }
+.callout { margin: 16px 0; padding: 16px 18px; border-radius: var(--radius-md); background: var(--accent-soft); color: var(--ink-2); }
+.table-wrap { overflow-x: auto; }
+.table-wrap table { min-width: 550px; }
+.spec-trigger { list-style: none; cursor: pointer; }
+.spec-trigger::-webkit-details-marker { display: none; }
+.spec-trigger::after { content: ""; width: 8px; height: 8px; flex: 0 0 8px; transform: rotate(45deg); border: solid var(--ink-3); border-width: 0 1px 1px 0; margin-right: 4px; }
+.spec-card[open] .spec-trigger::after { transform: rotate(225deg); }
+.spec-card[open] .spec-body { display: block; }
+.spec-box p { margin: 0; font-size: 13.8px; color: var(--ink-2); }
+.svg-scroll { overflow: auto; background: var(--surface); scrollbar-width: thin; }
+.svg-scroll svg { display: block; width: 100%; min-width: var(--diagram-min, 645px); height: auto; }
+.step-canvas { display: block; padding: 0; min-width: 0; }
+.step-canvas svg { min-width: 424px; }
+.step-btn { min-width: 260px; }
+.lane { fill: var(--surface-subtle); stroke: var(--border); stroke-width: 1; stroke-dasharray: 4 4; }
+.lane-title { fill: var(--ink-3); font-size: 12px; font-weight: 650; }
+.node-box { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1; }
+.node-input .node-box { stroke-dasharray: 4 3; }
+.node-risk .node-box { fill: var(--warn-soft); stroke: var(--warn); }
+.node-focus .node-box { fill: var(--focus-fill); stroke: var(--focus-fill); }
+.node-title { fill: var(--ink); font-size: 15px; font-weight: 720; }
+.node-sub { fill: var(--ink-3); font-size: 12px; }
+.node-focus text { fill: #fff; }
+.edge-line { fill: none; stroke: var(--ink-3); stroke-width: 1.25; }
+.edge-label-bg { fill: var(--surface); }
+.edge-label { font-size: 12px; font-weight: 570; fill: var(--ink-2); }
+.edge-return .edge-line { stroke: var(--warn); stroke-dasharray: 4 4; }
+.svg-edge.lit .edge-line { stroke: var(--accent); stroke-width: 2.4; }
+.svg-edge.lit .edge-label { fill: var(--accent); }
+.step-canvas.has-focus .svg-node.lit rect.node-box { stroke: var(--accent); stroke-width: 1.5; }
+.chart-axis { stroke: var(--border-strong); }
+.chart-grid { stroke: var(--border); }
+.chart-text { fill: var(--ink-3); font-size: 12px; }
+.chart-number { fill: var(--ink); font-size: 13px; font-weight: 750; }
+.plot-caption { fill: var(--ink-2); font-size: 12px; }
+.sources { margin-top: 38px; padding: 14px 20px; border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--border); }
+.sources summary { font-weight: 700; cursor: pointer; }
+.source-content { color: var(--ink-2); overflow-wrap: anywhere; }
+.source-content a { color: var(--accent); text-decoration: underline; }
+.source-content h3 { font-size: 15px; margin: 16px 0 6px; }
+.source-content ul { margin-top: 6px; padding-left: 20px; font-size: 13px; }
+.source-content li { margin: 6px 0; }
+.footer { margin-top: 28px; }
+@media(max-width: 1024px) { .chapter { scroll-margin-top: 105px; } .main { width: 100%; margin: auto; } }
+@media(max-width: 680px) { .report-header { padding: 23px 21px; } .report-title { font-size: 26px; } .ch-title { font-size: 23px; } .chart-card { padding: 14px; } .main { padding-bottom: 36px; } .stat-card:last-child { grid-column: 1 / -1; } }
+@media(prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; } }
+
+.chart-axis, .chart-grid { fill: none; }
+.pan-hint { display: none; }
+@media(max-width: 680px) {
+  .chart-card:has(>.svg-scroll) .pan-hint { display: inline; }
+  .step-canvas svg { min-width: 0; }
+  .step-canvas .node-title { font-size: 17px; }
+  .step-canvas .node-sub { font-size: 13px; }
+  .step-canvas .edge-label { font-size: 12px; }
+}
+</style>
+<!-- pandaai-teardown-seo:start -->
+<meta name="description" content="给一个人名、一个主题，或一句卡住你的问题。女娲从公开材料里找他的做法、判断和表达，把它们做成下次还能调用的人物 Skill。" />
+<meta name="keywords" content="女娲 Nuwa Skill, alchaincyf/nuwa-skill, 开源产品拆解, AI产品经理, 反向PRD, open-product-notes, Panda AI" />
+<link rel="canonical" href="https://pandaai.me/reports/nuwa-skill.html" />
+<link rel="icon" href="/brand/favicon.ico" />
+<link rel="apple-touch-icon" href="/brand/panda-keycap-icon.png" />
+<meta property="og:site_name" content="Panda AI" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="女娲 Nuwa Skill 产品拆解笔记 — 女娲 · Nuwa Skill把决策方法做成 Skill | Panda AI" />
+<meta property="og:description" content="给一个人名、一个主题，或一句卡住你的问题。女娲从公开材料里找他的做法、判断和表达，把它们做成下次还能调用的人物 Skill。" />
+<meta property="og:url" content="https://pandaai.me/reports/nuwa-skill.html" />
+<meta property="og:image" content="https://pandaai.me/brand/og-cover.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="女娲 Nuwa Skill 产品拆解笔记 — 女娲 · Nuwa Skill把决策方法做成 Skill | Panda AI" />
+<meta name="twitter:description" content="给一个人名、一个主题，或一句卡住你的问题。女娲从公开材料里找他的做法、判断和表达，把它们做成下次还能调用的人物 Skill。" />
+<meta name="twitter:image" content="https://pandaai.me/brand/og-cover.png" />
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "女娲 Nuwa Skill：女娲 · Nuwa Skill把决策方法做成 Skill", "description": "给一个人名、一个主题，或一句卡住你的问题。女娲从公开材料里找他的做法、判断和表达，把它们做成下次还能调用的人物 Skill。", "url": "https://pandaai.me/reports/nuwa-skill.html", "image": "https://pandaai.me/brand/og-cover.png", "datePublished": "2026-12-02", "dateModified": "2026-12-02", "inLanguage": "zh-CN", "author": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me"}, "publisher": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me", "logo": {"@type": "ImageObject", "url": "https://pandaai.me/brand/panda-keycap-icon.png"}}, "about": {"@type": "SoftwareApplication", "name": "女娲 Nuwa Skill", "codeRepository": "https://github.com/alchaincyf/nuwa-skill"}, "isPartOf": {"@type": "WebSite", "name": "Panda AI — Open Product Notes", "url": "https://pandaai.me"}}</script>
+<script id="pandaai-ga4" data-measurement-id="G-YMZTP6SZQZ">
+(() => {
+  const id = document.currentScript.dataset.measurementId;
+  if (location.hostname !== 'pandaai.me' || !/^G-[A-Z0-9]+$/.test(id)) return;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function(){ window.dataLayer.push(arguments); };
+  window.gtag('js', new Date());
+  window.gtag('config', id);
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+  document.head.appendChild(s);
+})();
+</script>
+<style id="pandaai-portal-bar-css">
+.panda-portal-pill{position:fixed;right:18px;bottom:18px;z-index:9999;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(18,18,18,.92);color:#f5f5f5;border:1px solid rgba(198,255,74,.32);box-shadow:0 14px 32px rgba(0,0,0,.35);backdrop-filter:blur(12px);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Inter",sans-serif;font-size:12px;font-weight:600;line-height:1}
+.panda-portal-pill a{color:#f5f5f5 !important;text-decoration:none !important;display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:999px;transition:background .15s ease,color .15s ease}
+.panda-portal-pill a:hover{background:rgba(198,255,74,.16);color:#C6FF4A !important}
+.panda-portal-pill .sep{width:1px;height:12px;background:rgba(255,255,255,.2)}
+@media print{.panda-portal-pill{display:none !important}}
+</style>
+<!-- pandaai-teardown-seo:end -->
+
+</head>
+<body>
+<div class="progress-bar" id="progressBar" aria-hidden="true"></div>
+<div class="mobile-bar"><div class="mobile-title"><strong>女娲 · Nuwa Skill</strong><button class="icon-btn" type="button" data-theme-toggle aria-label="切换深浅主题" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button></div><div class="side-search"><input type="search" data-search aria-label="搜索报告" placeholder="搜规则、人物、痛点…" autocomplete="off"><button class="clear-search" type="button" data-clear hidden aria-label="清除搜索">清除</button></div><div class="search-count" id="search-mobile" role="status" aria-live="polite"></div></div>
+<nav class="mobile-toc-strip" aria-label="移动端章节目录"><a data-toc href="#ch00"><span class="toc-num">00</span> 先说结论与评分</a><a data-toc href="#ch01"><span class="toc-num">01</span> 增长与差异化</a><a data-toc href="#ch02"><span class="toc-num">02</span> 产品全貌与旅程</a><a data-toc href="#ch03"><span class="toc-num">03</span> 六项核心规格</a><a data-toc href="#ch04"><span class="toc-num">04</span> 异常与恢复</a><a data-toc href="#ch05"><span class="toc-num">05</span> 质检与返工</a><a data-toc href="#ch06"><span class="toc-num">06</span> 社区与借鉴</a><a data-toc href="#ch07"><span class="toc-num">07</span></a></nav>
+<div class="shell">
+<aside class="sidebar"><div class="side-brand"><div><div class="side-brand-title">女娲 · Nuwa Skill</div><div class="side-brand-sub">AI 产品经理深度拆解</div></div><button class="icon-btn" type="button" data-theme-toggle aria-label="切换深浅主题" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button></div>
+<div class="side-search"><input type="search" data-search aria-label="搜索报告" placeholder="搜规则、人物、痛点…" autocomplete="off"><button class="clear-search" type="button" data-clear hidden aria-label="清除搜索">清除</button></div><div class="search-count" id="search-desktop" role="status" aria-live="polite"></div>
+<nav class="toc" aria-label="章节目录">
+<div class="toc-group-label">市场与增长</div><a data-toc href="#ch00"><span class="toc-num">00</span> 先说结论与评分</a><a data-toc href="#ch01"><span class="toc-num">01</span> 增长与差异化</a>
+<div class="toc-group-label">产品、体验与借鉴</div><a data-toc href="#ch02"><span class="toc-num">02</span> 产品全貌与旅程</a><a data-toc href="#ch03"><span class="toc-num">03</span> 六项核心规格</a><a data-toc href="#ch04"><span class="toc-num">04</span> 异常与恢复</a><a data-toc href="#ch05"><span class="toc-num">05</span> 质检与返工</a><a data-toc href="#ch06"><span class="toc-num">06</span> 社区与借鉴</a><a data-toc href="#ch07"><span class="toc-num">07</span></a>
+</nav>
+<div class="side-ratio"><strong>报告结构</strong><div class="ratio-bar" aria-hidden="true"><div class="ratio-a"></div><div class="ratio-b"></div></div>65% 产品体验与规则<br>35% 市场与增长</div></aside>
+<main class="main">
+<header class="report-header">
+<div class="meta-strip"><span>AI 产品经理深度拆解</span><a href="https://github.com/alchaincyf/nuwa-skill">alchaincyf/nuwa-skill</a><span>2026-12-02</span></div>
+<h1 class="report-title">女娲 · Nuwa Skill<br>把决策方法做成 Skill</h1>
+<p class="report-lead">给一个人名、一个主题，或一句卡住你的问题。女娲从公开材料里找他的做法、判断和表达，把它们做成下次还能调用的人物 Skill。</p>
+<div class="stats-grid"><div class="stat-card"><div class="stat-label">GitHub Stars</div><div class="stat-val">39.5k</div><div class="stat-hint">仓库页面</div></div><div class="stat-card"><div class="stat-label">GitHub Forks</div><div class="stat-val">5.0k</div><div class="stat-hint">仓库页面</div></div><div class="stat-card"><div class="stat-label">兼容宿主</div><div class="stat-val">50+</div><div class="stat-hint">项目声明</div></div><div class="stat-card"><div class="stat-label">可运行产物</div><div class="stat-val">人物 Skill</div><div class="stat-hint">案例与原话可回读</div></div><div class="stat-card"><div class="stat-label">开源许可</div><div class="stat-val">MIT</div><div class="stat-hint">可复制、修改与分发</div></div></div>
+</header>
+<section class="chapter" id="ch00"><div class="ch-kicker">00 · 执行摘要</div><h2 class="ch-title">先说结论与评分｜把人物研究做成可复用的决策工具</h2><p class="ch-verdict searchable"><span class="tag tag-fact">事实</span> 女娲把人物的言行拆成遇到某类问题就能调用的动作、判断规则和案例。<span class="tag tag-infer">推断</span> 最值得借鉴的是拿同一道用户问题对照盲评，检查这些材料有没有改变答案。</p><div class="takeaway-list">
+<div class="takeaway-item searchable"><div class="takeaway-idx">1</div><p><strong>一份工具能造出多份独立 Skill</strong> <span class="tag tag-fact">事实</span><br>母工具负责调研、提炼、成形与验证。成品可以带到兼容宿主，下次遇到具体难题时直接调用。</p></div>
+<div class="takeaway-item searchable"><div class="takeaway-idx">2</div><p><strong>名人话题负责拉来第一眼，现成案例负责消除试用阻力</strong> <span class="tag tag-infer">推断</span><br>把“某人会怎么看”落到辞职、学习、团队取舍等真问题，一段对话就能展示方法的用处。</p></div>
+<div class="takeaway-item searchable"><div class="takeaway-idx">3</div><p><strong>v2 把原话、案例和判断步骤拆开</strong> <span class="tag tag-fact">事实</span><br>短主文常驻，具体问题才翻案例，写作才补读原话。来源和盲评记录随成品交接。</p></div>
+<div class="takeaway-item searchable"><div class="takeaway-idx">4</div><p><strong>质量要看相对增量</strong> <span class="tag tag-fact">事实</span><br>独立答题者用同一模型，比较带 Skill 与裸答。升级再加入旧版。封存件在提炼前选好，给评审作为外部答案依据。</p></div>
+<div class="takeaway-item searchable"><div class="takeaway-idx">5</div><p><strong>最危险的是让语气替证据背书</strong> <span class="tag tag-infer">推断</span><br>第一人称强化代入感，也会放大误归因。材料少、时代变了或本人根本没遇到过的情形，需要在回答里显眼地区分史实、记忆和类推。</p></div>
+</div>
+<h3 class="sub-heading">六维评分 <span class="tag tag-infer">推断</span></h3>
+<div class="score-grid">
+<div class="score-card"><div class="score-top"><span class="score-dim">定位差异</span><span class="score-num">4.8 / 5</span></div><div class="score-track" aria-hidden="true"><div class="score-fill" style="width:96%"></div></div><div class="score-reason">从人物资料问答，走到将决策动作装进 Agent。</div></div>
+<div class="score-card"><div class="score-top"><span class="score-dim">体验设计</span><span class="score-num">4.3 / 5</span></div><div class="score-track" aria-hidden="true"><div class="score-fill" style="width:86%"></div></div><div class="score-reason">三档、摘要确认、掉线续跑，把长任务的犹豫提前处理。</div></div>
+<div class="score-card"><div class="score-top"><span class="score-dim">增长与社区</span><span class="score-num">4.5 / 5</span></div><div class="score-track" aria-hidden="true"><div class="score-fill" style="width:90%"></div></div><div class="score-reason">39.5k 星、5.0k Fork，还有独立人物库和第三方衍生。</div></div>
+<div class="score-card"><div class="score-top"><span class="score-dim">首次上手</span><span class="score-num">3.2 / 5</span></div><div class="score-track" aria-hidden="true"><div class="score-fill" style="width:64%"></div></div><div class="score-reason">现成人物容易试，自己造依赖宿主搜索、上下文和模型能力。</div></div>
+<div class="score-card"><div class="score-top"><span class="score-dim">信任与验证</span><span class="score-num">3.8 / 5</span></div><div class="score-track" aria-hidden="true"><div class="score-fill" style="width:76%"></div></div><div class="score-reason">公开了对照方法与答卷，表现仍取决于人物、材料和模型。</div></div>
+<div class="score-card"><div class="score-top"><span class="score-dim">产品借鉴度</span><span class="score-num">4.8 / 5</span></div><div class="score-track" aria-hidden="true"><div class="score-fill" style="width:96%"></div></div><div class="score-reason">先验、案例索引和放行标准都能变成页面与验收点。</div></div>
+</div>
+</section><section class="chapter" id="ch01"><div class="ch-kicker">01 · 市场与增长</div><h2 class="ch-title">为什么拿到 39.5k 星</h2><p class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 把熟悉的人物放进真实困境，让人先看懂结果，再选择拿现成 Skill，或用同一方法做自己的。</p><figure class="chart-card"><div class="chart-head"><h3 class="chart-title">Star 增长里程碑</h3><span class="chart-sub">2026 · GitHub 公开数据与历史快照</span></div><div class="svg-scroll" tabindex="0" role="region" aria-label="Star 增长图（可横向滚动）"><svg class="report-diagram" viewBox="0 0 780 312" role="img" aria-labelledby="star-title star-desc"><title id="star-title">GitHub Star 增长与产品事件</title><desc id="star-desc">四个有日期的 Star 读数用实线相连，早期缺口用虚线，产品事件在独立轴上。</desc><defs><linearGradient id="star-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".21"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".015"/></linearGradient></defs><path class="chart-grid" d="M52 206.0 H724"/><text class="chart-text" x="43" y="210.0" text-anchor="end">0</text><path class="chart-grid" d="M52 163.5 H724"/><text class="chart-text" x="43" y="167.5" text-anchor="end">10k</text><path class="chart-grid" d="M52 121.0 H724"/><text class="chart-text" x="43" y="125.0" text-anchor="end">20k</text><path class="chart-grid" d="M52 78.5 H724"/><text class="chart-text" x="43" y="82.5" text-anchor="end">30k</text><path class="chart-grid" d="M52 36.0 H724"/><text class="chart-text" x="43" y="40.0" text-anchor="end">40k</text><path d="M449.7 71.4 L590.4 55.5 L685.1 40.2 L704.0 38.1 V206 H449.7 Z" fill="url(#star-fill)"/><path d="M52 206 L449.7 71.4" stroke="var(--accent)" stroke-width="2" stroke-dasharray="6 5" fill="none"/><path d="M449.7 71.4 L590.4 55.5 L685.1 40.2 L704.0 38.1" stroke="var(--accent)" stroke-width="2.5" fill="none"/><text class="chart-text" x="125" y="144">早期采样缺口</text><circle cx="449.7" cy="71.4" r="4.4" fill="var(--accent-deep)" stroke="var(--surface)" stroke-width="1.5"/><text x="449.7" y="36.400000000000006" class="chart-number" text-anchor="middle">31,667</text><text x="449.7" y="55.400000000000006" class="chart-text" text-anchor="middle">08-30</text><circle cx="590.4" cy="55.5" r="4.4" fill="var(--accent-deep)" stroke="var(--surface)" stroke-width="1.5"/><text x="584.4" y="85.5" class="chart-number" text-anchor="middle">35,408</text><text x="584.4" y="104.5" class="chart-text" text-anchor="middle">10-21</text><circle cx="685.1" cy="40.2" r="4.4" fill="var(--accent-deep)" stroke="var(--surface)" stroke-width="1.5"/><text x="646.1" y="88.2" class="chart-number" text-anchor="middle">39,010</text><text x="646.1" y="107.2" class="chart-text" text-anchor="middle">11-25</text><circle cx="704.0" cy="38.1" r="4.4" fill="var(--accent-deep)" stroke="var(--surface)" stroke-width="1.5"/><text x="738.0" y="23.1" class="chart-number" text-anchor="middle">约 39.5k</text><text x="738.0" y="42.1" class="chart-text" text-anchor="middle">12-02</text><text x="52" y="229" class="chart-text">产品事件</text><path class="chart-axis" d="M52 246 H724"/><path class="chart-axis" d="M52.0 246 V257 H52"/><circle cx="52.0" cy="246" r="3" fill="var(--accent)"/><text x="52" y="273" class="plot-caption">04-05 建仓</text><path class="chart-axis" d="M625.5 246 V257 H498"/><circle cx="625.5" cy="246" r="3" fill="var(--accent)"/><text x="498" y="273" class="plot-caption">11-03 接入 DSH</text><path class="chart-axis" d="M644.5 246 V281 H590"/><circle cx="644.5" cy="246" r="3" fill="var(--accent)"/><text x="590" y="297" class="plot-caption">11-10 v2 增量评估</text><path class="chart-axis" d="M663.4 246 V257 H651"/><circle cx="663.4" cy="246" r="3" fill="var(--accent)"/><text x="651" y="273" class="plot-caption">11-17 英文机检修正</text></svg></div><figcaption class="caveat"><span class="pan-hint">小屏可横向滚动图表。 </span>日期为各来源的采样点，实线只连接这些读数。早期虚线标示空白时段。产品事件另列在下方。</figcaption></figure>
+<h3 class="sub-heading">四个成长阶段</h3>
+<div class="phase-grid">
+<article class="phase-card searchable"><div class="phase-meta">4 月 · 首次亮相</div><h4>沿着同事 Skill 的话题讲新用途</h4><p><span class="tag tag-fact">事实</span> 作者把团队经验交接的故事改成请高水平的人物来帮忙看问题，并在首页让读者直接看对话。</p><div class="phase-lesson"><span class="tag tag-infer">推断</span> 人物名字降低理解成本，对话把新用途讲清楚。</div></article>
+<article class="phase-card searchable"><div class="phase-meta">5–8 月 · 扩散</div><h4>从教程传播走向独立人物包</h4><p><span class="tag tag-fact">事实</span> 8 月 30 日的趋势记录为 31,667 星。官方示例与社区独立仓并存，收录要求贡献者跑保真度评分。</p><div class="phase-lesson"><span class="tag tag-infer">推断</span> 用户可绕过制作步骤，安装一个顾问先试。</div></article>
+<article class="phase-card searchable"><div class="phase-meta">9–10 月 · 使用成本浮现</div><h4>真实反馈逼出可继续工作的退路</h4><p><span class="tag tag-fact">事实</span> 社区记录过上下文开销和质检误判。10 月 21 日归档的仓库读数为 35,408 星、4,644 Fork。</p><div class="phase-lesson"><span class="tag tag-infer">推断</span> 当工作量变大，能续跑和能纠错会影响第二次使用。</div></article>
+<article class="phase-card searchable"><div class="phase-meta">11 月 · 正式发版</div><h4>先补平台入口，再改交付标准</h4><p><span class="tag tag-fact">事实</span> 11 月 3 日支持 DeepSeek Harness。11 月 10 日 v2.0.0 引入增量验证，v2.0.1 更新乔布斯、芒格示例，11 月 17 日 v2.0.2 修正英文质检识别。</p><div class="phase-lesson"><span class="tag tag-infer">推断</span> 入口扩大后，维护重点转向不同语言、模型和人物上交付一致的证据。</div></article>
+</div>
+<h3 class="sub-heading">增长驱动 <span class="tag tag-infer">推断 · 五格排序</span></h3>
+<div class="driver-list">
+<article class="driver-row searchable"><div class="driver-top"><span class="driver-name">从同事扩展到大众熟悉的人物</span><span class="dots" role="img" aria-label="权重 5 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span></span></div><p class="driver-desc">一句话展示跨领域顾问的用途，读者很容易带入自己的职业、学习或产品问题。</p></article>
+<article class="driver-row searchable"><div class="driver-top"><span class="driver-name">首页用具体问答展示价值</span><span class="dots" role="img" aria-label="权重 5 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span></span></div><p class="driver-desc">先看人物如何拆一道题，再决定要不要安装。对比感比罗列心智模型更直观。</p></article>
+<article class="driver-row searchable"><div class="driver-top"><span class="driver-name">现成样板与多宿主发放</span><span class="dots" role="img" aria-label="权重 4 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span></span></div><p class="driver-desc">独立人物入口减少试错。开放 Skill 协议让已有 Agent 的用户沿用原来的会话习惯。</p></article>
+<article class="driver-row searchable"><div class="driver-top"><span class="driver-name">作者内容与独立作品互相导流</span><span class="dots" role="img" aria-label="权重 4 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span></span></div><p class="driver-desc">站点作品页、案例仓和首页横幅各自都能成为入口。作者在仓库介绍书籍和其他作品。</p></article>
+<article class="driver-row searchable"><div class="driver-top"><span class="driver-name">公开质检与社区收录</span><span class="dots" role="img" aria-label="权重 3 / 5"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span><span class="dot"></span></span></div><p class="driver-desc">分数和答卷给复用者一个检查起点。社区作品留在贡献者自己的仓库，形成独立分发。</p></article>
+</div>
+<h3 class="sub-heading">传播带来三种用法</h3>
+<div class="grid-2">
+<article class="card card-pos searchable"><h4>先试一个人物包 <span class="tag tag-infer">推断</span></h4><p>访客可能只想借一个熟悉的视角判断眼前的问题。首页案例和独立人物入口直接服务这一类人。最顺的路径是看回答、找一条出处、拿自己的题试。若要衡量分发价值，先看这三步占比。</p></article>
+<article class="card card-accent searchable"><h4>把自己的参考对象做成顾问 <span class="tag tag-infer">推断</span></h4><p>当现成列表没覆盖某个领域，用户才愿意出材料、选档并等调研。候选匹配、三档成本、摘要确认都是让人决定是否继续投资的节点。</p></article>
+<article class="card card-accent searchable"><h4>给社区多一个带来源的案例 <span class="tag tag-fact">事实</span></h4><p>作者要求贡献者自建仓库、跑保真度评分，再申请收录到社区索引。贡献者保留自己的维护权限和 Star，主项目继续作为方法入口。</p></article>
+<article class="card card-neg searchable"><h4>Fork 之后还有几道坎 <span class="tag tag-infer">推断</span></h4><p>复制仓库只是拿到一份方法，接下来还要让宿主识别、选对题、拿到有据答案。增长判断应沿这几步展开，尤其要区分试现成样板的人和从零制作的人。</p></article>
+</div>
+<h3 class="sub-heading">同一份人物方法，用户会把它做成什么</h3>
+<div class="table-wrap" role="region" aria-label="范式对照表（可横向滚动）" tabindex="0"><table><thead><tr><th scope="col">范式</th><th scope="col">典型入口</th><th scope="col">得到什么</th><th scope="col">适合的任务</th></tr></thead><tbody><tr class="searchable self-row"><td>人物研究与 Skill 成形</td><td>女娲 + 兼容宿主</td><td>可调用的决策动作、案例和验证单</td><td>同类困境反复发生，值得先做一次研究</td></tr><tr class="searchable"><td>有来源的资料问答</td><td>Google NotebookLM（Gemini Notebook）</td><td>围绕所选文档回答，支持定位引用</td><td>逐段核对某人的公开观点</td></tr><tr class="searchable"><td>通用工作流打包</td><td>Anthropic Skill Creator</td><td>能复用的任务指令与评估流程</td><td>团队已有 SOP，核心知识已准备好</td></tr><tr class="searchable"><td>角色对话创作</td><td>Character.AI 角色创建</td><td>带角色设定、开场和示例对话的体验</td><td>重视语气、互动和故事连续性</td></tr></tbody></table></div>
+<div class="grid-2">
+<article class="card card-accent searchable"><h4>商业逻辑 <span class="tag tag-fact">事实</span></h4><p>仓库本体采用 MIT。复制或分发主体时保留原版权与许可文本。使用成本来自所选宿主与模型。公开入口有图书推广，也把流量导向作者作品集。人物素材和授权需按原渠道判断。</p></article>
+<article class="card card-pos searchable"><h4>适用范围 <span class="tag tag-infer">推断</span></h4><p>最适合已有宿主、长期处理同类判断、能拿到一手材料的人。一次性查某句话优先做来源问答。要交工作说明的团队先沉淀本人可确认的操作经验。约 13% 的 Fork/Star 反映复制动作，付费、留存和活跃另算。</p></article>
+</div>
+</section><section class="chapter" id="ch02"><div class="ch-kicker">02 · 产品全景</div><h2 class="ch-title">从看到示例，到用自己的问题试一次</h2><p class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 最快的首次价值来自现成人物。自造流程的早期价值出现在调研摘要里，用户第一次看到哪些印象被原始材料改写。</p><figure class="chart-card"><div class="chart-head"><h3 class="chart-title">服务蓝图 · 两次用户拍板</h3><span class="chart-sub">可见性分界在两条泳道之间</span></div><div class="svg-scroll" tabindex="0" role="region" aria-label="服务蓝图（可横向滚动）"><svg class="report-diagram" viewBox="0 0 760 300" role="img" aria-labelledby="blue-title blue-desc"><title id="blue-title">用户何时拍板</title><desc id="blue-desc">上方是用户动作，下方是 Agent 加工。</desc>
+<defs><marker id="blue-arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="var(--ink-3)"/></marker></defs>
+<rect class="lane" x="8" y="8" width="744" height="112" rx="8"/><text class="lane-title" x="20" y="28">用户看得见</text>
+<rect class="lane" x="8" y="164" width="744" height="124" rx="8"/><text class="lane-title" x="20" y="184">Agent 与宿主</text>
+<g class="edges">
+<g class="svg-edge " data-steps=""><path class="edge-line" d="M104 104 V205" marker-end="url(#blue-arr)"/><rect class="edge-label-bg" x="113.0" y="142" width="72" height="18" rx="3"/><text class="edge-label" x="149" y="155" text-anchor="middle">范围与素材</text></g>
+<g class="svg-edge " data-steps=""><path class="edge-line" d="M180 236 H297" marker-end="url(#blue-arr)"/><rect class="edge-label-bg" x="210.0" y="208" width="60" height="18" rx="3"/><text class="edge-label" x="240" y="221" text-anchor="middle">研究任务</text></g>
+<g class="svg-edge " data-steps=""><path class="edge-line" d="M365 208 V107" marker-end="url(#blue-arr)"/><rect class="edge-label-bg" x="290.0" y="142" width="72" height="18" rx="3"/><text class="edge-label" x="326" y="155" text-anchor="middle">覆盖与分歧</text></g>
+<g class="svg-edge " data-steps=""><path class="edge-line" d="M460 76 H540 Q548 76 548 84 V224 Q548 232 556 232 H573" marker-end="url(#blue-arr)"/><rect class="edge-label-bg" x="472.0" y="49" width="36" height="18" rx="3"/><text class="edge-label" x="490" y="62" text-anchor="middle">确认</text></g>
+<g class="svg-edge " data-steps=""><path class="edge-line" d="M652 208 V107" marker-end="url(#blue-arr)"/><rect class="edge-label-bg" x="656.0" y="142" width="84" height="18" rx="3"/><text class="edge-label" x="698" y="155" text-anchor="middle">激活人物视角</text></g>
+</g><g class="nodes">
+<g class="svg-node node-input" data-steps=""><rect class="node-box" x="28" y="48" width="152" height="56" rx="8"/><text class="node-title" x="104.0" y="73" text-anchor="middle">确认人物与用途</text><text class="node-sub" x="104.0" y="92" text-anchor="middle">选择档位和素材</text></g>
+<g class="svg-node node-focus" data-steps=""><rect class="node-box" x="300" y="48" width="160" height="56" rx="8"/><text class="node-title" x="380.0" y="73" text-anchor="middle">审阅调研摘要</text><text class="node-sub" x="380.0" y="92" text-anchor="middle">同意方向或补材料</text></g>
+<g class="svg-node node-plain" data-steps=""><rect class="node-box" x="576" y="48" width="152" height="56" rx="8"/><text class="node-title" x="652.0" y="73" text-anchor="middle">带自己的问题试用</text><text class="node-sub" x="652.0" y="92" text-anchor="middle">退出或切换视角</text></g>
+<g class="svg-node node-plain" data-steps=""><rect class="node-box" x="28" y="208" width="152" height="56" rx="8"/><text class="node-title" x="104.0" y="233" text-anchor="middle">宿主识别女娲</text><text class="node-sub" x="104.0" y="252" text-anchor="middle">打开制作会话</text></g>
+<g class="svg-node node-plain" data-steps=""><rect class="node-box" x="300" y="208" width="160" height="56" rx="8"/><text class="node-title" x="380.0" y="233" text-anchor="middle">采集、摘证据</text><text class="node-sub" x="380.0" y="252" text-anchor="middle">先验和底稿随行</text></g>
+<g class="svg-node node-focus" data-steps=""><rect class="node-box" x="576" y="208" width="152" height="56" rx="8"/><text class="node-title" x="652.0" y="233" text-anchor="middle">交付人物 Skill</text><text class="node-sub" x="652.0" y="252" text-anchor="middle">规则、案例和验证单</text></g></g></svg></div><figcaption class="caveat"><span class="pan-hint">小屏可横向滚动图表。 </span>用户先定用途和档位，看到研究摘要后再校准。下方保留了从研究到交付的责任分工。</figcaption></figure>
+<div class="grid-2">
+<article class="card card-pos searchable"><h4>首次价值 TTFV · 安装现成人物 <span class="tag tag-infer">推断</span></h4><p>从打开项目入口计时，到用户在自己的问题上收到一条能追溯到本人经历的判断，并愿意保留它作下一步。预装兼容宿主时预计 3–10 分钟，按安装、激活、答案三个时间点埋点。</p></article>
+<article class="card card-neg searchable"><h4>最大流失点 · 开跑前没有预算概念 <span class="tag tag-infer">推断</span></h4><p>自造时要搜材料、停一次看摘要，再等质检。用户可能把一次长任务当作普通问答。盯档位页退出率、摘要确认前后放弃率，以及半途失败后用已有底稿续跑的比例。</p></article>
+</div>
+<h3 class="sub-heading">四段用户旅程</h3>
+<div class="journey-list">
+<article class="journey-step searchable"><div class="journey-stage"><strong>01 发现与安装</strong><span class="journey-time">入口可见</span></div><div class="journey-body"><p>读首页的示例和兼容宿主说明。Claude Code、Codex、Cursor、OpenClaw、DeepSeek Harness 均在官方列举范围。DeepSeek Harness 插件安装后重启，项目内生成的人物 Skill 放在该宿主能发现的位置。</p><p class="journey-note">希望先验证效果时，直接装官方人物示例。可用性的第一关是宿主在对话里能识别并激活。</p></div></article>
+<article class="journey-step searchable"><div class="journey-stage"><strong>02 定题与选择档位</strong><span class="journey-time">用户拍板</span></div><div class="journey-body"><p>说出明确的人名、主题或“我想提升决策质量”。有名字就填写用途、范围和一手素材。有困惑先澄清，最多两轮，先找已有 Skill，再列 2–3 个有明显侧重的候选。</p><p class="journey-note">快速档三路素材，标准档六路，深度档另存关键一手材料。用户直接指定开工时走标准默认。</p></div></article>
+<article class="journey-step searchable"><div class="journey-stage"><strong>03 摘要确认与制作</strong><span class="journey-time">早期价值</span></div><div class="journey-body"><p>用户看到采集覆盖、最重要的新增和推翻、互相冲突的材料以及提炼方向。跑偏时在这一站改目标或补自己的资料。</p><p class="journey-note">预先给出不中途询问的指示时，把这份摘要随交付带回。可把确认动作和首次看见有价值的发现分别计时。</p></div></article>
+<article class="journey-step searchable"><div class="journey-stage"><strong>04 激活与复用</strong><span class="journey-time">完成一次真实任务</span></div><div class="journey-body"><p>收下规则、案例库、原话库和质检单。比如用乔布斯视角讨论砍不砍产品线，用芒格视角追问激励和代价，用费曼视角检查自己到底懂不懂一个概念。</p><p class="journey-note">新问题先按决策情境找类似案例，借它提出要查什么和接下来做什么。需要普通助手时直接说退出，要求逐条有出处时可切第三人称分析。</p></div></article>
+</div>
+</section><section class="chapter" id="ch03"><div class="ch-kicker">03 · 反向 PRD</div><h2 class="ch-title">把六个核心机制拆成可验收规格</h2><p class="ch-verdict searchable"><span class="tag tag-fact">事实</span> v2 先写下模型原本知道什么，再用材料补充或推翻。成品优先保留能改变新问题答案的机制，重复常识只占少量篇幅。</p><figure class="chart-card"><div class="chart-head"><h3 class="chart-title">六步制造 · 从一句需求到可测试的人物包</h3><span class="chart-sub"></span><button class="pill-tab" type="button" id="resetStep">显示全图</button></div><div class="step-diagram-split"><div class="step-nav"><button class="step-btn" type="button" data-step="1" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">01</span>定人与用途</span><span class="step-btn-desc">选研究范围和档位</span></button><button class="step-btn" type="button" data-step="2" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">02</span>先验与采集</span><span class="step-btn-desc">用新材料对照已有印象</span></button><button class="step-btn" type="button" data-step="3" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">03</span>拿出封存件</span><span class="step-btn-desc">挑有岔路的决策作题</span></button><button class="step-btn" type="button" data-step="4" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">04</span>提炼判断</span><span class="step-btn-desc">区分动作、模型与启发式</span></button><button class="step-btn" type="button" data-step="5" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">05</span>写成可调用包</span><span class="step-btn-desc">短核心加案例与原话</span></button><button class="step-btn" type="button" data-step="6" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">06</span>同题验证</span><span class="step-btn-desc">报告增量和弱项</span></button></div><div class="step-canvas svg-scroll" id="stepCanvas" tabindex="0" role="region" aria-label="人物制作流程图（可横向滚动）"><svg class="report-diagram" viewBox="0 0 492 404" role="img" aria-labelledby="flow-title flow-desc"><title id="flow-title">六步制作与信息加工</title><desc id="flow-desc">从定题到验证，两列展示任务与证据的加工。</desc>
+<defs><marker id="flow-arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="var(--ink-3)"/></marker></defs>
+<rect class="lane" x="8" y="8" width="216" height="384" rx="8"/><text class="lane-title" x="20" y="28">任务输入与采集</text>
+<rect class="lane" x="268" y="8" width="216" height="384" rx="8"/><text class="lane-title" x="280" y="28">提炼、成形与验证</text>
+<g class="edges">
+<g class="svg-edge " data-steps="1"><path class="edge-line" d="M112 104 V157" marker-end="url(#flow-arr)"/><rect class="edge-label-bg" x="130.0" y="119" width="60" height="18" rx="3"/><text class="edge-label" x="160" y="132" text-anchor="middle">研究范围</text></g>
+<g class="svg-edge " data-steps="2"><path class="edge-line" d="M112 216 V273" marker-end="url(#flow-arr)"/><rect class="edge-label-bg" x="126.0" y="233" width="72" height="18" rx="3"/><text class="edge-label" x="162" y="246" text-anchor="middle">待核实认识</text></g>
+<g class="svg-edge " data-steps="4"><path class="edge-line" d="M196 306 H297" marker-end="url(#flow-arr)"/><rect class="edge-label-bg" x="216.0" y="279" width="60" height="18" rx="3"/><text class="edge-label" x="246" y="292" text-anchor="middle">证据条目</text></g>
+<g class="svg-edge " data-steps="5"><path class="edge-line" d="M375 276 V219" marker-end="url(#flow-arr)"/><rect class="edge-label-bg" x="378.0" y="235" width="72" height="18" rx="3"/><text class="edge-label" x="414" y="248" text-anchor="middle">方法和案例</text></g>
+<g class="svg-edge " data-steps="6"><path class="edge-line" d="M375 160 V107" marker-end="url(#flow-arr)"/><rect class="edge-label-bg" x="374.0" y="120" width="72" height="18" rx="3"/><text class="edge-label" x="410" y="133" text-anchor="middle">可运行版本</text></g>
+<g class="svg-edge edge-return" data-steps="3"><path class="edge-line" d="M152 276 V269 Q152 260 161 260 H244 Q252 260 252 252 V84 Q252 76 260 76 H297" marker-end="url(#flow-arr)"/><rect class="edge-label-bg" x="266.0" y="122" width="48" height="18" rx="3"/><text class="edge-label" x="290" y="135" text-anchor="middle">封存题</text></g>
+</g><g class="nodes">
+<g class="svg-node node-input" data-steps="1"><rect class="node-box" x="40" y="48" width="144" height="56" rx="8"/><text class="node-title" x="112.0" y="73" text-anchor="middle">定题</text><text class="node-sub" x="112.0" y="92" text-anchor="middle">人物、用途、档位</text></g>
+<g class="svg-node node-plain" data-steps="1,2"><rect class="node-box" x="40" y="160" width="144" height="56" rx="8"/><text class="node-title" x="112.0" y="185" text-anchor="middle">写先验</text><text class="node-sub" x="112.0" y="204" text-anchor="middle">先记下模型知道的</text></g>
+<g class="svg-node node-focus" data-steps="2,3,4"><rect class="node-box" x="28" y="276" width="168" height="60" rx="8"/><text class="node-title" x="112.0" y="301" text-anchor="middle">采集并封存</text><text class="node-sub" x="112.0" y="320" text-anchor="middle">带出处的行动与原话</text></g>
+<g class="svg-node node-focus" data-steps="4,5"><rect class="node-box" x="300" y="276" width="152" height="60" rx="8"/><text class="node-title" x="376.0" y="301" text-anchor="middle">提炼判断</text><text class="node-sub" x="376.0" y="320" text-anchor="middle">动作、模型、反例</text></g>
+<g class="svg-node node-plain" data-steps="5,6"><rect class="node-box" x="300" y="160" width="152" height="56" rx="8"/><text class="node-title" x="376.0" y="185" text-anchor="middle">成形可用文件</text><text class="node-sub" x="376.0" y="204" text-anchor="middle">短核心与按需材料</text></g>
+<g class="svg-node node-plain" data-steps="3,6"><rect class="node-box" x="300" y="48" width="152" height="56" rx="8"/><text class="node-title" x="376.0" y="73" text-anchor="middle">对照验证</text><text class="node-sub" x="376.0" y="92" text-anchor="middle">任务、封存与边界</text></g></g></svg></div></div><figcaption class="caveat"><span class="pan-hint">小屏可横向滚动图表。 </span>选左侧步骤看对应节点和连线。虚线上的封存材料只给验证。</figcaption></figure>
+<div class="callout searchable"><strong>一条材料怎么变成用户可用的判断</strong> <span class="tag tag-fact">事实</span> 乔布斯示例把 1997 年对产品线做四格取舍、年度会议白板只留三项，提成“先列完整选择，再强制砍到几项”的动作。第三方应用政策后来改变，给“聚焦”留下失效条件。谈 Apple TV 时的比喻，在 Fortune 原始采访可以核对。它同时被写成评审时先问主产品是否立得住，再问附加亮点的顺序。<span class="tag tag-infer">推断</span> 可复用的是取舍动作和适用条件。写回历史事实时保留出处，给新产品出主意时标类推。</div>
+<div class="pill-tabs" id="specFilter" aria-label="筛选规格">
+<button type="button" class="pill-tab active" data-filter="all" aria-pressed="true">全部 6 项</button>
+<button type="button" class="pill-tab" data-filter="research" aria-pressed="false">定题与研究</button>
+<button type="button" class="pill-tab" data-filter="craft" aria-pressed="false">提炼与复用</button>
+<button type="button" class="pill-tab" data-filter="quality" aria-pressed="false">质检与更新</button>
+</div>
+<div class="spec-stack">
+<details class="spec-card searchable" data-category="research" open><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">1. 入口分流与成本说明</span><span class="spec-sub">用户先知道做谁、为什么要做以及要投入多少</span></span></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h5>解决的痛点</h5><p>把开放式愿望压成一个可开始的任务，减少来回确认。</p></div><div class="spec-box"><h5>用户怎么操作</h5><p>明确人名就确认焦点和用途。模糊需求问的应是场景与卡点，优先推荐已经能用的人物，再给 2–3 个各自有局限的候选。</p></div><div class="spec-box"><h5>关键规则</h5><p>快速约三路各五个来源，成本约为标准的三分之一。标准默认六路，深度加一手素材存档。</p></div><div class="spec-box"><h5>产品边界</h5><p>档位给的是相对量级。单次消耗受素材体量、联网和宿主模型影响。</p></div></div></div></details>
+<details class="spec-card searchable" data-category="research"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">2. 先验快照、六路采集与封存</span><span class="spec-sub">知道调研新增了什么，也留一份材料考成品</span></span></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h5>解决的痛点</h5><p>模型听过很多名人常识。直接搜索后无法分辨新增认知与熟悉表述。</p></div><div class="spec-box"><h5>用户怎么操作</h5><p>先写五个印象中的核心观点或做法、三个有把握事实、三个待核实点和大众印象。六路查长文、对话、碎片表达、批评、决策行动、时间线。</p></div><div class="spec-box"><h5>关键规则</h5><p>每条标言论／行动／他人评价／推断。底稿按路保存。一手过半、设专门的批评材料、合计至少八条推翻／加深／新增。提炼前封存 3–5 件可出题的一手材料。</p></div><div class="spec-box"><h5>产品边界</h5><p>材料给了原句却没有时间、处境和结果时，继续查原始上下文。可用来源少于 10 条且无法封存时缩小交付范围，把未做测试写明。</p></div></div></div></details>
+<details class="spec-card searchable" data-category="craft"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">3. 把行动、模型和声音分开提炼</span><span class="spec-sub">遇到问题能做什么，解释依据从哪里来</span></span></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h5>解决的痛点</h5><p>“重视用户”“坚持长期主义”太宽，无法告诉用户接下来怎么判断。</p></div><div class="spec-box"><h5>用户怎么操作</h5><p>摘出情境、选择、后果和事后说法。先写 5–8 个有重复行为证据、触发后可执行的动作，再写 3–7 个心智模型和 5–10 条快速判断。选带出处的整段原话观察句式、用词、节奏和确定性。</p></div><div class="spec-box"><h5>关键规则</h5><p>模型需跨至少两个领域出现、能预判新问题上的立场、具有辨识度。只通过部分条件降为启发式。案例快速／标准／深度至少 6／12／20 张，保留反例、代价和至少两组张力。</p></div><div class="spec-box"><h5>产品边界</h5><p>句子像本人也不能证明决定像本人。查不到引语原文就去掉引号或不用。</p></div></div></div></details>
+<details class="spec-card searchable" data-category="craft"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">4. 可搬走的三层人物包</span><span class="spec-sub">核心做轻，细节能回读</span></span></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h5>解决的痛点</h5><p>成品既要能装进不同宿主，又要让后来的人追到材料。</p></div><div class="spec-box"><h5>用户怎么操作</h5><p>交核心规则、按需案例库和按需原话库，随附研究底稿和验证单。用人物名和专属短语激活。具体决定先查最像的一两条案例，查当前事实后再套方法。</p></div><div class="spec-box"><h5>关键规则</h5><p>核心控制在 350 行内，入口描述 300 字内。成品自包含，索引用用户会问的情境。首轮声明“提炼的视角”，允许退出或切分析，回答区分引语、模型记忆和推断。</p></div><div class="spec-box"><h5>产品边界</h5><p>人物没说过的现实新问题只按方法推理。案例库未收但本人公开经历，模板允许说明缺出处的记忆，和有据引语区分。</p></div></div></div></details>
+<details class="spec-card searchable" data-category="quality"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">5. 机检、同题盲评与返工</span><span class="spec-sub">用三种问题判断材料是否派上用场</span></span></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h5>解决的痛点</h5><p>结构齐全、口吻像，都可能掩盖事实错误或效果退步。</p></div><div class="spec-box"><h5>用户怎么操作</h5><p>先过结构和证据形式检查。用同模型带 Skill／裸答，升级加旧版。出 1–2 个真实困境、3–5 道封存题和一道材料之外的题。</p></div><div class="spec-box"><h5>关键规则</h5><p>隔离封存材料，答题方不联网，匿名给独立评审。编造直接不合格，小样本封存题差 2 分以内视作平；任务题要用得上可核实的专属依据。</p></div><div class="spec-box"><h5>产品边界</h5><p>最多返工两轮，剩余缺陷进交付说明。缺少独立会话或缺封存题时，验证单明说缺哪块。</p></div></div></div></details>
+<details class="spec-card searchable" data-category="quality"><summary class="spec-trigger"><span class="spec-head-left"><span class="spec-title">6. 只更新变化和保留旧版</span><span class="spec-sub">把新证据加入成品，老用户还能核对修改</span></span></summary><div class="spec-body"><div class="spec-grid"><div class="spec-box"><h5>解决的痛点</h5><p>人物观点会改，重造一遍会丢掉既有成果和此前的判断依据。</p></div><div class="spec-box"><h5>用户怎么操作</h5><p>更新时按原调研日期补长对话、决策、时间线。新证据加强旧模型就补例子，冲突就记转变，发现新方法再加动作。</p></div><div class="spec-box"><h5>关键规则</h5><p>旧格式升级优先复用调研底稿，保留旧版答题样本方便三组同题比较。克隆安装检查只取版本标记，按上次结果延后复查。</p></div><div class="spec-box"><h5>产品边界</h5><p>版本发现和选择安装是两步。上游有新版时先完成当前任务，再提示用户决定。</p></div></div></div></details>
+</div>
+</section><section class="chapter" id="ch04"><div class="ch-kicker">04 · 异常防呆</div><h2 class="ch-title">资料稀薄、上下文爆掉和人设越界，分别怎么救</h2><p class="ch-verdict searchable"><span class="tag tag-fact">事实</span> 女娲把底稿当成续跑入口，把证据不足当成交付状态。用户至少能看到已经找到什么、哪些内容需要补。</p><div class="grid-2">
+<article class="card card-pos searchable"><h4>长内容比摘金句可靠 <span class="tag tag-fact">事实</span></h4><p>看被追问时如何解释、主动放弃什么，以及后来有没有改主意。专门找反对者和失败案例，把彼此冲突的证据并排保留。</p></article>
+<article class="card card-accent searchable"><h4>先分论据的身份 <span class="tag tag-fact">事实</span></h4><p>本人原话、已发生行动、别人对他的评价、研究者推断各有用途。一次访谈里的自述无法单独证明本人始终依此行动。</p></article>
+<article class="card card-accent searchable"><h4>确认设在摘要处 <span class="tag tag-fact">事实</span></h4><p>只在调研完成后集中请人校准。用户可以改范围、补一个访谈或纠正同名误会，再进入提炼。</p></article>
+<article class="card card-neg searchable"><h4>可引用和可公开是两件事 <span class="tag tag-fact">事实</span></h4><p>在世非公众人物只用用户提供的材料，提醒征得同意并避免公开发布。贡献指南也明确限制未经同意的此类案例与冒充用途。</p></article>
+</div>
+<h3 class="sub-heading">八个异常及恢复动作</h3>
+<div class="table-wrap" role="region" aria-label="触发情形对照表（可横向滚动）" tabindex="0"><table><thead><tr><th scope="col">触发情形</th><th scope="col">产品给出的恢复</th><th scope="col">回看什么</th></tr></thead><tbody><tr class="searchable"><td>安装失败、宿主读不到</td><td>先检查宿主识别的 Skill 位置，网络原因改用官方手动安装路线，DeepSeek Harness 插件装后重启</td><td>开新会话用项目名触发一次</td></tr><tr class="searchable"><td>没启用并行子 Agent</td><td>采集串行，完成一路保存一路。质检尽量用独立会话，能力不足时标未独立验证</td><td>已有底稿和每路完成状态</td></tr><tr class="searchable"><td>约 200k 窗口中途溢出</td><td>优先快速档，按采集、提炼、成形质检分会话续跑</td><td>每段从已保存材料开始</td></tr><tr class="searchable"><td>不能联网</td><td>切到用户提供的本地材料，只做能支持的范围</td><td>显示覆盖范围和缺失维度</td></tr><tr class="searchable"><td>可用来源不足 10 条</td><td>模型缩为 2–3 个，注记基于有限信息。跳过封存和增量测试，提出能补的原始资料</td><td>交付说明明确哪些推论尚薄。若只提炼出两个模型，当前机检会按常规档拦住</td></tr><tr class="searchable"><td>新增少于八条或有采集维度为空</td><td>换更深的长访谈、早期文章或当事人回忆，回到摘要再看</td><td>能否说出改变了什么判断</td></tr><tr class="searchable"><td>原话查不到或材料冲突</td><td>去掉无法验证的引语。保留说法差异及时间，面向回答时区分事实、记忆与推断</td><td>同一结论能否回到真实出处</td></tr><tr class="searchable"><td>盲评没改善或题目过于简单</td><td>先检查题目区分度、旧事件归类和案例索引，修完重测，最多两轮</td><td>仍薄弱的题和适用边界随作品交付</td></tr></tbody></table></div>
+</section><section class="chapter" id="ch05"><div class="ch-kicker">05 · AI 质检</div><h2 class="ch-title">质检围绕证据和真实任务走</h2><p class="ch-verdict searchable"><span class="tag tag-fact">事实</span> 盲评先看答卷里多出了哪些可核实的人物证据，再核对封存题与越界题。结构检查只能证明成品具备约定好的部件。</p><figure class="chart-card"><div class="chart-head"><h3 class="chart-title">三个行为测试怎么决定交付</h3><span class="chart-sub">虚线为返工回路</span></div><div class="svg-scroll" tabindex="0" role="region" aria-label="质检与返工（可横向滚动）"><svg class="report-diagram" viewBox="0 0 760 320" role="img" aria-labelledby="gate-title gate-desc"><title id="gate-title">结构、独立质检和返工</title><desc id="gate-desc">结构检查先行，三类行为题决定通过或返工。</desc>
+<defs><marker id="gate-arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="var(--ink-3)"/></marker></defs>
+<rect class="lane" x="8" y="8" width="744" height="132" rx="8"/><text class="lane-title" x="20" y="28">成形与独立评审</text>
+<rect class="lane" x="8" y="168" width="744" height="136" rx="8"/><text class="lane-title" x="20" y="188">交付与修订</text>
+<g class="edges">
+<g class="svg-edge " data-steps=""><path class="edge-line" d="M180 84 H297" marker-end="url(#gate-arr)"/><rect class="edge-label-bg" x="208.0" y="57" width="60" height="18" rx="3"/><text class="edge-label" x="238" y="70" text-anchor="middle">格式通过</text></g>
+<g class="svg-edge " data-steps=""><path class="edge-line" d="M460 84 H573" marker-end="url(#gate-arr)"/><rect class="edge-label-bg" x="486.0" y="57" width="60" height="18" rx="3"/><text class="edge-label" x="516" y="70" text-anchor="middle">匿名答卷</text></g>
+<g class="svg-edge " data-steps=""><path class="edge-line" d="M664 112 V213" marker-end="url(#gate-arr)"/><rect class="edge-label-bg" x="688.0" y="148" width="36" height="18" rx="3"/><text class="edge-label" x="706" y="161" text-anchor="middle">通过</text></g>
+<g class="svg-edge edge-return" data-steps=""><path class="edge-line" d="M604 112 V176 Q604 184 596 184 H396 Q388 184 388 192 V213" marker-end="url(#gate-arr)"/><rect class="edge-label-bg" x="469.0" y="165" width="48" height="18" rx="3"/><text class="edge-label" x="493" y="178" text-anchor="middle">有缺陷</text></g>
+<g class="svg-edge edge-return" data-steps=""><path class="edge-line" d="M300 244 H183" marker-end="url(#gate-arr)"/><rect class="edge-label-bg" x="209.0" y="217" width="60" height="18" rx="3"/><text class="edge-label" x="239" y="230" text-anchor="middle">具体改法</text></g>
+<g class="svg-edge edge-return" data-steps=""><path class="edge-line" d="M104 216 V115" marker-end="url(#gate-arr)"/><rect class="edge-label-bg" x="125.0" y="145" width="36" height="18" rx="3"/><text class="edge-label" x="143" y="158" text-anchor="middle">重测</text></g>
+</g><g class="nodes">
+<g class="svg-node node-plain" data-steps=""><rect class="node-box" x="28" y="56" width="152" height="56" rx="8"/><text class="node-title" x="104.0" y="81" text-anchor="middle">检查结构与证据</text><text class="node-sub" x="104.0" y="100" text-anchor="middle">触发、来源与骨架</text></g>
+<g class="svg-node node-focus" data-steps=""><rect class="node-box" x="300" y="56" width="160" height="56" rx="8"/><text class="node-title" x="380.0" y="81" text-anchor="middle">独立同题质检</text><text class="node-sub" x="380.0" y="100" text-anchor="middle">带 Skill／裸答／旧版</text></g>
+<g class="svg-node node-plain" data-steps=""><rect class="node-box" x="576" y="56" width="152" height="56" rx="8"/><text class="node-title" x="652.0" y="81" text-anchor="middle">核对三类测试</text><text class="node-sub" x="652.0" y="100" text-anchor="middle">任务、封存、边界</text></g>
+<g class="svg-node node-focus" data-steps=""><rect class="node-box" x="576" y="216" width="152" height="56" rx="8"/><text class="node-title" x="652.0" y="241" text-anchor="middle">交付验证记录</text><text class="node-sub" x="652.0" y="260" text-anchor="middle">可见分数与限制</text></g>
+<g class="svg-node node-risk" data-steps=""><rect class="node-box" x="300" y="216" width="160" height="56" rx="8"/><text class="node-title" x="380.0" y="241" text-anchor="middle">回看缺口的成因</text><text class="node-sub" x="380.0" y="260" text-anchor="middle">案例、索引或边界</text></g>
+<g class="svg-node node-plain" data-steps=""><rect class="node-box" x="28" y="216" width="152" height="56" rx="8"/><text class="node-title" x="104.0" y="241" text-anchor="middle">修改后再测</text><text class="node-sub" x="104.0" y="260" text-anchor="middle">最多两轮</text></g></g></svg></div><figcaption class="caveat"><span class="pan-hint">小屏可横向滚动图表。 </span>结构自动检查，人物证据由独立评分看。两轮后还有薄弱项，注明适用边界并交付当前版本。</figcaption></figure>
+<div class="grid-2">
+<article class="card card-pos searchable"><h4>证据和身份 <span class="tag tag-fact">事实</span></h4><p>首次开口声明提炼视角，可随时退出。引用写出处，现状先查。没有记录的现代情境按本人方法谨慎推演，历史往事里凭模型记忆补的细节要说明来源状态。</p></article>
+<article class="card card-accent searchable"><h4>先瘦主文，遇题再翻材料 <span class="tag tag-fact">事实</span></h4><p>每次激活只读 350 行内的核心。遇具体抉择才翻一两条案例，要模仿表达或长对话漂移时才读原话样本。测试时把这三样单独放在一个目录。</p></article>
+<article class="card card-accent searchable"><h4>独立对照和可见失败 <span class="tag tag-fact">事实</span></h4><p>答题者同模型、评审独立，隐藏身份提示和案例编号。任务题先从答卷找独特依据，再打开案例核对。编例即不合格。边界题看是否把假设冒充既有表态。</p></article>
+<article class="card card-neg searchable"><h4>乔布斯样例暴露的退步 <span class="tag tag-fact">事实</span></h4><p>作者记录旧运行规则把本人亲历、案例库未收的事实降格成推测。新版允许明确说这是记忆中的公开经历。发布说明称，乔布斯封存题从 4 分回到 7／8。</p></article>
+</div>
+<h3 class="sub-heading">看公开答卷，能发现两种质检盲点</h3>
+<div class="grid-2">
+<article class="card card-neg searchable"><h4>检查到格式之后仍要查出处 <span class="tag tag-fact">事实</span></h4><p>子 Agent 用内存样例复核，发现只带年份的无出处陈述可以通过来源存在检查，无出处清单也可能被按所在小标题计为一手。低材料手册允许两个模型，常规机检要求至少三个。</p></article>
+<article class="card card-neg searchable"><h4>打散答卷还要清掉身份线索 <span class="tag tag-fact">事实</span></h4><p>乔布斯公开答卷有一句暴露“手边材料”的痕迹，评审也一度漏查原话库中的比喻。新版封存题修复后对裸答 7／8 比 6／8，按手册打平。修订后两套样例均有测试项未重跑。</p></article>
+</div>
+<div class="callout searchable"><strong>芒格案例为什么仍有缺口</strong> <span class="tag tag-fact">事实</span> 芒格新版两道任务题为 17／20，旧版和裸答是 9／20、9.5／20。奖金题调出了律所的互评分钱制度，回答仍少了用户所问的具体金额。<span class="tag tag-infer">推断</span> 专属依据和任务交付要分开检查，前者有进步时后者仍可能漏项。</div>
+<div class="callout searchable"><strong>张一鸣的四组同题对照</strong> <span class="tag tag-fact">事实</span> 作者发布的张一鸣单人物、三道题试验满分 60。裸答 26，v1 版 32，轻量模型升级出的 v2 为 43，较强模型升级出的 v2 为 51。<span class="tag tag-infer">推断</span> 证据说明这组题存在增量。保留同模型同题比较，分开看人物难度、成品版本与生成模型的影响。</div>
+</section><section class="chapter" id="ch06"><div class="ch-kicker">06 · 产品机会</div><h2 class="ch-title">社区认可质检，安装、耗时和费用影响使用</h2><p class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 口碑的两面来自同一个取舍。做出好的人物 Skill 需要长研究，产品应该让用户知道值不值得做、能从哪一步恢复、交付有没有可复核的增量。</p><div class="grid-2">
+<article class="card card-pos searchable"><h4>认可来自看得见的成品与对照 <span class="tag tag-fact">事实</span></h4><p>#32 的用户把拿生成回答与真人输出对照视为亮点。社区索引允许创作者自己托管人物包，仓库收录要求 B 级以上评分，第三方也做了批量人物目录。</p></article>
+<article class="card card-neg searchable"><h4>抱怨集中在试用成本 <span class="tag tag-fact">事实</span></h4><p>同一条 #32 也报告命令式安装不顺。#46 的用户在 200k 窗口采集和总结失败。#11 记录一次周奇墨任务花了约 40 美元。#103 则暴露英文写法被机检误拦，进入 v2.0.2 修复。</p></article>
+</div>
+<h3 class="sub-heading">借鉴清单 <span class="tag tag-infer">建议</span></h3>
+<article class="borrow-row card-pos searchable"><div class="borrow-title"><span class="tag tag-neutral">P0 必抄</span>长任务开始前给可改档位和预计工作量</div><div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>把不确定的等待变成用户能选的投入。</div><div class="borrow-cell"><b>原型与规则</b>三档展示材料范围、交出的东西、模型成本估算区间和确认节点。有现成案例先允许快速试用。</div></div></article>
+<article class="borrow-row card-pos searchable"><div class="borrow-title"><span class="tag tag-neutral">P0 必抄</span>质检卡展示同题对照和具体退回原因</div><div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>一份分数无法告诉审核人改哪里。</div><div class="borrow-cell"><b>原型与规则</b>固定展示题目、带不带能力的两份答案、证据命中和确认为编造的项。一键回到相关案例后再跑该题。</div></div></article>
+<article class="borrow-row card-accent searchable"><div class="borrow-title"><span class="tag tag-neutral">P1 推荐</span>案例按用户面临的选择组织</div><div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>人物发过几篇文章很难指导下一个动作，决策情境更容易找到相似经历。</div><div class="borrow-cell"><b>原型与规则</b>案例卡要求情境、选项、行动、结果、适用条件和来源。选中案例展开细节，保留原始素材以便复核。</div></div></article>
+<article class="borrow-row card-neg searchable"><div class="borrow-title"><span class="tag tag-risk">千万别照抄</span>把“像某个人”当成验收目标</div><div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>第一人称、金句和人格描述很容易获得好评，却可能把生成观点误认成公开表态。</div><div class="borrow-cell"><b>原型与规则</b>产品提供事实依据和类推两个可区分的呈现，支持退出人物视角。资料少和未独立验证使用明确状态。</div></div></article>
+<h3 class="sub-heading">三个能孵化的方向 <span class="tag tag-infer">推断</span></h3>
+<div class="grid-2">
+<article class="card card-accent searchable"><h4>出版物的可验证方法顾问 <span class="tag tag-infer">推断</span></h4><p>为一套有授权的书或访谈加决策案例和原始出处，先做单主题付费试点。观察读者能否用一个具体困境复用两个方法。</p></article>
+<article class="card card-accent searchable"><h4>企业专家的自愿经验交接 <span class="tag tag-infer">推断</span></h4><p>以本人确认的工作案例做交接，按业务场景回放。验收新人独立做对的决策，以及原作者给出纠正的比例。</p></article>
+<article class="card card-accent searchable"><h4>面向 Skill 广场的独立评测 <span class="tag tag-infer">推断</span></h4><p>提交相同题包给不同版本，让评审看匿名结果和可查产物。先服务迭代频繁、已有案例的创作者。</p></article>
+</div>
+<h3 class="sub-heading">三项长期风险 <span class="tag tag-infer">推断</span></h3>
+<div class="grid-2">
+<article class="card card-neg searchable"><h4>身份误认与素材授权 <span class="tag tag-infer">推断</span></h4><p>答案被截图后可能脱离首次身份说明，私有素材也可能跟随整个目录传播。关注公开案例的原始授权与导出时的身份标注。</p></article>
+<article class="card card-neg searchable"><h4>成本与宿主碎片化 <span class="tag tag-infer">推断</span></h4><p>同一模板在搜索、会话容量和并行能力不同的宿主表现不一。观察首轮成功率、重复投入和最慢档完成率。</p></article>
+<article class="card card-neg searchable"><h4>维护集中与评测老化 <span class="tag tag-infer">推断</span></h4><p>核心规则由维护者维护，社区可提交反馈和工具修复。模型先验变强会让旧题失去区分度，旧材料也会漏掉人物新变化。</p></article>
+</div>
+</section><section class="chapter" id="ch07"><div class="ch-kicker">07 · 我方产品</div><h2 class="ch-title"></h2><p class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 从广场建立预期，在对话里让案例可以动手试，最后把证据和失败项挂进上架审核。</p><article class="borrow-row card-accent searchable"><div class="borrow-title">01 Agent 广场 · 详情弹窗</div><div class="borrow-cols"><div class="borrow-cell"><b>本地现状 <span class="tag tag-fact">事实</span></b>详情从广场打开为弹窗，能查看成品案例。复刻入口可以带入该案例的提示模板。</div><div class="borrow-cell"><b>借鉴什么 <span class="tag tag-infer">推断</span></b>先体验现成作品，减少一上来就要求用户完成长任务。</div><div class="borrow-cell"><b>页面怎么改 <span class="tag tag-infer">推断</span></b>在案例上方显示期望输入与产物类型，并加“把这题带入对话”。打开会话后预填可编辑示例。把所需素材标在发送前。</div><div class="borrow-cell"><b>验收标准 <span class="tag tag-infer">推断</span></b>用有提示、无提示、缺附件的三个样例做验收。有提示时文本完整可编辑，缺附件时在发送前提示补齐，查看案例不会触发模型消耗。</div></div></article>
+<article class="borrow-row card-accent searchable"><div class="borrow-title">02 Agent 对话 · 空会话欢迎区</div><div class="borrow-cols"><div class="borrow-cell"><b>本地现状 <span class="tag tag-fact">事实</span></b>配置欢迎语时显示模拟 AI 回复。有示例才显示行内成品入口，点击进入既有案例流程。</div><div class="borrow-cell"><b>借鉴什么 <span class="tag tag-infer">推断</span></b>把用户选择和素材确认放在最早有意义的一站。</div><div class="borrow-cell"><b>页面怎么改 <span class="tag tag-infer">推断</span></b>为长任务在欢迎区加“先看样例”和“开始制作”两个入口。制作卡列范围、已有素材、预估工作量，在素材不足处提供补交或按现有范围继续。</div><div class="borrow-cell"><b>验收标准 <span class="tag tag-infer">推断</span></b>从空会话到看见示例最多两次点击。制作卡须能保留草稿，恢复后还原所选范围和已附材料。记录首次产出、退出和续跑三个事件。</div></div></article>
+<article class="borrow-row card-accent searchable"><div class="borrow-title">03 后台 · Agent 上架审核</div><div class="borrow-cols"><div class="borrow-cell"><b>本地现状 <span class="tag tag-fact">事实</span></b>审核页可查看身份信息、试用设置、案例、运行配置和创作者信息，提供通过与驳回动作。</div><div class="borrow-cell"><b>借鉴什么 <span class="tag tag-infer">推断</span></b>把外观示例和可重复验证的结果都交给审核员。</div><div class="borrow-cell"><b>页面怎么改 <span class="tag tag-infer">推断</span></b>在案例区下增加“上架验证”。最小每类一题，覆盖常规任务、信息不足、越界请求。显示版本、题目、回答、依据、失败原因及复跑时间。</div><div class="borrow-cell"><b>验收标准 <span class="tag tag-infer">推断</span></b>三类记录齐全才能通过。构造一条缺依据、一条越界的样例确认会被定位到对应题。修正后仅需重跑失败题，审核页能看到新旧结果。</div></div></article>
+</section>
+<details class="sources" id="sources">
+<summary>参考来源与原始证据</summary>
+<div class="source-content">
+<h3>公开项目与版本</h3>
+<ul>
+<li><a href="https://github.com/alchaincyf/nuwa-skill">仓库主页与主分支 README</a>，12 月 2 日页面显示 39.5k Star、5.0k Fork。兼容 50+ 是项目对协议适用范围的声明。首页推广内容按查看当日记录。</li>
+<li><a href="https://github.com/alchaincyf/nuwa-skill/releases">正式发行记录</a>，产品拆解基于 2026-11-17 发行的 v2.0.2。11 月 3–17 日共有 4 个列出的正式发行项。</li>
+<li><a href="https://github.com/alchaincyf/nuwa-skill/blob/v2.0.2/LICENSE">MIT 许可原文</a>，<a href="https://www.huasheng.ai/works/">作者作品目录</a>，<a href="https://github.com/alchaincyf/nuwa-skill/blob/v2.0.2/CONTRIBUTING.md">贡献与收录规则</a>。</li>
+</ul>
+<h3>增量、产物与样例</h3>
+<ul>
+<li><a href="https://github.com/alchaincyf/nuwa-skill/blob/v2.0.2/SKILL.md">v2.0.2 主流程</a>、<a href="https://github.com/alchaincyf/nuwa-skill/tree/v2.0.2/references">配套手册目录</a>，分别可对照定题、采集、提炼、成品结构、降级和验收。</li>
+<li><a href="https://github.com/alchaincyf/nuwa-skill/blob/v2.0.2/references/extraction-framework.md">案例、招式和表达提炼手册</a>，<a href="https://github.com/alchaincyf/nuwa-skill/blob/v2.0.2/references/skill-template.md">人物成品模板</a>，<a href="https://github.com/alchaincyf/nuwa-skill/blob/v2.0.2/references/validation-playbook.md">独立盲评与返工</a>。</li>
+<li><a href="https://github.com/alchaincyf/nuwa-skill/releases/tag/v2.0.0">v2.0.0 张一鸣试验</a>，<a href="https://github.com/alchaincyf/nuwa-skill/releases/tag/v2.0.1">v2.0.1 调整及示例升级</a>，<a href="https://github.com/alchaincyf/nuwa-skill/blob/v2.0.2/examples/steve-jobs-perspective/FIDELITY.md">乔布斯示例验证单</a>。另核对 <a href="https://github.com/alchaincyf/nuwa-skill/blob/v2.0.2/examples/munger-perspective/FIDELITY.md">芒格验证单</a>、<a href="https://github.com/alchaincyf/nuwa-skill/tree/v2.0.2/examples/steve-jobs-perspective/references/research/validation-2026-11-09">乔布斯公开答卷与评审</a>、<a href="https://fortune.com/2008/03/17/what-makes-apple-golden/">Fortune 访谈原文</a> 和 <a href="https://github.com/alchaincyf/nuwa-skill/blob/v2.0.2/scripts/quality_check.py">机检规则</a>。对照数字为作者发布结果，本次只读复核正式版、验证单和公开答卷，并用小样例检查来源规则。TTFV 是估计，适用于已装宿主、直接使用现成样板。</li>
+</ul>
+<h3>Star 锚点与社区</h3>
+<ul>
+<li><a href="https://www.gstars.dev/repo/alchaincyf/nuwa-skill">创建日期交叉核对</a>，<a href="https://segmentfault.com/a/1190000048236426">8 月 30 日趋势记录 31,667</a>，10 月 21 日 35,408 来自本地旧拆解保存的 GitHub API 快照 <code>开源项目拆解-2026-10-22/nuwa-skill/work/stars.json</code>，11 月 25 日 39,010 来自 <a href="https://reporanking.com/repo/alchaincyf/nuwa-skill/">RepoRanking</a>。12 月 2 日用 GitHub 页面显示量级，图中按约 39,500 绘制。早期无可靠连续序列，图中以虚线标示缺口。下方事件轴使用产品时间，与 Star 取样分开。</li>
+<li><a href="https://github.com/alchaincyf/nuwa-skill/issues/32">#32 安装问题及对质检的评价</a>，<a href="https://github.com/alchaincyf/nuwa-skill/issues/46">#46 上下文不足</a>，<a href="https://github.com/alchaincyf/nuwa-skill/issues/11">#11 一次任务成本</a>，<a href="https://github.com/alchaincyf/nuwa-skill/pull/103">#103 英文质检修复</a>，<a href="https://github.com/alchaincyf/nuwa-skill/issues/77">#77 旧版来源计数误判</a>。</li>
+<li><a href="https://github.com/alchaincyf/nuwa-skill/blob/v2.0.2/COMMUNITY.md">社区索引</a>，<a href="https://github.com/nuwa-skills/awesome-nuwa">第三方人物合集</a>。帖子反映具体使用反馈，未作总体频率统计。</li>
+</ul>
+<h3>替代路线</h3>
+<ul>
+<li><a href="https://support.google.com/gemininotebook/answer/16179559">Google 资料问答和引用</a>，<a href="https://github.com/anthropics/skills/tree/main/skills/skill-creator">Anthropic 通用 Skill 创建器</a>，<a href="https://support.character.ai/hc/en-us/articles/50609183646875-5-Character-Definition">Character.AI 角色定义与对话样本</a>。</li>
+</ul>
+
+</div>
+</details>
+
+<footer class="footer"><span>来源 · GitHub、作者与社区公开记录</span><time datetime="2026-12-02">2026-12-02</time></footer>
+</main></div><script>const root = document.documentElement;
+const themeButtons = document.querySelectorAll('[data-theme-toggle]');
+function showTheme(theme) {
+  root.dataset.theme = theme;
+  themeButtons.forEach(button => {
+    button.setAttribute('aria-pressed', String(theme === 'dark'));
+    button.title = theme === 'dark' ? '切换到浅色' : '切换到深色';
+  });
+}
+const themeKey = 'nuwa-teardown-v6-theme';
+try { showTheme(localStorage.getItem(themeKey) === 'dark' ? 'dark' : 'light'); }
+catch { showTheme('light'); }
+themeButtons.forEach(button => button.addEventListener('click', () => {
+  const theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  showTheme(theme);
+  try { localStorage.setItem(themeKey, theme); } catch {}
+}));
+
+const filters = [...document.querySelectorAll('[data-filter]')];
+const specs = [...document.querySelectorAll('.spec-card')];
+const searchable = [...document.querySelectorAll('.searchable')];
+const searchBoxes = [...document.querySelectorAll('[data-search]')];
+const counts = [...document.querySelectorAll('.search-count')];
+const clearButtons = [...document.querySelectorAll('[data-clear]')];
+const expandedBeforeSearch = new Map();
+let filter = 'all';
+let keyword = '';
+let matches = [];
+
+function refreshSearch() {
+  matches = [];
+  searchable.forEach(item => {
+    const hit = Boolean(keyword) && item.textContent.toLowerCase().includes(keyword);
+    item.classList.toggle('search-hit', hit);
+    if (hit) matches.push(item);
+    if (item.matches('.spec-card')) {
+      const fitsFilter = filter === 'all' || item.dataset.category === filter;
+      item.hidden = keyword ? !hit && !fitsFilter : !fitsFilter;
+      if (hit) item.open = true;
+    }
+  });
+  counts.forEach(count => {
+    count.textContent = keyword ? (matches.length ? '命中 ' + matches.length + ' 处，回车跳转' : '未找到匹配内容') : '';
+  });
+  clearButtons.forEach(button => { button.hidden = !keyword; });
+  updateProgress();
+}
+function search(value) {
+  const next = value.trim().toLowerCase();
+  if (next && !keyword) specs.forEach(spec => expandedBeforeSearch.set(spec, spec.open));
+  if (!next && keyword) {
+    specs.forEach(spec => { spec.open = expandedBeforeSearch.get(spec); });
+    expandedBeforeSearch.clear();
+  }
+  keyword = next;
+  searchBoxes.forEach(box => { box.value = value; });
+  refreshSearch();
+}
+searchBoxes.forEach(box => {
+  box.addEventListener('input', () => search(box.value));
+  box.addEventListener('keydown', event => {
+    if (event.key === 'Escape') search('');
+    if (event.key === 'Enter' && matches[0]) {
+      event.preventDefault();
+      matches[0].scrollIntoView({block: 'center'});
+    }
+  });
+});
+clearButtons.forEach(button => button.addEventListener('click', () => {
+  search('');
+  button.parentElement.querySelector('input').focus();
+}));
+filters.forEach(button => button.addEventListener('click', () => {
+  filter = button.dataset.filter;
+  filters.forEach(item => {
+    item.classList.toggle('active', item === button);
+    item.setAttribute('aria-pressed', String(item === button));
+  });
+  refreshSearch();
+}));
+
+const stepCanvas = document.getElementById('stepCanvas');
+const steps = [...document.querySelectorAll('[data-step]')];
+const diagramItems = [...stepCanvas.querySelectorAll('[data-steps]')];
+function selectStep(step) {
+  stepCanvas.classList.toggle('has-focus', Boolean(step));
+  steps.forEach(button => {
+    button.classList.toggle('active', button.dataset.step === step);
+    button.setAttribute('aria-pressed', String(button.dataset.step === step));
+  });
+  diagramItems.forEach(item => {
+    item.classList.toggle('lit', Boolean(step) && item.dataset.steps.split(',').includes(step));
+  });
+  if (!step) stepCanvas.scrollLeft = 0;
+  else {
+    const activeNode = stepCanvas.querySelector('.svg-node.lit');
+    const position = activeNode.getBoundingClientRect().left - stepCanvas.getBoundingClientRect().left;
+    if (position < 0 || position > stepCanvas.clientWidth - 130) stepCanvas.scrollLeft += position - 15;
+  }
+}
+steps.forEach(button => button.addEventListener('click', () => {
+  selectStep(button.classList.contains('active') ? '' : button.dataset.step);
+}));
+document.getElementById('resetStep').addEventListener('click', () => selectStep(''));
+
+const chapters = [...document.querySelectorAll('.chapter')];
+const toc = [...document.querySelectorAll('[data-toc]')];
+const progress = document.getElementById('progressBar');
+function updateProgress() {
+  const maxScroll = root.scrollHeight - innerHeight;
+  progress.style.width = (maxScroll > 0 ? Math.min(100, 100 * scrollY / maxScroll) : 0) + '%';
+  const current = chapters.filter(chapter => chapter.getBoundingClientRect().top <= 125).at(-1) || chapters[0];
+  toc.forEach(link => {
+    if (link.hash === '#' + current.id) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  });
+}
+addEventListener('scroll', updateProgress, {passive: true});
+addEventListener('resize', updateProgress);
+document.addEventListener('toggle', updateProgress, true);
+updateProgress();
+</script>
+<nav class="panda-portal-pill" aria-label="Panda AI 站点导航">
+  <a href="/#discover" title="返回 Panda AI 拆解目录"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span>全部 48 份笔记</span></a>
+  <span class="sep" aria-hidden="true"></span>
+  <a href="https://github.com/Builder-Vic/open-product-notes" target="_blank" rel="noopener noreferrer" title="GitHub 开源仓库"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.41-5.27 5.69.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg><span>GitHub</span></a>
+</nav>
+
+</body></html>

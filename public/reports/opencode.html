@@ -1,0 +1,1471 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenCode 产品拆解笔记 — 换模型，继续同一个项目 | Panda AI</title>
+<style>
+    /* ==========================================================================
+       Executive Editorial Brief Design Tokens (v6)
+       深色聚焦封面 × 清晰三级语义色阶 × 高对比重点锚点 × 克制研报呼吸感
+       ========================================================================== */
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-subtle: #f1f3f6;
+      --surface-hover: #eaedf2;
+
+      /* 深色封面与强焦点墨色 */
+      --hero-bg: linear-gradient(135deg, #0f172a 0%, #172554 58%, #1e3a8a 100%);
+      --hero-card: rgba(255, 255, 255, 0.08);
+      --hero-card-border: rgba(255, 255, 255, 0.14);
+
+      --border: #e2e6ee;
+      --border-strong: #c8d0de;
+
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --ink-3: #64748b;
+
+      --accent: #2563eb;
+      --accent-deep: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+
+      --pos: #047857;
+      --pos-soft: #ecfdf5;
+      --pos-border: #a7f3d0;
+
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --warn-border: #fcd34d;
+
+      --neg: #be123c;
+      --neg-soft: #fff1f2;
+      --neg-border: #fecdd3;
+
+      --radius-sm: 6px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.03);
+      --shadow-hero: 0 14px 36px rgba(15, 23, 42, 0.16);
+
+      --font: "Inter", "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+      --sidebar-w: 248px;
+      --content-max: 910px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --surface-subtle: #191f2e;
+      --surface-hover: #21293c;
+
+      --hero-bg: linear-gradient(135deg, #111827 0%, #1e293b 55%, #172554 100%);
+      --hero-card: rgba(255, 255, 255, 0.07);
+      --hero-card-border: rgba(255, 255, 255, 0.14);
+
+      --border: #232b3d;
+      --border-strong: #36425c;
+
+      --ink: #f8fafc;
+      --ink-2: #cbd5e1;
+      --ink-3: #94a3b8;
+
+      --accent: #60a5fa;
+      --accent-deep: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --accent-border: rgba(96, 165, 250, 0.34);
+
+      --pos: #34d399;
+      --pos-soft: rgba(52, 211, 153, 0.12);
+      --pos-border: rgba(52, 211, 153, 0.3);
+
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.12);
+      --warn-border: rgba(251, 191, 36, 0.3);
+
+      --neg: #fb7185;
+      --neg-soft: rgba(251, 113, 133, 0.12);
+      --neg-border: rgba(251, 113, 133, 0.3);
+
+      --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.25);
+      --shadow-hero: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .ico {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* ================= 顶部阅读进度条 ================= */
+    .progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2.5px;
+      width: 0%;
+      background: var(--accent);
+      z-index: 100;
+      transition: width 80ms linear;
+    }
+
+    /* ================= 主体双栏骨架（左侧吸顶目录 + 右侧研报正文） ================= */
+    .shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 28px;
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      gap: 44px;
+      align-items: start;
+    }
+
+    /* 左侧目录 */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 28px 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      overflow-y: auto;
+    }
+
+    .side-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .side-brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .side-brand-sub {
+      font-size: 12px;
+      color: var(--ink-3);
+      margin-top: 2px;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: border-color 140ms var(--ease);
+    }
+
+    .icon-btn:hover { border-color: var(--border-strong); color: var(--ink); }
+
+    .side-search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .side-search:focus-within { border-color: var(--accent); }
+
+    .side-search input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font-size: 13px;
+      font-family: var(--font);
+    }
+
+    .side-search input::placeholder { color: var(--ink-3); }
+
+    .search-count {
+      font-size: 11.5px;
+      color: var(--ink-3);
+      min-height: 18px;
+      margin-top: -12px;
+    }
+
+    .toc-group-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-3);
+      margin: 4px 0 6px 10px;
+      letter-spacing: 0.02em;
+    }
+
+    .toc {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .toc a {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      color: var(--ink-2);
+      transition: background 140ms var(--ease), color 140ms var(--ease);
+    }
+
+    .toc a:hover {
+      background: var(--surface-hover);
+      color: var(--ink);
+    }
+
+    .toc a.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .toc-num {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      opacity: 0.7;
+      width: 18px;
+    }
+
+    .side-ratio {
+      margin-top: auto;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--ink-3);
+      line-height: 1.55;
+    }
+
+    .ratio-bar {
+      height: 6px;
+      border-radius: 99px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      display: flex;
+      margin: 8px 0 6px;
+    }
+
+    .ratio-a { width: 65%; background: var(--accent); }
+    .ratio-b { width: 35%; background: var(--border-strong); }
+
+    /* 移动端顶栏 */
+    .mobile-bar {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mobile-toc-strip {
+      display: none;
+      overflow-x: auto;
+      white-space: nowrap;
+      padding: 8px 16px;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .mobile-toc-strip a {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 12.5px;
+      color: var(--ink-2);
+      background: var(--surface-subtle);
+      margin-right: 6px;
+    }
+
+    /* ================= 主阅读区 ================= */
+    .main {
+      max-width: var(--content-max);
+      padding: 36px 0 96px;
+      min-width: 0;
+    }
+
+    /* 报告封面头：深邃墨蓝 Hero 卡片，一眼建立视觉重心 */
+    .report-header {
+      background: var(--hero-bg);
+      color: #f8fafc;
+      border-radius: 20px;
+      padding: 32px 34px 28px;
+      margin-bottom: 40px;
+      box-shadow: var(--shadow-hero);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .report-header::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(600px circle at 92% 8%, rgba(96, 165, 250, 0.24), transparent 55%);
+      pointer-events: none;
+    }
+
+    .report-header > * { position: relative; z-index: 1; }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      font-size: 12.5px;
+      color: rgba(226, 232, 240, 0.78);
+      margin-bottom: 16px;
+    }
+
+    .meta-strip a {
+      color: #93c5fd;
+      font-weight: 600;
+    }
+
+    .meta-strip a:hover { text-decoration: underline; }
+
+    .report-title {
+      margin: 0 0 12px;
+      font-size: clamp(26px, 3.4vw, 36px);
+      font-weight: 800;
+      line-height: 1.24;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+      color: #ffffff;
+    }
+
+    .report-lead {
+      margin: 0 0 24px;
+      font-size: 15.5px;
+      line-height: 1.68;
+      color: rgba(226, 232, 240, 0.9);
+      max-width: 780px;
+    }
+
+    /* 关键数据条（深色封面上的高对比半透明仪表卡） */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat-card {
+      background: var(--hero-card);
+      border: 1px solid var(--hero-card-border);
+      border-radius: var(--radius-md);
+      padding: 14px 15px;
+      backdrop-filter: blur(8px);
+    }
+
+    .stat-card:first-child {
+      background: rgba(59, 130, 246, 0.24);
+      border-color: rgba(147, 197, 253, 0.45);
+    }
+
+    .stat-label {
+      font-size: 11.5px;
+      color: rgba(203, 213, 225, 0.82);
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+
+    .stat-val {
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: #ffffff;
+    }
+
+    .stat-card:first-child .stat-val { color: #fde68a; }
+
+    .stat-hint {
+      font-size: 11.5px;
+      color: rgba(203, 213, 225, 0.72);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    /* 章节排版 */
+    .chapter {
+      padding-top: 48px;
+      margin-top: 48px;
+      border-top: 1px solid var(--border);
+      scroll-margin-top: 24px;
+    }
+
+    .chapter:first-of-type {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .ch-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .ch-weight {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 1px 8px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .ch-title {
+      margin: 0 0 10px;
+      font-size: 24px;
+      font-weight: 750;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+    }
+
+    .ch-verdict {
+      margin: 0 0 24px;
+      padding: 16px 20px;
+      border-left: 4px solid var(--accent);
+      background: linear-gradient(90deg, var(--accent-soft) 0%, var(--surface) 65%);
+      border-top: 1px solid var(--accent-border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      font-size: 15.2px;
+      color: var(--ink);
+      line-height: 1.7;
+      box-shadow: var(--shadow-card);
+    }
+
+    .sub-heading {
+      margin: 30px 0 14px;
+      font-size: 17px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 证据置信度标签 */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 8px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .tag-fact { background: var(--pos-soft); color: var(--pos); border-color: var(--pos-border); }
+    .tag-infer { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+    .tag-risk { background: var(--neg-soft); color: var(--neg); border-color: var(--neg-border); }
+    .tag-warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-border); }
+    .tag-neutral { background: var(--surface-subtle); color: var(--ink-2); border-color: var(--border); }
+
+    /* 结论要点清单 */
+    .takeaway-list {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .takeaway-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 18px;
+      display: grid;
+      grid-template-columns: 30px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      box-shadow: var(--shadow-card);
+    }
+
+    .takeaway-idx {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      margin-top: 1px;
+    }
+
+    .takeaway-item:last-child .takeaway-idx {
+      background: var(--neg);
+    }
+
+    .takeaway-item strong { color: var(--ink); }
+    .takeaway-item p { margin: 0; color: var(--ink-2); font-size: 14.5px; }
+
+    /* 六维评分条 */
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .score-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .score-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+
+    .score-dim { font-size: 13.5px; font-weight: 700; }
+    .score-num { font-size: 15px; font-weight: 750; color: var(--accent); }
+
+    .score-track {
+      height: 5px;
+      border-radius: 99px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .score-fill { height: 100%; background: var(--accent); border-radius: 99px; }
+    .score-reason { font-size: 12.5px; color: var(--ink-3); line-height: 1.5; }
+
+    /* 图表容器 */
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      margin-bottom: 20px;
+    }
+
+    .chart-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .chart-title { font-size: 15.5px; font-weight: 700; margin: 0; }
+    .chart-sub { font-size: 12.5px; color: var(--ink-3); }
+
+    .caveat {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      font-size: 12.5px;
+      color: var(--ink-3);
+      line-height: 1.55;
+    }
+
+    /* 驱动因素条 */
+    .driver-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .driver-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+    }
+
+    .driver-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .driver-name { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .driver-desc { font-size: 14px; color: var(--ink-2); margin: 0; }
+
+    .dots {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .dot.on { background: var(--accent); border-color: var(--accent); }
+
+    /* 时间线阶段卡片 */
+    .phase-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .phase-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .phase-card.risk-border { border-color: var(--neg-border); background: color-mix(in srgb, var(--neg-soft) 45%, var(--surface)); }
+
+    .phase-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-3);
+    }
+
+    .phase-card h4 { margin: 0; font-size: 15.5px; font-weight: 700; }
+    .phase-card p { margin: 0; font-size: 13.8px; color: var(--ink-2); line-height: 1.62; }
+    .phase-lesson {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    /* 通用表格 */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      margin-bottom: 18px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.8px;
+      line-height: 1.58;
+    }
+
+    th {
+      text-align: left;
+      padding: 11px 14px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      color: var(--ink-2);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr.self-row td { background: var(--accent-soft); color: var(--ink); }
+    td strong { color: var(--ink); }
+
+    /* 产品架构图与 Archify 步骤联动图样式（融合 diagram-design + archify） */
+    .diagram-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--ink-3);
+      align-items: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+    }
+
+    .legend-swatch.focal { background: var(--accent-deep); border-color: var(--accent-deep); border-width: 1.5px; }
+    .legend-swatch.risk { background: var(--warn-soft); border-color: var(--warn); }
+    .legend-swatch.bg { background: var(--surface-subtle); border-style: dashed; }
+
+    .step-diagram-split {
+      display: grid;
+      grid-template-columns: 272px minmax(0, 1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .step-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .step-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      transition: border-color 140ms var(--ease), background 140ms var(--ease);
+    }
+
+    .step-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+    }
+
+    .step-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .step-btn-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    .step-btn-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink-2);
+    }
+
+    .step-btn.active .step-btn-num {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .step-btn-desc {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--ink-3);
+    }
+
+    .step-canvas {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    .svg-node, .svg-edge {
+      transition: opacity 180ms var(--ease);
+    }
+
+    .step-canvas.has-focus .svg-node:not(.lit),
+    .step-canvas.has-focus .svg-edge:not(.lit) {
+      opacity: 0.24;
+    }
+
+    .step-canvas.has-focus .svg-node.lit rect.node-box {
+      stroke: var(--accent);
+      stroke-width: 2;
+    }
+
+    /* 用户旅程横条 */
+    .journey-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .journey-step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: 126px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .journey-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .journey-stage strong { font-size: 14.5px; }
+    .journey-time { font-size: 12px; color: var(--ink-3); font-family: var(--font-mono); }
+
+    .journey-body { font-size: 14px; color: var(--ink-2); }
+    .journey-body p { margin: 0 0 6px; }
+    .journey-body p:last-child { margin-bottom: 0; }
+    .journey-note { font-size: 13.5px; color: var(--ink); background: var(--surface-subtle); padding: 8px 12px; border-radius: var(--radius-sm); margin-top: 8px; }
+
+    /* 杀手功能：交互式反向 PRD 规格卡（可展开/筛选） */
+    .pill-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .pill-tab {
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      transition: all 140ms var(--ease);
+    }
+
+    .pill-tab:hover { border-color: var(--border-strong); color: var(--ink); }
+    .pill-tab.active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+    .spec-stack {
+      display: grid;
+      gap: 14px;
+    }
+
+    .spec-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .spec-trigger {
+      width: 100%;
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: left;
+      transition: background 140ms var(--ease);
+    }
+
+    .spec-trigger:hover { background: var(--surface-hover); }
+
+    .spec-head-left { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .spec-title { font-size: 16.5px; font-weight: 750; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .spec-sub { font-size: 13.5px; color: var(--ink-3); }
+
+    .chev { transition: transform 180ms var(--ease); color: var(--ink-3); }
+    .spec-card.open .chev { transform: rotate(180deg); color: var(--ink); }
+
+    .spec-body {
+      display: none;
+      padding: 0 22px 22px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .spec-card.open .spec-body { display: block; }
+
+    .spec-grid {
+      padding-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .spec-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 17px;
+    }
+
+    .spec-box h5 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-3);
+    }
+
+    .spec-box ul {
+      margin: 0;
+      padding-left: 17px;
+      font-size: 13.8px;
+      color: var(--ink-2);
+      line-height: 1.65;
+    }
+
+    .spec-box li + li { margin-top: 6px; }
+    .spec-box strong { color: var(--ink); }
+
+    /* 双栏卡片 */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+
+    .card h4 { margin: 0 0 8px; font-size: 15.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .card p { margin: 0; font-size: 14px; color: var(--ink-2); line-height: 1.65; }
+    .card ul { margin: 8px 0 0; padding-left: 18px; font-size: 13.8px; color: var(--ink-2); line-height: 1.65; }
+    .card li + li { margin-top: 5px; }
+    .card strong { color: var(--ink); }
+
+    /* 借鉴卡：按 P0 / P1 / 避坑拉出清晰语义顶边色条 */
+    .borrow-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .borrow-row:has(.tag-fact) { border-top-color: var(--pos); }
+    .borrow-row:has(.tag-risk) {
+      border-top-color: var(--neg);
+      background: color-mix(in srgb, var(--neg-soft) 40%, var(--surface));
+    }
+
+    .chart-card, .spec-card, .card, .phase-card, .driver-row, .score-card {
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-pos { border-top: 3px solid var(--pos); }
+    .card-neg { border-top: 3px solid var(--neg); }
+    .card-warn { border-top: 3px solid var(--warn); }
+    .card-accent { border-top: 3px solid var(--accent); }
+
+    .borrow-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .borrow-title { font-size: 16px; font-weight: 750; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .borrow-cols {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .borrow-cell {
+      background: var(--surface-subtle);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      font-size: 13.5px;
+      color: var(--ink-2);
+      line-height: 1.6;
+    }
+
+    .borrow-cell b { display: block; font-size: 12px; color: var(--ink-3); margin-bottom: 3px; }
+
+    /* 搜索高亮 */
+    .search-hit { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .search-dim { opacity: 0.28; }
+
+    .footer {
+      margin-top: 56px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--ink-3);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* ================= 响应式 ================= */
+    @media (max-width: 1024px) {
+      .shell { grid-template-columns: 1fr; gap: 0; padding: 0 20px; }
+      .sidebar { display: none; }
+      .mobile-bar { display: flex; }
+      .mobile-toc-strip { display: block; }
+      .main { padding-top: 24px; }
+      .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .step-diagram-split { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .shell { padding: 0 16px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .score-grid, .phase-grid, .spec-grid, .grid-2, .borrow-cols { grid-template-columns: 1fr; }
+      .journey-step { grid-template-columns: 1fr; gap: 8px; }
+      .chart-card { padding: 16px; }
+      .spec-trigger { padding: 15px 16px; }
+      .spec-body { padding: 0 16px 16px; }
+    }
+  
+:root { --neg:#9f3435; --neg-soft:#fff0ee; --sidebar-w:238px; }
+:root[data-theme="dark"] { --accent-deep:#2459c9; --neg:#f28d88; --neg-soft:#381e25; color-scheme:dark; }
+[hidden] {display:none!important}
+:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+.shell {max-width:1290px;gap:36px}
+.sidebar {align-self:start}
+.stat-card:first-child {background:rgba(253,230,138,.12);border-color:rgba(253,230,138,.43)}
+.stat-card {padding:13px 12px}
+.report-title {font-size:clamp(27px,3.4vw,44px);text-wrap:balance}
+.chapter {scroll-margin-top:20px}
+.chapter h3 {scroll-margin-top:32px}
+.takeaway-item:last-child .takeaway-idx {background:#a63b37}
+.search-clear {padding:0 4px;color:var(--ink-3);font-size:18px;line-height:1}
+.search-count {margin-top:-15px}
+.search-mobile {display:none}
+.search-go {padding:0;color:var(--accent);font-size:12px;text-align:left}
+.search-hit {outline-offset:1px}
+.search-dim {opacity:.42}
+.art {overflow:auto;max-width:100%;border-radius:8px;background:var(--surface)}
+.plot {display:block;width:100%;min-width:610px;font-family:var(--font)}
+.flow {display:block;width:100%;min-width:660px;font-family:var(--font)}
+.step-canvas {padding:0;display:block;background:var(--surface);align-content:center}
+.step-canvas .flow {min-width:440px}
+.lane {stroke:var(--border-strong);stroke-width:1;fill:var(--surface-subtle);fill-opacity:.45;stroke-dasharray:4 4}
+.lane-text {font-size:12px;font-weight:750;fill:var(--ink-3)}
+.node-box {fill:var(--surface);stroke:var(--border-strong);stroke-width:1}
+.svg-node.external .node-box {fill:var(--surface-subtle);stroke-dasharray:4 3}
+.svg-node.risk .node-box {fill:var(--warn-soft);stroke:var(--warn)}
+.svg-node.focal .node-box {fill:var(--accent-deep);stroke:var(--accent-deep)}
+.node-text {font-size:14px;font-weight:750;text-anchor:middle;fill:var(--ink)}
+.node-detail {font-size:12px;font-weight:500;text-anchor:middle;fill:var(--ink-3)}
+.focal .node-text,.focal .node-detail {fill:white}
+.edge-path {fill:none;stroke:var(--ink-3);stroke-width:1.2}
+.edge-path.return {stroke:var(--neg);stroke-dasharray:5 4}
+.edge-label {fill:var(--ink-2);font-size:11.5px;font-weight:700;text-anchor:middle}
+.edge-back {fill:var(--surface)}
+.step-canvas.has-focus .svg-edge.lit .edge-path {stroke:var(--accent);stroke-width:2.3}
+.step-canvas.has-focus .svg-edge.lit .edge-label {fill:var(--accent)}
+.table-wrap table {min-width:620px}
+.table-wrap.compact table {min-width:570px}
+.table-wrap td:first-child {width:23%}
+.card, .phase-card {min-width:0;overflow-wrap:anywhere}
+.spec-box p {margin:0;color:var(--ink-2);font-size:14px}
+.spec-box {min-width:0}
+.spec-trigger .chev {margin-left:auto}
+td code, p code {font-size:.9em}
+.evidence {margin-top:46px;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow-wrap:anywhere}
+.evidence summary {cursor:pointer;padding:16px 20px;font-weight:750}
+.evidence-content {border-top:1px solid var(--border);padding:6px 20px 18px;color:var(--ink-2);font-size:13px}
+.evidence-content a {color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.evidence-content ul {padding-left:20px}
+.evidence-content li+li {margin-top:7px}
+.footer {margin-top:24px}
+.mobile-bar {min-width:0}
+.mobile-bar .side-search {flex:1;min-width:0}
+.mobile-bar .search-count {grid-column:1/-1;margin:0}
+.mobile-toc-strip .toc-num {margin-right:5px}
+.mobile-toc-strip a.active {background:var(--accent-soft);color:var(--accent)}
+.note-list {padding-left:18px}
+.note-list li+li {margin-top:8px}
+@media(max-width:1024px) {
+ .shell {gap:0}
+ .mobile-bar {display:grid;grid-template-columns:minmax(0,1fr) 36px;padding:9px 16px;gap:6px 10px}
+ .search-mobile {display:flex}
+ .mobile-bar .icon-btn {width:36px;height:36px}
+ .mobile-bar .search-count:has(span:empty) {display:none}
+ .chapter {scroll-margin-top:82px}
+ .step-nav {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,272px),1fr))}
+}
+@media(max-width:680px) {
+ .report-header {padding:24px 18px 18px;margin-bottom:28px}
+ .meta-strip {font-size:11px;margin-bottom:13px}
+ .report-lead {font-size:14px}
+ .stats-grid {gap:8px}
+ .stat-val {font-size:21px}
+ .stat-card {padding:9px 10px}
+ .chapter {padding-top:34px;margin-top:35px}
+ .ch-title {font-size:22px}
+ .ch-verdict {padding:13px 14px}
+ .chart-card {padding:14px}
+ .step-canvas:focus-visible,.art:focus-visible {outline-offset:0}
+ .takeaway-item {padding:13px 12px;gap:8px}
+}
+@media(prefers-reduced-motion:reduce) {*,*::before,*::after {scroll-behavior:auto!important;transition:none!important}}
+</style>
+<!-- pandaai-teardown-seo:start -->
+<meta name="description" content="在终端、桌面或远端选项目，用自己能访问的模型跑任务，再接回同一条会话看差异、补检查或回到上一轮。OpenCode 把这些动作留在用户已经熟悉的开发环境里。" />
+<meta name="keywords" content="OpenCode, anomalyco/opencode, 开源产品拆解, AI产品经理, 反向PRD, open-product-notes, Panda AI" />
+<link rel="canonical" href="https://pandaai.me/reports/opencode.html" />
+<link rel="icon" href="/brand/favicon.ico" />
+<link rel="apple-touch-icon" href="/brand/panda-keycap-icon.png" />
+<meta property="og:site_name" content="Panda AI" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="OpenCode 产品拆解笔记 — 换模型，继续同一个项目 | Panda AI" />
+<meta property="og:description" content="在终端、桌面或远端选项目，用自己能访问的模型跑任务，再接回同一条会话看差异、补检查或回到上一轮。OpenCode 把这些动作留在用户已经熟悉的开发环境里。" />
+<meta property="og:url" content="https://pandaai.me/reports/opencode.html" />
+<meta property="og:image" content="https://pandaai.me/brand/og-cover.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="OpenCode 产品拆解笔记 — 换模型，继续同一个项目 | Panda AI" />
+<meta name="twitter:description" content="在终端、桌面或远端选项目，用自己能访问的模型跑任务，再接回同一条会话看差异、补检查或回到上一轮。OpenCode 把这些动作留在用户已经熟悉的开发环境里。" />
+<meta name="twitter:image" content="https://pandaai.me/brand/og-cover.png" />
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "OpenCode：换模型，继续同一个项目", "description": "在终端、桌面或远端选项目，用自己能访问的模型跑任务，再接回同一条会话看差异、补检查或回到上一轮。OpenCode 把这些动作留在用户已经熟悉的开发环境里。", "url": "https://pandaai.me/reports/opencode.html", "image": "https://pandaai.me/brand/og-cover.png", "datePublished": "2026-12-02", "dateModified": "2026-12-02", "inLanguage": "zh-CN", "author": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me"}, "publisher": {"@type": "Organization", "name": "Panda AI", "url": "https://pandaai.me", "logo": {"@type": "ImageObject", "url": "https://pandaai.me/brand/panda-keycap-icon.png"}}, "about": {"@type": "SoftwareApplication", "name": "OpenCode", "codeRepository": "https://github.com/anomalyco/opencode"}, "isPartOf": {"@type": "WebSite", "name": "Panda AI — Open Product Notes", "url": "https://pandaai.me"}}</script>
+<script id="pandaai-ga4" data-measurement-id="G-YMZTP6SZQZ">
+(() => {
+  const id = document.currentScript.dataset.measurementId;
+  if (location.hostname !== 'pandaai.me' || !/^G-[A-Z0-9]+$/.test(id)) return;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function(){ window.dataLayer.push(arguments); };
+  window.gtag('js', new Date());
+  window.gtag('config', id);
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+  document.head.appendChild(s);
+})();
+</script>
+<style id="pandaai-portal-bar-css">
+.panda-portal-pill{position:fixed;right:18px;bottom:18px;z-index:9999;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(18,18,18,.92);color:#f5f5f5;border:1px solid rgba(198,255,74,.32);box-shadow:0 14px 32px rgba(0,0,0,.35);backdrop-filter:blur(12px);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Inter",sans-serif;font-size:12px;font-weight:600;line-height:1}
+.panda-portal-pill a{color:#f5f5f5 !important;text-decoration:none !important;display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:999px;transition:background .15s ease,color .15s ease}
+.panda-portal-pill a:hover{background:rgba(198,255,74,.16);color:#C6FF4A !important}
+.panda-portal-pill .sep{width:1px;height:12px;background:rgba(255,255,255,.2)}
+@media print{.panda-portal-pill{display:none !important}}
+</style>
+<!-- pandaai-teardown-seo:end -->
+
+</head>
+<body>
+<div class="progress-bar" id="progressBar" aria-hidden="true"></div>
+<div class="mobile-bar"><div class="side-search"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input data-search type="search" aria-label="搜索报告" placeholder="搜模型、授权、撤销…" autocomplete="off"><button type="button" class="search-clear" data-search-clear aria-label="清除搜索" hidden>×</button></div><button type="button" class="icon-btn" data-toggle-theme aria-label="切换暗色主题" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg></button><div class="search-count" data-search-count><span aria-live="polite"></span> <button type="button" class="search-go" hidden>查看首处</button></div></div>
+<nav class="mobile-toc-strip" aria-label="移动端章节目录"><a href="#ch0"><span class="toc-num">00</span>结论与评分</a><a href="#ch1"><span class="toc-num">01</span>市场与增长</a><a href="#ch2"><span class="toc-num">02</span>产品全貌与旅程</a><a href="#ch3"><span class="toc-num">03</span>六项功能规格</a><a href="#ch4"><span class="toc-num">04</span>异常与恢复</a><a href="#ch5"><span class="toc-num">05</span>AI 质检</a><a href="#ch6"><span class="toc-num">06</span>社区与借鉴</a></nav>
+<div class="shell">
+<aside class="sidebar">
+<div class="side-brand"><div><div class="side-brand-title">OpenCode 产品拆解</div><div class="side-brand-sub">2026.12.02 · v2 正式版</div></div><button type="button" class="icon-btn" data-toggle-theme aria-label="切换暗色主题" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg></button></div>
+<div class="side-search"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input data-search type="search" aria-label="搜索报告" placeholder="搜模型、授权、撤销…" autocomplete="off"><button type="button" class="search-clear" data-search-clear aria-label="清除搜索" hidden>×</button></div><div class="search-count" data-search-count><span aria-live="polite"></span> <button type="button" class="search-go" hidden>查看首处</button></div>
+<nav class="toc" aria-label="章节目录">
+<div class="toc-group-label">市场与增长</div><a href="#ch0"><span class="toc-num">00</span>结论与评分</a><a href="#ch1"><span class="toc-num">01</span>市场与增长</a>
+<div class="toc-group-label" style="margin-top:12px">产品功能与交互</div><a href="#ch2"><span class="toc-num">02</span>产品全貌与旅程</a><a href="#ch3"><span class="toc-num">03</span>六项功能规格</a><a href="#ch4"><span class="toc-num">04</span>异常与恢复</a><a href="#ch5"><span class="toc-num">05</span>AI 质检</a><a href="#ch6"><span class="toc-num">06</span>社区与借鉴</a>
+</nav>
+<div class="side-ratio"><strong>报告构成</strong><div class="ratio-bar" aria-hidden="true"><div class="ratio-a"></div><div class="ratio-b"></div></div>65% 产品功能、交互与边界<br>35% 市场、增长、商业与竞争</div>
+</aside>
+<main class="main">
+<header class="report-header">
+<div class="meta-strip"><span>AI 产品经理深度拆解</span><a href="https://github.com/anomalyco/opencode" target="_blank" rel="noreferrer">anomalyco/opencode</a></div>
+<h1 class="report-title">OpenCode：换模型，继续同一个项目</h1>
+<p class="report-lead">在终端、桌面或远端选项目，用自己能访问的模型跑任务，再接回同一条会话看差异、补检查或回到上一轮。OpenCode 把这些动作留在用户已经熟悉的开发环境里。</p>
+<div class="stats-grid tabular"><div class="stat-card"><div class="stat-label">GitHub Stars</div><div class="stat-val">230.4k</div><div class="stat-hint">公开星标</div></div><div class="stat-card"><div class="stat-label">GitHub Forks</div><div class="stat-val">31.4k</div><div class="stat-hint">公开仓库复刻</div></div><div class="stat-card"><div class="stat-label">月度开发者</div><div class="stat-val">22M</div><div class="stat-hint">项目官方披露</div></div><div class="stat-card"><div class="stat-label">主要使用入口</div><div class="stat-val">4 种</div><div class="stat-hint">终端、桌面、Web、手机</div></div><div class="stat-card"><div class="stat-label">软件许可</div><div class="stat-val">MIT</div><div class="stat-hint">核心客户端开源</div></div></div></header>
+<section class="chapter" id="ch0" aria-labelledby="title-0">
+<div class="ch-kicker">00 · 结论与评分</div>
+<h2 class="ch-title" id="title-0">多模型选择只是入口，能复核和接手续做才留得住人</h2>
+<p class="ch-verdict searchable"><span class="tag tag-infer">推断</span> OpenCode 有机会成为开发者长期使用的工作入口，因为供应商换了，项目、历史和复核方式还能继续用。选型时优先跑通一次「看依据、动文件、审差异、回到上一轮」。</p>
+<div class="takeaway-list"><article class="takeaway-item searchable"><span class="takeaway-idx">1</span><p><strong>会话跟着工作环境走</strong> <span class="tag tag-fact">事实</span><br>同一个后台服务承接本机多个入口；运行目录决定文件和命令在哪儿生效。桌面换到终端可以续看，但要连对服务、找对会话。</p></article><article class="takeaway-item searchable"><span class="takeaway-idx">2</span><p><strong>选模型时先看提供方</strong> <span class="tag tag-fact">事实</span><br>模型可来自已有账号、独立密钥、自建端点或官方服务。会话级切换改变后续模型选择，默认配置和此前记录各自保留。</p></article><article class="takeaway-item searchable"><span class="takeaway-idx">3</span><p><strong>先提方案，再动项目</strong> <span class="tag tag-fact">事实</span><br>Plan 用来探索和提出方案，Build 负责实施。工作中的补充可以即时纠偏，也可以排到下一轮，授权按具体动作判断。</p></article><article class="takeaway-item searchable"><span class="takeaway-idx">4</span><p><strong>复核是比模型菜单更强的留存点</strong> <span class="tag tag-infer">推断</span><br>将一轮提问、工具行为、文件差异和后续纠正放到同一条线上，用户才敢把真实项目交给它。</p></article><article class="takeaway-item searchable"><span class="takeaway-idx">5</span><p><strong>最容易估错的是回退范围</strong> <span class="tag tag-infer">推断</span><br>恢复一条对话与文件状态，并不能抹掉已经发出的请求或外部动作。团队推广前应该先看默认权限与外部工具。</p></article></div><h3 class="sub-heading">六维评分 · 以重度开发者的常用任务为基准</h3>
+<div class="score-grid"><article class="score-card searchable"><div class="score-top"><strong class="score-dim">定位差异</strong><span class="score-num">4.8 / 5</span></div><div class="score-track"><div class="score-fill" style="width:96%"></div></div><div class="score-reason">客户端可换、模型可换，同一项目的任务有连续入口。</div></article><article class="score-card searchable"><div class="score-top"><strong class="score-dim">初次上手</strong><span class="score-num">4.1 / 5</span></div><div class="score-track"><div class="score-fill" style="width:82%"></div></div><div class="score-reason">目录里可直接启动。配模型、选账户和确认执行地点仍需判断。</div></article><article class="score-card searchable"><div class="score-top"><strong class="score-dim">运行中掌控</strong><span class="score-num">4.5 / 5</span></div><div class="score-track"><div class="score-fill" style="width:90%"></div></div><div class="score-reason">Plan、Build、插话、排队和待授权分别表达不同意图。</div></article><article class="score-card searchable"><div class="score-top"><strong class="score-dim">复核与恢复</strong><span class="score-num">4.4 / 5</span></div><div class="score-track"><div class="score-fill" style="width:88%"></div></div><div class="score-reason">差异和历史可追，文件回退与外部副作用要分别处理。</div></article><article class="score-card searchable"><div class="score-top"><strong class="score-dim">治理与信任</strong><span class="score-num">3.5 / 5</span></div><div class="score-track"><div class="score-fill" style="width:70%"></div></div><div class="score-reason">可设团队政策，默认 Build 对工具和目录较宽。</div></article><article class="score-card searchable"><div class="score-top"><strong class="score-dim">生态与采用</strong><span class="score-num">4.8 / 5</span></div><div class="score-track"><div class="score-fill" style="width:96%"></div></div><div class="score-reason">23 万级星标，高频发布，模型、本地端点和工具接入面广。</div></article></div></section><section class="chapter" id="ch1" aria-labelledby="title-1">
+<div class="ch-kicker">01 · 市场与增长</div>
+<h2 class="ch-title" id="title-1">230.4k 星背后，用户可以保留现有的开发环境</h2>
+<p class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 最初的传播点是「终端里能用自己选的模型」。桌面和复核体验扩大了人群，后续按量、订阅与团队治理各自承接了不同购买需求。</p>
+<figure class="chart-card searchable" style="margin-left:0;margin-right:0"><div class="chart-head"><div><h3 class="chart-title">GitHub Star 增长里程碑</h3><div class="chart-sub">累计星标 · 千星</div></div></div><div class="art" tabindex="0" aria-label="Star 趋势图，可横向滑动"><svg class="plot" viewBox="0 0 760 320" role="img" aria-label="2026年5月159千星，6月171.3千星，12月230.4千星。产品事件轴列出初次发布、1.0、桌面首发、2.0。">
+<defs><linearGradient id="star-area" x2="0%" y2="100%"><stop stop-color="var(--accent)" stop-opacity=".21"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".012"/></linearGradient></defs>
+<g fill="var(--ink-3)" font-size="12"><line x1="60" y1="213.0" x2="710" y2="213.0" stroke="var(--border-strong)" stroke-dasharray="none"/><text x="50" y="217.0" text-anchor="end">0</text><line x1="60" y1="177.4" x2="710" y2="177.4" stroke="var(--border-strong)" stroke-dasharray="3 4"/><text x="50" y="181.4" text-anchor="end">50</text><line x1="60" y1="141.8" x2="710" y2="141.8" stroke="var(--border-strong)" stroke-dasharray="3 4"/><text x="50" y="145.8" text-anchor="end">100</text><line x1="60" y1="106.2" x2="710" y2="106.2" stroke="var(--border-strong)" stroke-dasharray="3 4"/><text x="50" y="110.2" text-anchor="end">150</text><line x1="60" y1="70.6" x2="710" y2="70.6" stroke="var(--border-strong)" stroke-dasharray="3 4"/><text x="50" y="74.6" text-anchor="end">200</text><line x1="60" y1="35.0" x2="710" y2="35.0" stroke="var(--border-strong)" stroke-dasharray="3 4"/><text x="50" y="39.0" text-anchor="end">250</text><text x="60" y="22">千星</text>
+<path d="M492.6 213 L492.6,99.8 L521.4,91.0 L710.0,49.0 L710 213 Z" fill="url(#star-area)"/>
+<path d="M60 213 L492.6 99.8" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="5 5" opacity=".55"/>
+<polyline points="492.6,99.8 521.4,91.0 710.0,49.0" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+<g fill="var(--accent)" font-weight="750"><circle cx="492.6" cy="99.8" r="4.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/><text x="482.6" y="83.8" text-anchor="end" class="star-value">159k</text><circle cx="521.4" cy="91.0" r="4.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/><text x="533.4" y="110.0" text-anchor="start" class="star-value">171.3k</text><circle cx="710.0" cy="49.0" r="4.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/><text x="705.0" y="34.0" text-anchor="end" class="star-value">230.4k</text></g><text x="64.0" y="233" text-anchor="start">2025.04</text><text x="488.6" y="233" text-anchor="end">2026.05.12</text><text x="525.4" y="233" text-anchor="start">06.08</text><text x="706.0" y="233" text-anchor="end">12.02</text>
+<path d="M60 265H710" stroke="var(--border-strong)"/><circle cx="74.9" cy="265" r="3" fill="var(--accent)"/><text x="74.9" y="284" text-anchor="start">25.04 首次发布</text><circle cx="269.9" cy="265" r="3" fill="var(--accent)"/><text x="269.9" y="284" text-anchor="middle">25.10 进入 1.0</text><circle cx="334.9" cy="265" r="3" fill="var(--accent)"/><text x="334.9" y="305" text-anchor="middle">25.12 桌面首发</text><circle cx="626.9" cy="265" r="3" fill="var(--accent)"/><text x="626.9" y="284" text-anchor="end">26.09 进入 2.0</text>
+<text x="710" y="284" text-anchor="end">产品事件</text>
+</g></svg></div><figcaption class="caveat">实线连接三个有日期的公开快照，虚线表示首发到首个快照之间的数据缺口。事件以官方公布月份为准。Star 统计兴趣，Fork 统计复制仓库的动作。</figcaption></figure><h3 class="sub-heading">四个产品转折</h3>
+<div class="phase-grid"><article class="phase-card searchable"><div class="phase-meta">2025.04–07 <span class="tag tag-fact">事实</span></div><h4>先赢终端用户</h4><p>4 月首发。7 月 Hacker News 发帖时，团队把终端作为第一入口，公开把代码复核和更多客户端放入方向。</p><div class="phase-lesson"><span class="tag tag-infer">推断</span> 把 Agent 放到用户已经打开的工具里，试用只需选一个目录。</div></article><article class="phase-card searchable"><div class="phase-meta">2025.10–12 <span class="tag tag-fact">事实</span></div><h4>从脚本感变成日用工具</h4><p>官方记录 10 月发布 1.0、累计下载超 100 万，12 月发布桌面端。</p><div class="phase-lesson"><span class="tag tag-infer">推断</span> 桌面把对话与文件差异同时摆出来，降低了只用命令行的门槛。</div></article><article class="phase-card searchable"><div class="phase-meta">2026.05–09 <span class="tag tag-fact">事实</span></div><h4>社区规模扩大，产品进入 2.0</h4><p>5 月公开研究快照约 15.9 万星，6 月另一份取样为 17.1 万星，9 月官方 2.0。</p><div class="phase-lesson"><span class="tag tag-infer">推断</span> 用户开始同时比较模型选择、恢复手感和跨端体验，而非只比较生成速度。</div></article><article class="phase-card searchable"><div class="phase-meta">2026.11–12 <span class="tag tag-fact">事实</span></div><h4>多入口进入密集迭代</h4><p>11 月 23–29 日公开列出 v2.4.0–2.4.3 四个正式版。桌面浏览器、自动化与终端交互都在这个窗口更新。</p><div class="phase-lesson"><span class="tag tag-infer">推断</span> 新能力增加演示和传播素材，也抬高不同入口的状态一致性维护成本。</div></article></div><h3 class="sub-heading">五项增长驱动 · 五格为相对影响判断</h3>
+<div class="driver-list"><article class="driver-row searchable"><div class="driver-top"><strong class="driver-name">给已有模型账户第二个入口 <span class="tag tag-infer">推断</span></strong><span class="dots" aria-label="5 / 5"><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i></span></div><p class="driver-desc">模型供给频繁更新时，用户仍能用同一套工作方式。自带密钥、订阅登录和本地端点扩大了不同预算用户的试用面。</p></article><article class="driver-row searchable"><div class="driver-top"><strong class="driver-name">保留原编辑器和终端习惯 <span class="tag tag-infer">推断</span></strong><span class="dots" aria-label="5 / 5"><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i></span></div><p class="driver-desc">目录即工作上下文，首次试用可以只读一个仓库，用户不用一次迁移编辑器与工作流。</p></article><article class="driver-row searchable"><div class="driver-top"><strong class="driver-name">MIT 带来的可检视和可扩展 <span class="tag tag-infer">推断</span></strong><span class="dots" aria-label="4 / 5"><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot"></i></span></div><p class="driver-desc">Fork 和社区工具形成额外入口。开源减轻对客户端长期可用性的顾虑，也让不同终端和工作环境都有机会被覆盖。</p></article><article class="driver-row searchable"><div class="driver-top"><strong class="driver-name">可展示的变更复核 <span class="tag tag-infer">推断</span></strong><span class="dots" aria-label="4 / 5"><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot"></i></span></div><p class="driver-desc">同屏看到消息、命令输出和差异，人能明确指出哪一处答错。它比泛泛展示「能写代码」更容易让团队想象日常用法。</p></article><article class="driver-row searchable"><div class="driver-top"><strong class="driver-name">发版速度与社区分发 <span class="tag tag-infer">推断</span></strong><span class="dots" aria-label="3 / 5"><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot"></i><i class="dot"></i></span></div><p class="driver-desc">变更记录持续给出回访理由，早期 HN 讨论让终端定位有了清晰受众。高频发版也让使用者对老版本规则产生误读。</p></article></div><h3 class="sub-heading">同一件事的四种做法 · 交给 AI 修一个真实问题</h3>
+<div class="table-wrap" tabindex="0" aria-label="产品范式对照表"><table><thead><tr><th scope="col">产品范式</th><th scope="col">入口与成果</th><th scope="col">主导权在谁手里</th><th scope="col">适配场景</th></tr></thead><tbody><tr class="searchable self-row"><td>OpenCode · 开放模型的工作台</td><td>从终端、桌面或 Web 选工作地点，保留会话与变更</td><td>用户选项目、AI 与提供方，团队可加策略</td><td>常换模型，习惯自己管理工程环境</td></tr><tr class="searchable"><td>Claude Code · 模型厂商原生 Agent</td><td>在原生终端、桌面或编辑器发任务，带权限模式和恢复点</td><td>Claude 产品与其账户体系提供能力，开发者控制本地执行方式</td><td>已有 Claude 使用习惯，想减少接入与配置路径</td></tr><tr class="searchable"><td>VS Code Agent · 编辑器原生</td><td>上下文和文件审查紧贴当前编辑器</td><td>用户围绕编辑器所在项目审阅、保留或撤回编辑</td><td>人工编码和 Agent 修改经常交替发生</td></tr><tr class="searchable"><td>GitHub Copilot cloud agent · 仓库协作入口</td><td>从 Issue 分配任务，结果进 PR</td><td>仓库角色、分支保护与 PR 评审决定合并</td><td>任务已沉淀在 Issue，团队按 PR 和检查交接</td></tr></tbody></table></div><h3 class="sub-heading">开源入口把人带进来，模型和治理各有购买理由</h3>
+<div class="grid-2"><article class="card searchable card-pos"><h4>项目本体 · MIT</h4><p><span class="tag tag-fact">事实</span> 客户端代码可使用、修改和再分发，按许可保留版权与许可声明。已有支持的提供方或本地模型可独立接入，账户资格、配额与费用由对应服务决定。</p></article><article class="card searchable card-accent"><h4>Zen / Console Models · 按模型用量</h4><p><span class="tag tag-fact">事实</span> 官方挑选并托管模型，Console 使用额度结算。用户买的是省去对接和挑选的模型服务。同一个 Console 模型入口也可供其他客户端调用。</p></article><article class="card searchable card-accent"><h4>Go、Go Plus · 可预测的订阅</h4><p><span class="tag tag-fact">事实</span> 公开页列出每月 10 美元与 40 美元，差异体现在精选模型和用量档位。大量稳定需求更适合按月，偶尔用强模型的需求可以保留按量入口。</p></article><article class="card searchable card-accent"><h4>Teams / Enterprise · 预算与治理</h4><p><span class="tag tag-fact">事实</span> 团队页提供模型与工具规则、预算、角色和身份接入，企业有单独洽谈入口。<span class="tag tag-infer">推断</span> 开源客户端负责分发，集中预算和规则负责团队采购。</p></article></div></section><section class="chapter" id="ch2" aria-labelledby="title-2">
+<div class="ch-kicker">02 · 产品全貌与旅程</div>
+<h2 class="ch-title" id="title-2">选准工作环境，先拿到带依据的回答</h2>
+<p class="ch-verdict searchable"><span class="tag tag-fact">事实</span> 从项目目录启动时，模型读哪些文件、在哪里运行命令、旧会话从哪儿找，都有了明确起点。同一个项目也可以包含相互隔离的工作位置。</p>
+<figure class="chart-card searchable" style="margin-left:0;margin-right:0"><div class="chart-head"><div><h3 class="chart-title">产品服务蓝图</h3><div class="chart-sub">同一个项目任务经过哪些入口与判断</div></div></div><div class="art" tabindex="0" aria-label="产品服务蓝图，窄屏可横向滑动"><svg class="flow" viewBox="0 0 760 300" role="img" aria-label="选择执行位置、工作方式与结果入口"><defs><marker id="blue-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L7 4L1 7" fill="none" stroke="var(--ink-3)" stroke-width="1.15"/></marker></defs><rect class="lane" x="8" y="8" width="744" height="116" rx="8"/><text class="lane-text" x="20" y="27">用户可见 · 项目、会话与结果</text><rect class="lane" x="8" y="164" width="744" height="128" rx="8"/><text class="lane-text" x="448" y="183">服务处理 · 工作地点、工具规则和模型</text><path d="M12 144H748" stroke="var(--border-strong)" stroke-dasharray="4 4"/><rect x="588" y="133" width="148" height="18" class="edge-back"/><text x="736" y="146" class="lane-text" text-anchor="end">可见性分界线</text><g class="edges"><g class="svg-edge"><path class="edge-path " d="M176 76H303" marker-end="url(#blue-arrow)"/><rect class="edge-back" x="201.5" y="67" width="77" height="19" rx="3"/><text class="edge-label" x="240" y="80">目录与需求</text></g><g class="svg-edge"><path class="edge-path " d="M456 76H579" marker-end="url(#blue-arrow)"/><rect class="edge-back" x="477.5" y="67" width="77" height="19" rx="3"/><text class="edge-label" x="516" y="80">改动与记录</text></g><g class="svg-edge"><path class="edge-path " d="M104 100V211" marker-end="url(#blue-arrow)"/><rect class="edge-back" x="72.0" y="147" width="64" height="19" rx="3"/><text class="edge-label" x="104" y="160">工作位置</text></g><g class="svg-edge"><path class="edge-path " d="M380 100V211" marker-end="url(#blue-arrow)"/><rect class="edge-back" x="335.0" y="147" width="90" height="19" rx="3"/><text class="edge-label" x="380" y="160">请求与上下文</text></g><g class="svg-edge"><path class="edge-path " d="M456 236H579" marker-end="url(#blue-arrow)"/><rect class="edge-back" x="484.0" y="227" width="64" height="19" rx="3"/><text class="edge-label" x="516" y="240">模型请求</text></g><g class="svg-edge"><path class="edge-path " d="M176 236H303" marker-end="url(#blue-arrow)"/><rect class="edge-back" x="208.0" y="227" width="64" height="19" rx="3"/><text class="edge-label" x="240" y="240">项目规则</text></g></g><g class="nodes"><g class="svg-node external"><rect class="node-box" x="32" y="52" width="144" height="48" rx="8"/><text class="node-text" x="104.0" y="73.0">选择项目和目录</text><text class="node-detail" x="104.0" y="92.0">本地或远程</text></g><g class="svg-node focal"><rect class="node-box" x="304" y="52" width="152" height="48" rx="8"/><text class="node-text" x="380.0" y="73.0">会话与模型</text><text class="node-detail" x="380.0" y="92.0">方案或执行</text></g><g class="svg-node "><rect class="node-box" x="580" y="52" width="144" height="48" rx="8"/><text class="node-text" x="652.0" y="73.0">差异与历史</text><text class="node-detail" x="652.0" y="92.0">审阅或恢复</text></g><g class="svg-node "><rect class="node-box" x="32" y="212" width="144" height="48" rx="8"/><text class="node-text" x="104.0" y="233.0">会话归属</text><text class="node-detail" x="104.0" y="252.0">历史与设置</text></g><g class="svg-node focal"><rect class="node-box" x="304" y="212" width="152" height="48" rx="8"/><text class="node-text" x="380.0" y="233.0">工具执行与权限</text><text class="node-detail" x="380.0" y="252.0">按动作判断</text></g><g class="svg-node external"><rect class="node-box" x="580" y="212" width="144" height="48" rx="8"/><text class="node-text" x="652.0" y="233.0">模型提供方</text><text class="node-detail" x="652.0" y="252.0">模型与账户</text></g></g></svg></div><figcaption class="caveat">本机入口默认可使用共享服务。独立启动或连接另一台服务时，先确认那里是否有要继续的项目、会话和可用模型。</figcaption></figure><h3 class="sub-heading">从启动到第一次可核对的回答</h3>
+<div class="journey-list"><article class="journey-step searchable"><div class="journey-stage"><strong>01 进项目</strong><span class="journey-time">起点</span></div><div class="journey-body"><p>在终端从项目目录启动，桌面选文件夹或服务，Web 进入连接的服务。确认运行目录，Git 项目中按任务决定是否开独立工作树。</p><div class="journey-note">记录启动到可发送的时间。错误环境的危险在于请求成功了，却在另一个目录读写。</div></div></article><article class="journey-step searchable"><div class="journey-stage"><strong>02 连模型并问第一题</strong><span class="journey-time">首达价值 · TTFV</span></div><div class="journey-body"><p>先选实际可用的提供方与模型。用 Plan 问入口在哪里、按什么顺序走，附一个已知文件做对照。用户收到可打开的路径和能核对的解释时，才算首达价值。</p><div class="journey-note">从首次启动到可核对回答计时。可把已配置用户 3 分钟内、未配置用户 10 分钟内当目标，按安装、授权、首条回复拆开观察。</div></div></article><article class="journey-step searchable"><div class="journey-stage"><strong>03 确认方案再执行</strong><span class="journey-time">最大流失点 · 推断</span></div><div class="journey-body"><p>将一个可验证的小改动交给 Build。提供方登录、额度、默认模型能力和首次审批叠在一起时，用户很难判断页面在等人、等模型还是已失败。</p><div class="journey-note">观察失败首轮的停留、重试及成功率。把待批准、模型失败、正常运行分别计数。</div></div></article><article class="journey-step searchable"><div class="journey-stage"><strong>04 审文件与续做</strong><span class="journey-time">可交接</span></div><div class="journey-body"><p>桌面打开 Review 或在终端看改动与输出，检查验证结果。回到旧会话继续，或在分支隔离的任务里重做。需要交接时优先给差异、检查结论和下一步。</p><div class="journey-note">记录修改到首个可审差异的时间，以及回到历史会话后是否找到上次未完成事项。</div></div></article></div><h3 class="sub-heading">四种入口的分工</h3>
+<div class="table-wrap" tabindex="0" aria-label="入口对照表"><table><thead><tr><th scope="col">入口</th><th scope="col">常用动作</th><th scope="col">交接条件</th></tr></thead><tbody><tr class="searchable"><td>终端 TUI</td><td>打开最近项目、会话和工作树。用命令菜单选模型与 Agent，查看操作输出，撤销或重做。</td><td>终端所在目录是起点。跨入口接回时，先确认服务和项目。</td></tr><tr class="searchable"><td>桌面</td><td>选项目和会话，输入区切模型。运行时处理授权，Review 查看和批注变更，打开文件与预览。</td><td>适合多会话并行、读差异与返工。工作树由新建任务时选择。</td></tr><tr class="searchable"><td>Web 与已配对手机</td><td>Web 查看所连服务的同一批工作。手机面向已连通的主机，查看会话并处理授权与变更。</td><td>设备需要可达的服务或有效配对，任务实际运行在对应主机。单次配对链接有效期为五分钟。</td></tr><tr class="searchable"><td>GitHub / CI</td><td>v2 当前文档提供在已检出的仓库里用独立运行模式做检查的例子。评论触发的官方 Action 仍沿用 v1 安装渠道，/oc 与 /opencode 依赖仓库工作流。</td><td>GitHub 侧执行地点、模型密钥和仓库权限单独准备。V2 示例输出评审结果，回帖、写分支或开 PR 由使用者接进工作流。</td></tr></tbody></table></div><h3 class="sub-heading">会话交给谁，交过去什么</h3>
+<div class="grid-2"><article class="card searchable card-pos"><h4>回同一台服务继续</h4><p><span class="tag tag-fact">事实</span> 同服务的另一入口可以打开现有会话。手机配对给的是远程操作入口，项目文件和任务仍留在运行主机。</p></article><article class="card searchable card-accent"><h4>给同事一份会话资料</h4><p><span class="tag tag-fact">事实</span> 公开会话链接已退役，v2 可导出文本或脱敏 JSON，再按需导入会话数据。交接前核对附件、路径和敏感对话。设备配对链接授予的是服务访问权限。</p></article></div></section><section class="chapter" id="ch3" aria-labelledby="title-3">
+<div class="ch-kicker">03 · 六项功能规格</div>
+<h2 class="ch-title" id="title-3">从一条需求到可检查的改动</h2>
+<p class="ch-verdict searchable"><span class="tag tag-fact">事实</span> 会话、模型选择、运行中的指令、授权与文件复核分别有自己的入口。交付时最重要的状态是「能不能从这一步接着做」。</p>
+<figure class="chart-card searchable" style="margin-left:0;margin-right:0"><div class="chart-head"><div><h3 class="chart-title">一次需求如何变成可审改动</h3><div class="chart-sub">点步骤查看对应节点和流转线</div></div><button type="button" class="pill-tab" id="resetStepDiagram">显示全图</button></div><div class="step-diagram-split"><div class="step-nav" id="stepNav"><button type="button" class="step-btn" data-step="1" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">01</span>确认执行位置</span><span class="step-btn-desc">选择项目、工作树和会话</span></button><button type="button" class="step-btn" data-step="2" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">02</span>从方案到实施</span><span class="step-btn-desc">Plan 探索，Build 运行</span></button><button type="button" class="step-btn" data-step="3" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">03</span>授权或退回</span><span class="step-btn-desc">按动作和范围作决定</span></button><button type="button" class="step-btn" data-step="4" aria-pressed="false"><span class="step-btn-head"><span class="step-btn-num">04</span>看差异接着做</span><span class="step-btn-desc">确认、补测或回到上一轮</span></button></div><div class="step-canvas" id="stepCanvas" tabindex="0" aria-label="联动流程图，窄屏可横向滑动"><svg class="flow" viewBox="0 0 456 424" role="img" aria-label="人机协作步骤，需求、改动、审批与回看"><defs><marker id="steps-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L7 4L1 7" fill="none" stroke="var(--ink-3)" stroke-width="1.15"/></marker></defs><rect class="lane" x="8" y="8" width="440" height="112" rx="8"/><text class="lane-text" x="20" y="27">操作者 · 上下文与验收</text><rect class="lane" x="8" y="140" width="440" height="264" rx="8"/><text class="lane-text" x="150" y="159">OpenCode · 方案、执行和恢复</text><g class="edges"><g class="svg-edge" data-steps="1,2"><path class="edge-path " d="M92 100V191" marker-end="url(#steps-arrow)"/><rect class="edge-back" x="53.5" y="167" width="77" height="19" rx="3"/><text class="edge-label" x="92" y="180">需求与文件</text></g><g class="svg-edge" data-steps="2"><path class="edge-path " d="M164 220H291" marker-end="url(#steps-arrow)"/><rect class="edge-back" x="196.0" y="211" width="64" height="19" rx="3"/><text class="edge-label" x="228" y="224">确认方案</text></g><g class="svg-edge" data-steps="4"><path class="edge-path " d="M364 192V101" marker-end="url(#steps-arrow)"/><rect class="edge-back" x="332.0" y="136" width="64" height="19" rx="3"/><text class="edge-label" x="364" y="149">文件差异</text></g><g class="svg-edge" data-steps="3"><path class="edge-path " d="M364 248V319" marker-end="url(#steps-arrow)"/><rect class="edge-back" x="325.5" y="261" width="77" height="19" rx="3"/><text class="edge-label" x="364" y="274">待批准动作</text></g><g class="svg-edge" data-steps="3"><path class="edge-path return" d="M436 346H444Q452 346 452 338V234Q452 226 444 226H437" marker-end="url(#steps-arrow)"/><rect class="edge-back" x="378.0" y="290" width="64" height="19" rx="3"/><text class="edge-label" x="410" y="303">决定后续</text></g><g class="svg-edge" data-steps="4"><path class="edge-path return" d="M364 48V44Q364 36 356 36H20Q12 36 12 44V338Q12 346 19 346" marker-end="url(#steps-arrow)"/><rect class="edge-back" x="32.0" y="279" width="64" height="19" rx="3"/><text class="edge-label" x="64" y="292">选择轮次</text></g></g><g class="nodes"><g class="svg-node " data-steps="1,2"><rect class="node-box" x="20" y="48" width="144" height="52" rx="8"/><text class="node-text" x="92.0" y="71.0">项目与会话</text><text class="node-detail" x="92.0" y="90.0">当前目录与目标</text></g><g class="svg-node focal" data-steps="4"><rect class="node-box" x="292" y="48" width="144" height="52" rx="8"/><text class="node-text" x="364.0" y="71.0">复核与反馈</text><text class="node-detail" x="364.0" y="90.0">差异、批注、验证</text></g><g class="svg-node " data-steps="1,2"><rect class="node-box" x="20" y="192" width="144" height="56" rx="8"/><text class="node-text" x="92.0" y="217.0">Plan · 探索</text><text class="node-detail" x="92.0" y="236.0">先给出方案</text></g><g class="svg-node focal" data-steps="2,3,4"><rect class="node-box" x="292" y="192" width="144" height="56" rx="8"/><text class="node-text" x="364.0" y="217.0">Build · 实施</text><text class="node-detail" x="364.0" y="236.0">按规则运行工具</text></g><g class="svg-node " data-steps="4"><rect class="node-box" x="20" y="320" width="144" height="52" rx="8"/><text class="node-text" x="92.0" y="343.0">恢复到一轮</text><text class="node-detail" x="92.0" y="362.0">编辑后继续</text></g><g class="svg-node risk" data-steps="3"><rect class="node-box" x="292" y="320" width="144" height="52" rx="8"/><text class="node-text" x="364.0" y="343.0">等待授权</text><text class="node-detail" x="364.0" y="362.0">按范围允许或拒绝</text></g></g></svg></div></div><figcaption class="caveat">待授权是执行中的分支。正常产出进入复核，用户可补充验证，也能把会话退回某轮继续。</figcaption></figure><h3 class="sub-heading">可展开的产品规格</h3>
+<div class="pill-tabs" id="specFilter" aria-label="规格分类"><button class="pill-tab active" data-cat="all" type="button" aria-pressed="true">全部</button><button class="pill-tab" data-cat="work" type="button" aria-pressed="false">项目与工作方式</button><button class="pill-tab" data-cat="model" type="button" aria-pressed="false">模型接入</button><button class="pill-tab" data-cat="trust" type="button" aria-pressed="false">权限与复核</button><button class="pill-tab" data-cat="recover" type="button" aria-pressed="false">恢复与交接</button></div><div class="spec-stack" id="specStack"><article class="spec-card searchable" data-cat="work"><button class="spec-trigger" type="button" aria-expanded="false" aria-controls="spec-1"><span class="spec-head-left"><span class="spec-title">1. 选择项目、工作树与旧会话 <span class="tag tag-fact">事实</span></span><span class="spec-sub">多条任务可以共享项目归属，也可以各用一个独立工作目录。</span></span><svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="spec-body" id="spec-1"><div class="spec-grid"><div class="spec-box"><h5>要解决的问题</h5><p>同一个仓库里查原因、做修复和审变更时，用户担心把实验写进主工作目录。尤其是多个会话并行，每条任务都要看得出实际写到哪里。</p></div><div class="spec-box"><h5>怎么操作</h5><p>终端从目标目录启动，Ctrl+O 看最近项目与会话，项目内可查看工作树。桌面选项目或服务后开会话，用任务隔离选项决定工作位置。回到最近会话可继续阅读旧结果。</p></div><div class="spec-box"><h5>关键规则</h5><p>V2 本机客户端默认可连共享后台服务。打开另一个服务后，项目、模型、权限和会话随所连环境变化。Git 工作树各有工作目录，同属一个项目。</p></div><div class="spec-box"><h5>边界与验收</h5><p>会话标签可并列，但标签数量本身不隔离文件。验收时在两个任务头同时展示运行位置，在同一文件上做一次隔离验证。</p></div></div></div></article><article class="spec-card searchable" data-cat="model"><button class="spec-trigger" type="button" aria-expanded="false" aria-controls="spec-2"><span class="spec-head-left"><span class="spec-title">2. 提供方接入和会话内换模型 <span class="tag tag-fact">事实</span></span><span class="spec-sub">选一个真正可用的提供方模型，再决定是否改默认。</span></span><svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="spec-body" id="spec-2"><div class="spec-grid"><div class="spec-box"><h5>要解决的问题</h5><p>模型名相同可能来自不同账户，推理档、工具支持和计费方式也不同。新用户容易看到某个名字就以为登录已经就绪。</p></div><div class="spec-box"><h5>怎么操作</h5><p>在终端用 /models 选择，需授权时从 /connect 接入提供方和账户。桌面从会话输入区打开模型列表，按提供方找模型，再开始下一轮。从全局设置等无会话入口选模型，可以打开新草稿。非交互可以单次指定模型。</p></div><div class="spec-box"><h5>关键规则</h5><p>模型需在当前项目启用且提供方可用，配置接入的本地端点也能出现。已为会话选定的模型优先于默认，切换作用于之后提交的请求。常用模型、变体与速度取决于版本及提供方。</p></div><div class="spec-box"><h5>边界与验收</h5><p>切换不迁移权益、额度与服务端能力。可验收同一会话历史仍可回看，未授权来源给出明确接入提示，当前轮与下一轮的模型可以辨认。</p></div></div></div></article><article class="spec-card searchable" data-cat="work"><button class="spec-trigger" type="button" aria-expanded="false" aria-controls="spec-3"><span class="spec-head-left"><span class="spec-title">3. Plan、Build 与运行中追加 <span class="tag tag-fact">事实</span></span><span class="spec-sub">方案、立刻纠偏和完成后再跑要让人一眼分得清。</span></span><svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="spec-body" id="spec-3"><div class="spec-grid"><div class="spec-box"><h5>要解决的问题</h5><p>用户还在想怎么修时不愿改文件，发起执行后又需要补一条约束，不能等几十秒才说明方向错了。</p></div><div class="spec-box"><h5>怎么操作</h5><p>用 Plan 了解项目并形成方案，再切 Build 落地。终端运行中按 Enter 为当前会话纠偏，使用排队动作把补充安排在之后。桌面提供可见的队列及调整执行顺序的入口。</p></div><div class="spec-box"><h5>关键规则</h5><p>Plan 限制常规文件编辑，可按规则写入计划位置，Shell 仍按权限判断。后台子 Agent 可以持续工作并在空闲时回报，子任务按自身规则执行。</p></div><div class="spec-box"><h5>边界与验收</h5><p>计划用途不等同于全工具只读。验收设计要覆盖执行过程中补充约束和追加下一条需求两种场景，确认队列里的条目仍可识别。</p></div></div></div></article><article class="spec-card searchable" data-cat="trust"><button class="spec-trigger" type="button" aria-expanded="false" aria-controls="spec-4"><span class="spec-head-left"><span class="spec-title">4. 动作级授权与拒绝 <span class="tag tag-fact">事实</span></span><span class="spec-sub">在待授权项上同时展示风险对象和生效范围。</span></span><svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="spec-body" id="spec-4"><div class="spec-grid"><div class="spec-box"><h5>要解决的问题</h5><p>只显示「是否继续」很难判断是允许一个命令、一类命令，还是允许项目内长期使用某项能力。</p></div><div class="spec-box"><h5>怎么操作</h5><p>当当前规则要求询问时，界面提示一次允许、始终允许或拒绝。可以附拒绝理由，再用低权限方案继续。规则可针对命令、目录、工具或资源范围配置。</p></div><div class="spec-box"><h5>关键规则</h5><p>最近匹配的规则决定行为。始终允许会按工具给出的匹配范围保存到项目，显式禁止仍有效。V2.4.2 网页读取的新增长期授权收窄为站点，过去存下的宽授权需要单独审查。</p></div><div class="spec-box"><h5>边界与验收</h5><p>默认 Build 可放行多数动作，Plan 也要结合 Shell 等工具规则。验收要看一个允许请求、一项固定拒绝、同域再次访问和跨域再次访问。</p></div></div></div></article><article class="spec-card searchable" data-cat="trust"><button class="spec-trigger" type="button" aria-expanded="false" aria-controls="spec-5"><span class="spec-head-left"><span class="spec-title">5. 查看改动并反馈到下一轮 <span class="tag tag-fact">事实</span></span><span class="spec-sub">把改了哪里、为什么改和验证结果留给下一位。</span></span><svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="spec-body" id="spec-5"><div class="spec-grid"><div class="spec-box"><h5>要解决的问题</h5><p>文本里一句「改好了」承担不了真实交付。人想知道哪几个文件变了，是否包含自己的工作，以及下一步先检查什么。</p></div><div class="spec-box"><h5>怎么操作</h5><p>在桌面 Review 浏览差异，按需要看会话或工作区变化，在具体位置留批注并回填会话。终端查看操作输出、文件变更列表和差异，必要时自己运行项目检查。桌面复核的行批注会带上文件路径与选区，发回给 Agent。</p></div><div class="spec-box"><h5>关键规则</h5><p>工作区视角可能纳入会话之外的变更，解释给下一位时应标明观察范围。运行失败与检查未运行是不同结果，应尽可能给出原始输出或可执行的复核步骤。</p></div><div class="spec-box"><h5>边界与验收</h5><p>看到差异不等于已批准、提交或合并。验收需要人工加入一处无关变更，验证审查者能区分本轮范围，且能带着一条批注回到会话。</p></div></div></div></article><article class="spec-card searchable" data-cat="recover"><button class="spec-trigger" type="button" aria-expanded="false" aria-controls="spec-6"><span class="spec-head-left"><span class="spec-title">6. 停止、撤销、重做和续聊 <span class="tag tag-fact">事实</span></span><span class="spec-sub">把中断一轮、回到旧状态和重新连接做成不同动作。</span></span><svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="spec-body" id="spec-6"><div class="spec-grid"><div class="spec-box"><h5>要解决的问题</h5><p>上一轮方向不对时，用户想改一句话重来，也想确认文件是否一起回到了之前。</p></div><div class="spec-box"><h5>怎么操作</h5><p>停掉当前回应可保留已发生的过程。在终端 /undo 退回最近用户消息与后续工作，原提示回输入框。/redo 恢复。桌面从该轮恢复交互进入，并用 Review 对照实际文件。</p></div><div class="spec-box"><h5>关键规则</h5><p>撤销后发新消息会接受回退，从该处继续。从某轮分叉会复制此前历史并创建新会话，文件隔离要另外选工作树。若只在首回复和工具调用之前 Esc 且输入区为空，可直接拿回刚发的提示和图片。重开历史会话保留任务脉络。</p></div><div class="spec-box"><h5>边界与验收</h5><p>文件恢复依赖 Git 工作树内符合条件的快照以及可归因的改动。已经发生的提交、分支动作、外部系统请求和进程应分别核对。验收先改一个受版本管理的文件，再验证撤销、重做和另开分支三种结果。</p></div></div></div></article></div></section><section class="chapter" id="ch4" aria-labelledby="title-4">
+<div class="ch-kicker">04 · 异常与恢复</div>
+<h2 class="ch-title" id="title-4">等待、失败和回退各有不同的出口</h2>
+<p class="ch-verdict searchable"><span class="tag tag-fact">事实</span> 一个空白状态可能是正在等批准、提供方失败、审查面板还在加载，或用户已撤销。每种状态都应提供自己可以继续做的动作。</p>
+<h3 class="sub-heading">四个容易漏写的交互规则</h3>
+<div class="grid-2"><article class="card searchable card-pos"><h4>刚发错时，把整条输入拿回来</h4><p><span class="tag tag-fact">事实</span> v2.4.2 起，输入区为空且模型还没产出或调用工具时，Esc 能把刚发的消息和图片还给输入区。已经开始干活时，先停止，再依据历史和差异处理。</p></article><article class="card searchable card-pos"><h4>问题可以先挂在旁边</h4><p><span class="tag tag-fact">事实</span> 终端的 /btw 让用户在主任务以外提侧问。已完成的未读侧问有提示。适合查名词或问局部细节，主任务仍沿原目标运行。</p></article><article class="card searchable card-warn"><h4>网页长授权按站点划线</h4><p><span class="tag tag-fact">事实</span> v2.4.2 收窄新的网页读取长期授权。同站再次读取可以复用，该次选择不覆盖其他站点，老的宽授权仍需单独清理。</p></article><article class="card searchable card-accent"><h4>后台任务也有回话时机</h4><p><span class="tag tag-fact">事实</span> 后台子 Agent 空闲时回报，后续工作完成还能继续回报。主会话应保留人工决定与验收，尤其在多个结果有冲突时。</p></article></div><h3 class="sub-heading">八种异常与恢复动作</h3>
+<div class="table-wrap" tabindex="0" aria-label="发生了什么对照表"><table><thead><tr><th scope="col">发生了什么</th><th scope="col">用户困惑</th><th scope="col">规则和可恢复路径</th></tr></thead><tbody><tr class="searchable"><td>模型出现在文档里，项目里搜不到</td><td>该提供方未接通、模型未启用，或配置只在另一项目生效。</td><td>先看当前项目的提供方。v2.4.1 修复仅在配置里接入的本地提供方漏列。把「连接来源」和「重新选模型」放在确认失败的同一处。</td></tr><tr class="searchable"><td>供应商限额或认证失效</td><td>重发同样请求可能仍失败。切模型前最好知道错误来自哪个服务。</td><td>按当前错误换认证、等额度，或在会话为下一次发送选择可用模型。切换前对照附件、工具和推理档。</td></tr><tr class="searchable"><td>Plan 里有 Shell 请求</td><td>用户以为切到 Plan 就已经禁止所有副作用。</td><td>Plan 对编辑有单独限制，Shell 按相应规则。对必须阻断的动作使用显式拒绝，并把待批准对象显示出来。</td></tr><tr class="searchable"><td>审批拒绝或重复等待</td><td>继续按钮含义不清，用户可能重开任务又触发同一动作。</td><td>拒绝会结束该会话当前一批待授权项。保留拒绝原因，并在原会话改走允许的路径。查看长期许可实际匹配的范围。</td></tr><tr class="searchable"><td>消息误发送</td><td>一句话或附件误发，用户不确定该停止还是撤销。</td><td>软启动阶段 Esc 可取回原输入。工具已经启动时先停，检查是否落地产出，再按历史撤销或另开任务。</td></tr><tr class="searchable"><td>审查面板空白或仍加载</td><td>读者会把取数失败误判成干净。</td><td>更新记录明确把 Review 的加载和离线失败作为不同状态呈现。用户可以回看该轮工具输出，再核对工作区。</td></tr><tr class="searchable"><td>撤销后还想保留刚才那版</td><td>发新消息会采纳回退，旧 redo 路径不能当作长期版本库。</td><td>发新消息前用 redo 恢复，或将需要保留的差异提交到独立 Git 分支。外部状态在原服务另行确认。</td></tr><tr class="searchable"><td>换设备找不到任务</td><td>客户端可以连不同主机，项目、目录与会话都可能不同。</td><td>先核对服务地址与执行目录，再按项目找旧会话。独立运行与共享服务的入口不同，接力前需要确认连到了旧会话所属服务。</td></tr></tbody></table></div></section><section class="chapter" id="ch5" aria-labelledby="title-5">
+<div class="ch-kicker">05 · AI 质检</div>
+<h2 class="ch-title" id="title-5">做完一轮，交付时还要说明验证到了哪一步</h2>
+<p class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 最有说服力的交付是一份带差异、验证结论和未完成项的记录。它让下一位能查证、补测或退回。</p>
+<figure class="chart-card searchable" style="margin-left:0;margin-right:0"><div class="chart-head"><div><h3 class="chart-title">把修改和验真留在同一条任务线上</h3><div class="chart-sub">实心蓝色是最值得人停下来看的两站</div></div></div><div class="art" tabindex="0" aria-label="AI 质检与返工图，窄屏可横向滑动"><svg class="flow" viewBox="0 0 760 300" role="img" aria-label="确认任务边界、检查输出与人工复核再交接"><defs><marker id="quality-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L7 4L1 7" fill="none" stroke="var(--ink-3)" stroke-width="1.15"/></marker></defs><rect class="lane" x="8" y="8" width="744" height="116" rx="8"/><text class="lane-text" x="20" y="27">人工设定与接手</text><rect class="lane" x="8" y="152" width="744" height="140" rx="8"/><text class="lane-text" x="172" y="171">Agent 执行与证据</text><g class="edges"><g class="svg-edge"><path class="edge-path " d="M104 104V199" marker-end="url(#quality-arrow)"/><rect class="edge-back" x="65.5" y="139" width="77" height="19" rx="3"/><text class="edge-label" x="104" y="152">许可与约束</text></g><g class="svg-edge"><path class="edge-path " d="M176 228H299" marker-end="url(#quality-arrow)"/><rect class="edge-back" x="199.5" y="219" width="77" height="19" rx="3"/><text class="edge-label" x="238" y="232">改动与输出</text></g><g class="svg-edge"><path class="edge-path " d="M380 200V105" marker-end="url(#quality-arrow)"/><rect class="edge-back" x="348.0" y="140" width="64" height="19" rx="3"/><text class="edge-label" x="380" y="153">检查证据</text></g><g class="svg-edge"><path class="edge-path " d="M456 80H579" marker-end="url(#quality-arrow)"/><rect class="edge-back" x="479.5" y="71" width="77" height="19" rx="3"/><text class="edge-label" x="518" y="84">确认与交接</text></g><g class="svg-edge"><path class="edge-path return" d="M652 104V199" marker-end="url(#quality-arrow)"/><rect class="edge-back" x="613.5" y="140" width="77" height="19" rx="3"/><text class="edge-label" x="652" y="153">拒绝或补测</text></g><g class="svg-edge"><path class="edge-path return" d="M580 228H461" marker-end="url(#quality-arrow)"/><rect class="edge-back" x="488.0" y="219" width="64" height="19" rx="3"/><text class="edge-label" x="520" y="232">补充验证</text></g></g><g class="nodes"><g class="svg-node "><rect class="node-box" x="32" y="56" width="144" height="48" rx="8"/><text class="node-text" x="104.0" y="77.0">目标与权限</text><text class="node-detail" x="104.0" y="96.0">工作位置、范围</text></g><g class="svg-node focal"><rect class="node-box" x="304" y="56" width="152" height="48" rx="8"/><text class="node-text" x="380.0" y="77.0">人工复核</text><text class="node-detail" x="380.0" y="96.0">读差异、看检查</text></g><g class="svg-node "><rect class="node-box" x="580" y="56" width="144" height="48" rx="8"/><text class="node-text" x="652.0" y="77.0">交接或补测</text><text class="node-detail" x="652.0" y="96.0">下一步可执行</text></g><g class="svg-node "><rect class="node-box" x="32" y="200" width="144" height="56" rx="8"/><text class="node-text" x="104.0" y="225.0">按规则执行</text><text class="node-detail" x="104.0" y="244.0">必要时询问</text></g><g class="svg-node focal"><rect class="node-box" x="300" y="200" width="160" height="56" rx="8"/><text class="node-text" x="380.0" y="225.0">项目检查</text><text class="node-detail" x="380.0" y="244.0">成功、失败或未跑</text></g><g class="svg-node risk"><rect class="node-box" x="580" y="200" width="144" height="56" rx="8"/><text class="node-text" x="652.0" y="225.0">返回当前轮</text><text class="node-detail" x="652.0" y="244.0">缩小范围再试</text></g></g></svg></div><figcaption class="caveat">这张图表达建议的交付动作。工具和界面提供审阅入口，任务是否通过检查由具体项目验证。</figcaption></figure><h3 class="sub-heading">AI 容易出错的四个位置</h3>
+<div class="grid-2"><article class="card searchable card-warn"><h4>减少不必要的资料出境</h4><p><span class="tag tag-fact">事实</span> 所选提供方处理发给模型的上下文，MCP、Console、浏览器与配对入口各有数据边界。默认规则会询问部分环境文件读取，Build 对许多其他动作可默认允许。<span class="tag tag-infer">推断</span> 产品里应让用户在确认前看到发送内容类型、接收服务与动作范围。</p></article><article class="card searchable card-pos"><h4>长对话缩短后还知道该查什么</h4><p><span class="tag tag-fact">事实</span> 产品会压缩长上下文，版本更新也修过压缩保留太多的问题。<span class="tag tag-infer">推断</span> 验收条件、用户手写约束、失败命令和相关文件应该能从会话或工程重新找到，避免只依赖压缩后的叙述。</p></article><article class="card searchable card-accent"><h4>给外部材料设置行动边界</h4><p><span class="tag tag-fact">事实</span> 项目规则和工具权限能限制 Agent 的操作，网页、文件和集成工具仍可返回大量外部内容。<span class="tag tag-infer">推断</span> 将外部材料当作待核实的信息。把发布、付款、转交私有数据等动作单独设为人工决定。</p></article><article class="card searchable card-pos"><h4>用可重复的项目检查交付</h4><p><span class="tag tag-fact">事实</span> Review 可以呈现文件差异和反馈，终端留检查输出。<span class="tag tag-infer">推断</span> 要求每轮交付带变更范围、实际检查、失败或未运行的原因。提到「验证通过」时能点回凭据。</p></article></div><h3 class="sub-heading">一次改得很具体的信任修补</h3>
+<article class="borrow-row searchable card-neg"><div class="borrow-head"><h4 class="borrow-title">实案 · 一次允许访问站点，曾可能变成允许访问所有网址</h4><span class="tag tag-fact">事实</span></div><div class="borrow-cols"><div class="borrow-cell"><b>发生了什么</b>官方 v2.4.2 发布说明承认，旧的长期网页读取许可可能覆盖所有地址。新存的许可收窄到该站点，以前存下来的许可继续保留。</div><div class="borrow-cell"><b>验收怎么写</b>用两个不同域名验收。选始终允许后只对同站复用，跨域重新询问。在设置里能找出旧的宽授权并移除。</div></div></article><h3 class="sub-heading">同一版本的恢复反馈</h3>
+<article class="borrow-row searchable card-neg"><div class="borrow-head"><h4 class="borrow-title">v2.4.3 用户反馈 · 回退一直转圈</h4><span class="tag tag-fact">事实</span></div><div class="borrow-cols"><div class="borrow-cell"><b>用户看到什么</b>11 月 30 日有人报告在一个会话里点击回退无响应，新任务也像卡住。跟进回复从记录里观察到回退阶段未完成，怀疑工作目录包含了异常大的仓库。</div><div class="borrow-cell"><b>可验证的改法</b>回退开始前显示实际项目根目录与正在准备的范围。超时要让用户判断是仍在准备、已经恢复还是失败，保留重试及转到正确目录的入口。</div></div></article></section><section class="chapter" id="ch6" aria-labelledby="title-6">
+<div class="ch-kicker">06 · 社区与借鉴</div>
+<h2 class="ch-title" id="title-6">先借复核和恢复，再借多入口与自动化</h2>
+<p class="ch-verdict searchable"><span class="tag tag-infer">推断</span> 高频用户愿意接受更多入口，但他们更在乎下一次打开时能不能找到那条会话、看懂差异、继续手上的事。</p>
+<h3 class="sub-heading">社区原声按场景归纳</h3>
+<div class="grid-2"><article class="card searchable card-pos"><h4>用户喜欢轻量终端与清晰运行状态</h4><p><span class="tag tag-fact">事实</span> 早期 HN 的用户讨论认可终端是更集中的 Agent 工作区，代码仍能回熟悉的编辑器看。新的 HUD 作者说自己并行看多个 Agent 时，只需要知道是否在跑、正在做什么、最后回复是什么。</p></article><article class="card searchable card-neg"><h4>用户会用审查面板检验日常可用性</h4><p><span class="tag tag-fact">事实</span> 9 月桌面用户提出新会话可见文件树、审查实时刷新和任务级防休眠。10 月另有用户报告 Windows 大量未跟踪文件下打开会话黑屏。两条反馈都把焦点放在「工作还在不在、结果读不读得到」。</p></article><article class="card searchable card-pos"><h4>高频改进有可见回报</h4><p><span class="tag tag-fact">事实</span> 项目把桌面、终端、扩展和核心分开记更新，11 月发布记录包含等待状态、模型列表和会话保留修复。社区工具因此可以围绕真实任务补入口。</p></article><article class="card searchable card-neg"><h4>发布频道让用户误以为没有新版本</h4><p><span class="tag tag-fact">事实</span> 有用户在 GitHub 首页一直看到 v1，询问在哪里找 v2。发布渠道差异会直接影响安装、报错定位和别人能不能复制操作。</p></article></div><h3 class="sub-heading">可写进需求的借鉴顺序</h3>
+<article class="borrow-row searchable card-pos"><div class="borrow-head"><h4 class="borrow-title">P0 必抄 · 任务结束时给出可继续检查的结果</h4><span class="tag tag-infer">推断</span></div><div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>消息向下滚动后，差异、验证失败和需要人决定的事很容易散落。统一入口让复核与续做都回到原任务。</div><div class="borrow-cell"><b>怎么画进原型</b>对话顶部常驻项目和执行位置，收尾卡显示「看变更」「看验证」「继续处理」。根据结果明确区分成功、失败和未检查。</div></div></article><article class="borrow-row searchable card-accent"><div class="borrow-head"><h4 class="borrow-title">P1 推荐 · 提交前让用户预见选的是哪个服务</h4><span class="tag tag-infer">推断</span></div><div class="borrow-cols"><div class="borrow-cell"><b>为什么有效</b>同名模型背后可能是不同额度、附件和工具能力。发送之前就确认来源，比失败后重填一遍好。</div><div class="borrow-cell"><b>怎么画进原型</b>输入区显示当前模型和来源，会话内只影响以后发送。错误卡上保留草稿和同任务切换入口，对比费用与能力后再重试。</div></div></article><article class="borrow-row searchable card-neg"><div class="borrow-head"><h4 class="borrow-title">千万别照抄 · 把始终允许埋成全局开关</h4><span class="tag tag-infer">推断</span></div><div class="borrow-cols"><div class="borrow-cell"><b>为什么容易出事</b>一次批准常被理解为「只针对眼前这个任务」。实际范围过宽时，用户可能在其他任务或账号中才发现。</div><div class="borrow-cell"><b>怎么画进原型</b>长授权写清账号、项目和可用动作，外部发布必须出现目标账号与待发布内容。设置可回看并撤销授权。</div></div></article><h3 class="sub-heading">三个衍生产品机会</h3>
+<div class="grid-2"><article class="card searchable card-accent"><h4>按任务生成复核清单</h4><p><span class="tag tag-infer">推断</span> 给交付量大的团队做一份「本轮变化、检查、需拍板项」自动摘要，点击回到证据，再把未验证项转成验收任务。</p></article><article class="card searchable card-accent"><h4>把选模型变成选执行条件</h4><p><span class="tag tag-infer">推断</span> 面向模型运营设计试运行入口。先显示本轮可用能力与费用口径，明确给出运行和回退选项，再将结果纳入项目历史。</p></article><article class="card searchable card-accent"><h4>面向审批者的成果收件箱</h4><p><span class="tag tag-infer">推断</span> 汇总待批准动作、需要人检查的成果和失败原因；允许从一张卡回原会话，在移动端可靠地做批准与退回。</p></article></div><h3 class="sub-heading">三个长期风险</h3>
+<ol class="note-list searchable"><li><strong>上游资格变化</strong> <span class="tag tag-infer">推断</span> 账号介质、模型上线或调用资格变化会直接丢掉入口。每个提供方需要可发现的状态和接替流程。</li><li><strong>各端状态与授权语义漂移</strong> <span class="tag tag-infer">推断</span> 终端、桌面、Web 与手机同时新增能力时，同一个动词可能不再产生相同结果。发布验收要覆盖同会话、跨端、旧授权和撤销结果。</li><li><strong>外部执行的恢复边界变大</strong> <span class="tag tag-infer">推断</span> 浏览器登录、远程工具和自动化让后果更难回放。要能翻出目标、来源、授权范围及原系统状态。</li></ol></section>
+<details class="evidence"><summary>参考来源与原始证据</summary><div class="evidence-content"><h3>版本、取数与里程碑</h3><ul><li><a href="https://github.com/anomalyco/opencode" target="_blank" rel="noreferrer">GitHub 仓库公开页 · 230.4k Stars、31.4k Forks、MIT，读取日 2026-12-02</a></li><li><a href="https://opencode.ai/press" target="_blank" rel="noreferrer">项目官方资料页 · 首发、桌面、1.0、2.0 与 22M 月度开发者。22M 为官方公布值，统计方法未披露。</a></li><li><a href="https://opencode.ai/changelog" target="_blank" rel="noreferrer">官方更新日志 · 2026-11-29 v2.4.3 与 11 月 23–29 日的四次 2.4.x 发版</a></li><li><a href="https://github.com/anomalyco/opencode/releases/tag/v2.4.3" target="_blank" rel="noreferrer">GitHub v2.4.3 正式版</a></li><li><a href="https://opencode.ai/update/api/latest/cli/npm" target="_blank" rel="noreferrer">官网 CLI 版本接口 · v2.4.3 与新 npm 包 @opencode/cli</a></li><li><a href="https://registry.npmjs.org/opencode-ai/latest" target="_blank" rel="noreferrer">旧 npm 包 opencode-ai 的 latest · 查询时指向 v1.19.6</a></li><li><a href="https://github.com/anomalyco/opencode/blob/v2.4.3/.github/release/publish-github-release.sh" target="_blank" rel="noreferrer">V2 发行配置为旧更新入口保留 GitHub Latest</a></li><li><a href="https://github.com/anomalyco/opencode/blob/v2.4.3/README.md" target="_blank" rel="noreferrer">v2.4.3 版本自述 · 桌面有正式下载渠道，README 仍标为 Beta</a></li><li><a href="https://github.com/anomalyco/opencode/issues/60646" target="_blank" rel="noreferrer">维护方说明旧客户端如何依赖 GitHub Latest 判断更新</a></li><li><a href="https://picrew.github.io/LLM-Harness/main.pdf#page=26" target="_blank" rel="noreferrer">公开研究资料 Table 2 · 2026-05-12 的 159k 快照，原文以千星取整</a></li><li><a href="https://ojs.apspublisher.com/index.php/jaet/article/download/1559/1249#page=6" target="_blank" rel="noreferrer">JAET 研究数据 · 2026-06-08 的 171,325 Star 与 20,525 Fork</a></li></ul><h3>产品入口与权限</h3><ul><li><a href="https://opencode.ai/docs/cli/" target="_blank" rel="noreferrer">v2 终端与共享后台服务</a></li><li><a href="https://opencode.ai/docs/cli/tui/" target="_blank" rel="noreferrer">v2 TUI · 项目、队列与历史</a></li><li><a href="https://opencode.ai/docs/cli/commands/" target="_blank" rel="noreferrer">v2 非交互运行、CI、会话导入导出与手机配对</a></li><li><a href="https://opencode.ai/docs/cli/web/" target="_blank" rel="noreferrer">v2 Web · 服务地址、认证和远程访问</a></li><li><a href="https://opencode.ai/desktop" target="_blank" rel="noreferrer">官方桌面介绍 · Review、行批注与多会话</a></li><li><a href="https://opencode.ai/mobile" target="_blank" rel="noreferrer">官方手机介绍 · 连接到自有电脑</a></li><li><a href="https://opencode.ai/docs/models/" target="_blank" rel="noreferrer">v2 选择、默认与本地模型</a></li><li><a href="https://opencode.ai/docs/agents/" target="_blank" rel="noreferrer">v2 Plan、Build 与子 Agent 权限</a></li><li><a href="https://opencode.ai/docs/permissions/" target="_blank" rel="noreferrer">v2 许可、默认和长期授权作用域</a></li><li><a href="https://opencode.ai/v1/docs/github/" target="_blank" rel="noreferrer">v1 GitHub 评论命令与安装条件</a></li><li><a href="https://github.com/anomalyco/opencode/blob/latest/github/action.yml" target="_blank" rel="noreferrer">官方 GitHub Action · 使用 v1 发行入口</a></li><li><a href="https://github.com/anomalyco/opencode/pull/55716" target="_blank" rel="noreferrer">公开分享退役改动</a></li><li><a href="https://github.com/anomalyco/opencode/releases/tag/v1.19.1" target="_blank" rel="noreferrer">v1 停止公开分享的版本公告</a></li><li><a href="https://opencode.ai/docs/snapshots/" target="_blank" rel="noreferrer">可恢复文件与快照范围</a></li><li><a href="https://github.com/anomalyco/opencode/pull/66608" target="_blank" rel="noreferrer">v2.4.3 桌面模型选择入口</a></li><li><a href="https://github.com/anomalyco/opencode/blob/v2.4.3/packages/app/src/composer/comment-note.ts" target="_blank" rel="noreferrer">v2.4.3 Review 行批注进入提示上下文</a></li><li><a href="https://github.com/anomalyco/opencode/blob/v2.4.3/packages/tui/src/component/dialog-workspace-file-changes.tsx" target="_blank" rel="noreferrer">v2.4.3 终端工作区文件变更列表</a></li><li><a href="https://github.com/anomalyco/opencode/releases/expanded_assets/v2.4.3" target="_blank" rel="noreferrer">隔离实测使用的官方 macOS arm64 CLI 安装包及哈希</a></li></ul><h3>商业与范式</h3><ul><li><a href="https://opencode.ai/docs/console/models" target="_blank" rel="noreferrer">Console Models · 模型、额度和调用</a></li><li><a href="https://opencode.ai/console/go" target="_blank" rel="noreferrer">官方 Go 与 Go Plus 订阅页</a></li><li><a href="https://opencode.ai/console/teams" target="_blank" rel="noreferrer">Teams · 规则、预算、成员与身份</a></li><li><a href="https://opencode.ai/console/enterprise" target="_blank" rel="noreferrer">Enterprise 洽谈入口</a></li><li><a href="https://code.claude.com/docs/en/how-claude-code-works" target="_blank" rel="noreferrer">Claude Code · 运行方式、授权与撤销</a></li><li><a href="https://code.visualstudio.com/docs/agents/run/review-code-edits" target="_blank" rel="noreferrer">VS Code · 编辑复核与撤销</a></li><li><a href="https://docs.github.com/en/copilot/how-tos/copilot-on-github/use-copilot-agents/kick-off-a-task" target="_blank" rel="noreferrer">GitHub Copilot · Issue 和云任务</a></li></ul><h3>社区原帖</h3><ul><li><a href="https://news.ycombinator.com/item?id=44482504" target="_blank" rel="noreferrer">早期 HN 讨论 · 终端入口与团队回应</a></li><li><a href="https://news.ycombinator.com/item?id=49184388" target="_blank" rel="noreferrer">HUD 作者原帖 · 并行工作要看哪些信息</a></li><li><a href="https://github.com/anomalyco/opencode/issues/52348" target="_blank" rel="noreferrer">桌面用户对新会话、实时复核和休眠的反馈</a></li><li><a href="https://github.com/anomalyco/opencode/issues/59526" target="_blank" rel="noreferrer">桌面用户对大工作区的加载反馈</a></li><li><a href="https://github.com/anomalyco/opencode/issues/67262" target="_blank" rel="noreferrer">v2.4.3 用户的回退异常及跟进分析</a></li></ul><ul>
+<li>对话与工作区 · <code>src/router.tsx</code>，<code>src/components/agent-chat/AgentComposer.tsx</code>、<code>AgentWorkspacePanel.tsx</code>，<code>src/lib/agent-chat-run-control.ts</code>。</li>
+<li>社媒工作台 · <code>src/modules/social/features/studio/feature.ts</code>，<code>components/TeardownView.tsx</code>、<code>components/CreateView.tsx</code>，<code>src/lib/social-studio/store.tsx</code>。</li>
+<li>作品资产库 · <code>src/modules/assets/features/index/feature.ts</code>，<code>pages/IndexPage.tsx</code> 与 <code>locales/zh-CN.json</code>。路由为 <code>/works</code>。</li>
+</ul>
+<h3>观察范围</h3><p>产品版本以 11 月 29 日公开的 v2.4.3 为基准。并行复核校验了官方 macOS arm64 CLI 安装包，隔离实测创建、列出、脱敏导出并在 TUI 打开同一会话，也查看项目入口与模型选择器，验证本地配对码首次有效、再用失效。桌面和手机动作、GitHub 评论触发、公网连接、真实模型写文件后的回退及计费依据公开文档和发布资料，未端到端实跑。TTFV 时间为建议的验收目标。</p></div></details>
+<footer class="footer"><span>GitHub、OpenCode 官方资料、社区原帖与本地产品资料</span><time datetime="2026-12-02">2026-12-02</time></footer>
+</main>
+</div>
+<script>const root = document.documentElement;
+const themeButtons = Array.from(document.querySelectorAll('[data-toggle-theme]'));
+const storageKey = 'opencode-product-teardown-theme';
+
+function setTheme(theme) {
+  root.dataset.theme = theme;
+  for (const button of themeButtons) {
+    button.setAttribute('aria-pressed', String(theme === 'dark'));
+  }
+  try { localStorage.setItem(storageKey, theme); } catch {}
+}
+
+try { setTheme(localStorage.getItem(storageKey) === 'dark' ? 'dark' : 'light'); }
+catch { setTheme('light'); }
+for (const button of themeButtons) {
+  button.addEventListener('click', () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark'));
+}
+
+const searchable = Array.from(document.querySelectorAll('.searchable'));
+const searchInputs = Array.from(document.querySelectorAll('[data-search]'));
+const searchFeedback = Array.from(document.querySelectorAll('[data-search-count]'));
+const clears = Array.from(document.querySelectorAll('[data-search-clear]'));
+const filterButtons = Array.from(document.querySelectorAll('#specFilter button'));
+const specs = Array.from(document.querySelectorAll('#specStack .spec-card'));
+const openCards = new Set();
+let category = 'all';
+let query = '';
+let firstHit = null;
+
+function updateSpecs() {
+  for (const card of specs) {
+    const matched = Boolean(query) && card.classList.contains('search-hit');
+    const expanded = openCards.has(card) || (matched && card.dataset.searchClosed !== 'true');
+    card.hidden = query ? !matched : category !== 'all' && card.dataset.cat !== category;
+    card.classList.toggle('open', expanded);
+    card.querySelector('.spec-trigger').setAttribute('aria-expanded', String(expanded));
+  }
+}
+for (const card of specs) {
+  card.querySelector('.spec-trigger').addEventListener('click', () => {
+    const open = card.classList.contains('open');
+    if (open) openCards.delete(card);
+    else openCards.add(card);
+    card.dataset.searchClosed = String(open && Boolean(query));
+    updateSpecs();
+  });
+}
+for (const button of filterButtons) {
+  button.addEventListener('click', () => {
+    if (query) search('');
+    category = button.dataset.cat;
+    for (const item of filterButtons) {
+      const active = item === button;
+      item.classList.toggle('active', active);
+      item.setAttribute('aria-pressed', String(active));
+    }
+    updateSpecs();
+  });
+}
+function search(value) {
+  query = value.trim().toLocaleLowerCase();
+  firstHit = null;
+  for (const input of searchInputs) {
+    if (input.value !== value) input.value = value;
+  }
+  for (const button of clears) button.hidden = value === '';
+  let hits = 0;
+  for (const item of searchable) {
+    const match = Boolean(query) && item.textContent.toLocaleLowerCase().includes(query);
+    item.classList.toggle('search-hit', match);
+    item.classList.toggle('search-dim', Boolean(query) && !match);
+    if (match) {
+      hits++;
+      firstHit ||= item;
+    }
+  }
+  for (const card of specs) delete card.dataset.searchClosed;
+  updateSpecs();
+  for (const feedback of searchFeedback) {
+    const jump = feedback.querySelector('button');
+    const status = feedback.querySelector('span');
+    jump.hidden = hits === 0;
+    status.textContent = query ? (hits ? '命中 ' + hits + ' 处' : '未找到匹配内容') : '';
+  }
+}
+function goToHit() {
+  if (firstHit) firstHit.scrollIntoView({block: 'center'});
+}
+for (const input of searchInputs) {
+  input.addEventListener('input', () => search(input.value));
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Enter') goToHit();
+    if (event.key === 'Escape') search('');
+  });
+}
+for (const button of clears) {
+  button.addEventListener('click', () => {
+    search('');
+    button.parentElement.querySelector('input').focus();
+  });
+}
+for (const button of document.querySelectorAll('.search-go')) button.addEventListener('click', goToHit);
+
+const stepCanvas = document.getElementById('stepCanvas');
+const steps = Array.from(document.querySelectorAll('#stepNav button'));
+const marks = Array.from(stepCanvas.querySelectorAll('[data-steps]'));
+function focusStep(id) {
+  stepCanvas.classList.toggle('has-focus', Boolean(id));
+  for (const button of steps) {
+    const active = button.dataset.step === id;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  }
+  for (const mark of marks) {
+    mark.classList.toggle('lit', mark.dataset.steps.split(',').includes(id));
+  }
+}
+for (const step of steps) {
+  step.addEventListener('click', () => focusStep(step.classList.contains('active') ? '' : step.dataset.step));
+}
+document.getElementById('resetStepDiagram').addEventListener('click', () => focusStep(''));
+
+const bar = document.getElementById('progressBar');
+const chapters = Array.from(document.querySelectorAll('.chapter'));
+const toc = Array.from(document.querySelectorAll('.toc a, .mobile-toc-strip a'));
+let readingFrame = 0;
+function syncReading() {
+  readingFrame = 0;
+  const remaining = root.scrollHeight - innerHeight;
+  bar.style.width = (remaining > 0 ? Math.min(100, scrollY / remaining * 100) : 0) + '%';
+  let current = chapters[0];
+  for (const chapter of chapters) {
+    if (chapter.getBoundingClientRect().top <= 155) current = chapter;
+  }
+  for (const link of toc) {
+    const active = link.hash === '#' + current.id;
+    link.classList.toggle('active', active);
+    if (active) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
+}
+function requestReading() {
+  if (!readingFrame) readingFrame = requestAnimationFrame(syncReading);
+}
+addEventListener('scroll', requestReading, {passive:true});
+addEventListener('resize', requestReading);
+new ResizeObserver(requestReading).observe(document.querySelector('.main'));
+requestReading();
+</script>
+
+<nav class="panda-portal-pill" aria-label="Panda AI 站点导航">
+  <a href="/#discover" title="返回 Panda AI 拆解目录"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span>全部 48 份笔记</span></a>
+  <span class="sep" aria-hidden="true"></span>
+  <a href="https://github.com/Builder-Vic/open-product-notes" target="_blank" rel="noopener noreferrer" title="GitHub 开源仓库"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.41-5.27 5.69.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg><span>GitHub</span></a>
+</nav>
+
+</body>
+</html>
