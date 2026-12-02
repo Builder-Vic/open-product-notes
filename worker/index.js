@@ -12,9 +12,25 @@ const TEXT_TYPES = new Set([
   'text/plain',
 ]);
 
+const SHOWCASE_PAGE = /^\/(?:models|compare|prompts)(?:\/[a-z0-9-]+)?\/?$|^\/showcase\/[a-z0-9-]+\/?$/;
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    if (url.hostname === 'pandaai.me' || url.hostname === 'www.pandaai.me') {
+      const movedPage = SHOWCASE_PAGE.test(url.pathname);
+      if (movedPage || url.pathname === '/video-sitemap.xml') {
+        url.protocol = 'https:';
+        url.hostname = 'showcase.pandaai.me';
+        url.port = '';
+        if (movedPage && !url.pathname.endsWith('/')) url.pathname += '/';
+        return new Response(null, {
+          status: 301,
+          headers: { ...SECURITY_HEADERS, Location: url.href },
+        });
+      }
+    }
 
     // Canonical redirect: http -> https and www.pandaai.me -> pandaai.me
     if ((url.hostname === 'pandaai.me' && url.protocol === 'http:') || url.hostname === 'www.pandaai.me') {
