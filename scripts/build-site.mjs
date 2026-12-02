@@ -1,14 +1,13 @@
 #!/usr/bin/env node
 /**
- * Builds pandaai.me Meshy-inspired Panda AI Hub, SEO assets, and bilingual GitHub READMEs
+ * Builds pandaai.me full Meshy-faithful Panda AI Hub, SEO assets, and bilingual GitHub READMEs
  * directly from public/reports/catalog.json:
- * - public/index.html      (Meshy bamboo-lime Hero -> Obsidian dark Discover stage)
+ * - public/index.html      (Full Meshy 7-section rhythm: Bamboo-Lime Hero -> Dark FeatureTabs ->
+ *                           McpSection -> Bamboo-Lime Craft Bento -> Sunset Stats + 3D Visual Strip ->
+ *                           Clean De-AI-ified 48-Report Directory -> Giant Aurora CTA -> Curved Lime Footer)
  * - public/404.html
- * - public/sitemap.xml
- * - public/robots.txt
- * - public/llms.txt
- * - README.md              (Chinese default, with English toggle)
- * - README_EN.md           (English optional)
+ * - public/sitemap.xml / robots.txt / llms.txt
+ * - README.md (Chinese default) + README_EN.md (English optional)
  */
 import { readFile, writeFile, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -37,60 +36,95 @@ const CATEGORIES = [
   { key: 'research', label: '研究与 PM' },
 ];
 
-const CAT_DOT = {
-  coding: '#C6FF4A',
-  infra: '#00FFC3',
-  media: '#AF89F8',
-  design: '#FF7CC2',
-  writing: '#FBBF24',
-  growth: '#38BDF8',
-  research: '#FB923C',
-};
+const SHOWCASE_CARDS = [
+  {
+    img: '/brand/art/track-coding.webp',
+    slug: 'claude-code',
+    name: 'Claude Code',
+    repo: 'anthropics/claude-code',
+    stars: '158k',
+    track: '编程 Agent',
+    line: '如何把项目任务交给 AI，同时把决定留在人手里',
+  },
+  {
+    img: '/brand/art/track-infra.webp',
+    slug: 'openclaw',
+    name: 'OpenClaw',
+    repo: 'openclaw/openclaw',
+    stars: '396k',
+    track: 'Agent 基础设施',
+    line: '在常用聊天里，把入口、记忆与执行串成自己的 AI',
+  },
+  {
+    img: '/brand/art/track-video.webp',
+    slug: 'opencut',
+    name: 'OpenCut',
+    repo: 'OpenCut-app/OpenCut',
+    stars: '99.7k',
+    track: 'AI 视频与剪辑',
+    line: '开源剪辑替代承诺背后的完整时间线与交接设计',
+  },
+  {
+    img: '/brand/art/track-design.webp',
+    slug: 'impeccable',
+    name: 'Impeccable',
+    repo: 'pbakaus/impeccable',
+    stars: '120k',
+    track: 'AI 设计与画布',
+    line: '把玄学改稿拆成 24 个动作与 62 条可验收规则',
+  },
+  {
+    img: '/brand/art/track-writing.webp',
+    slug: 'khazix-writer',
+    name: 'Khazix Writer',
+    repo: 'KKKKhazix/khazix-skills',
+    stars: '22.7k',
+    track: 'AI 写作与知识',
+    line: '把公众号长文拆成四步编辑流水线与交稿前自检',
+  },
+  {
+    img: '/brand/art/stage-panda-blueprint.webp',
+    slug: 't3code',
+    name: 'T3 Code',
+    repo: 'pingdotgg/t3code',
+    stars: '85.7k',
+    track: '编程 Agent',
+    line: '多 Agent 并行派活、中途热切模型与手机审批 PR',
+  },
+  {
+    img: '/brand/art/stage-agent-preview.webp',
+    slug: 'claude-mem',
+    name: 'Claude Mem',
+    repo: 'thedotmack/claude-mem',
+    stars: '121k',
+    track: 'Agent 基础设施',
+    line: '让跨会话记忆自动把上次决定递给下一位助手',
+  },
+];
 
+// Clean, De-AI-ified Editorial Cards (zero nested gray boxes, zero pill-tag clutter!)
 function renderCards(reports) {
   return reports
     .map((r, i) => {
-      const dot = CAT_DOT[r.tag_key] || '#C6FF4A';
       const isMega = r.stars_num >= 80000;
       const searchBlob = `${r.name} ${r.repo} ${r.category} ${r.category_en} ${r.headline} ${r.summary} ${r.verdict} ${r.highlights.join(' ')}`.toLowerCase();
       return `
-      <article class="note-card hover-lift" data-cat="${esc(r.tag_key)}" data-stars="${r.stars_num}" data-date="${esc(r.date)}" data-name="${esc(r.name.toLowerCase())}" data-idx="${i}" data-search="${esc(searchBlob)}">
-        <div class="note-top">
-          <div class="note-meta">
-            <span class="cat-dot" style="background:${dot}" aria-hidden="true"></span>
-            <span class="cat-label">${esc(r.category)}</span>
-            <span class="repo-tag">${esc(r.repo)}</span>
+      <article class="dir-card" data-cat="${esc(r.tag_key)}" data-stars="${r.stars_num}" data-date="${esc(r.date)}" data-name="${esc(r.name.toLowerCase())}" data-idx="${i}" data-search="${esc(searchBlob)}">
+        <a class="dir-card-link" href="${esc(r.url)}">
+          <div class="dir-top">
+            <span class="dir-repo">${esc(r.repo)}</span>
+            <span class="dir-star${isMega ? ' is-mega' : ''}">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5 14.9 8.4l6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.5Z"/></svg>
+              ${esc(r.stars)}
+            </span>
           </div>
-          <span class="star-badge${isMega ? ' star-mega' : ''}" title="快照期 GitHub Stars">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5 14.9 8.4l6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.5Z"/></svg>
-            ${esc(r.stars)}
-          </span>
-        </div>
-
-        <h3 class="note-title">
-          <a href="${esc(r.url)}">${esc(r.name)} · ${esc(r.headline)}</a>
-        </h3>
-
-        <p class="note-verdict">
-          <span class="verdict-dot" style="background:${dot}" aria-hidden="true"></span>
-          <span>${esc(r.verdict)}</span>
-        </p>
-
-        <ul class="note-tags" aria-label="核心机制">
-          ${r.highlights.slice(0, 3).map((h) => `<li>${esc(h)}</li>`).join('')}
-        </ul>
-
-        <div class="note-foot">
-          <a class="note-read" href="${esc(r.url)}">
-            <span>阅读笔记</span>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-          </a>
-          <div class="note-foot-r">
-            <a href="${esc(r.github_url)}" target="_blank" rel="noopener noreferrer">原仓库</a>
-            <span aria-hidden="true">·</span>
-            <time datetime="${esc(r.date)}">${esc(r.date.slice(5))}</time>
+          <h3 class="dir-title">${esc(r.name)}<span class="dir-sep"> · </span>${esc(r.headline)}</h3>
+          <p class="dir-excerpt">${esc(r.verdict)}</p>
+          <div class="dir-foot">
+            <span class="dir-cat">${esc(r.category)}</span>
+            <span class="dir-arrow" aria-hidden="true">阅读 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg></span>
           </div>
-        </div>
+        </a>
       </article>`;
     })
     .join('\n');
@@ -219,9 +253,6 @@ function renderIndex(catalog) {
       --page: #181818;
       --deep: #0E0E0E;
       --surface: #1E1E1E;
-      --raised: #262626;
-      --line: rgba(255, 255, 255, 0.08);
-      --line-strong: rgba(255, 255, 255, 0.16);
       --ink: #0A0A0A;
       --body: #DEDEDE;
       --muted: #9B9B9B;
@@ -231,7 +262,7 @@ function renderIndex(catalog) {
       --mint: #00FFC3;
       --violet: #AF89F8;
       --pink: #FF6FBF;
-      --shell: 1240px;
+      --shell: 1200px;
       --ease: cubic-bezier(0.22, 1, 0.36, 1);
       --font-sans: "Barlow", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
       --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, monospace;
@@ -258,52 +289,20 @@ function renderIndex(catalog) {
 
     .shell { width: min(100% - 32px, var(--shell)); margin: 0 auto; }
 
-    /* Motion Primitives (Meshy DNA) */
-    @keyframes driftA {
-      0%, 100% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
-      50% { transform: translate3d(3.5%, -4%, 0) scale(1.08) rotate(5deg); }
-    }
-    @keyframes driftB {
-      0%, 100% { transform: translate3d(0, 0, 0) scale(1.04) rotate(0deg); }
-      50% { transform: translate3d(-4%, 3%, 0) scale(0.96) rotate(-6deg); }
-    }
-    @keyframes floaty {
-      0%, 100% { transform: translateY(0) rotate(0deg); }
-      50% { transform: translateY(-13px) rotate(-1.4deg); }
-    }
-    @keyframes floatSoft {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-10px); }
-    }
-    @keyframes marquee {
-      0% { transform: translateX(0); }
-      100% { transform: translateX(-50%); }
-    }
-    @keyframes sheenSweep {
-      0% { transform: translateX(-160%) skewX(-18deg); opacity: 0; }
-      35% { opacity: 0.6; }
-      100% { transform: translateX(300%) skewX(-18deg); opacity: 0; }
-    }
-    @keyframes ping {
-      75%, 100% { transform: scale(2.1); opacity: 0; }
-    }
-    @keyframes riseIn {
-      from { opacity: 0.92; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .anim-rise { animation: riseIn 0.35s var(--ease) both; }
-    .hover-lift { transition: transform 0.42s var(--ease), box-shadow 0.42s ease, border-color 0.35s ease; }
-    .hover-lift:hover { transform: translateY(-4px); }
+    /* Motion Primitives */
+    @keyframes driftA { 0%,100%{transform:translate3d(0,0,0) scale(1) rotate(0deg)} 50%{transform:translate3d(3.5%,-4%,0) scale(1.08) rotate(5deg)} }
+    @keyframes driftB { 0%,100%{transform:translate3d(0,0,0) scale(1.04) rotate(0deg)} 50%{transform:translate3d(-4%,3%,0) scale(0.96) rotate(-6deg)} }
+    @keyframes floaty { 0%,100%{transform:translateY(0) rotate(0deg)} 50%{transform:translateY(-13px) rotate(-1.4deg)} }
+    @keyframes marquee { 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
+    @keyframes sheenSweep { 0%{transform:translateX(-160%) skewX(-18deg);opacity:0} 35%{opacity:.58} 100%{transform:translateX(300%) skewX(-18deg);opacity:0} }
+    @keyframes ping { 75%,100%{transform:scale(2.1);opacity:0} }
+    @keyframes gradientPan { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
 
-    /* Gradient hairline border */
     .grad-border { position: relative; }
     .grad-border::before {
       content: "";
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      padding: 1px;
-      background: linear-gradient(140deg, rgba(255,255,255,0.58), rgba(198,255,74,0.38) 32%, rgba(255,255,255,0.06) 60%, rgba(0,255,195,0.28) 100%);
+      position: absolute; inset: 0; border-radius: inherit; padding: 1px;
+      background: linear-gradient(140deg, rgba(255,255,255,0.52), rgba(198,255,74,0.34) 32%, rgba(255,255,255,0.06) 60%, rgba(0,255,195,0.24) 100%);
       -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
       -webkit-mask-composite: xor;
       mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
@@ -311,1139 +310,539 @@ function renderIndex(catalog) {
       pointer-events: none;
     }
 
-    /* Sticky Scroll Progress */
     .scroll-bar {
-      position: fixed;
-      top: 0;
-      left: 0;
-      z-index: 90;
-      height: 2px;
-      width: 0%;
-      background: linear-gradient(90deg, var(--acid), var(--mint));
-      pointer-events: none;
+      position: fixed; top: 0; left: 0; z-index: 90; height: 2px; width: 0%;
+      background: linear-gradient(90deg, var(--acid), var(--mint)); pointer-events: none;
     }
 
-    /* Header (Meshy SiteHeader DNA + Prompts & Showcase traffic links) */
+    /* ==================== HEADER ==================== */
     .site-header {
-      position: fixed;
-      inset: 0 0 auto 0;
-      z-index: 60;
+      position: fixed; inset: 0 0 auto 0; z-index: 60;
       transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease;
       color: var(--ink);
     }
     .site-header.is-dark {
       background: rgba(20, 20, 20, 0.84);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(255,255,255,0.07);
       color: #ffffff;
     }
     .header-inner {
-      width: min(100% - 32px, 1360px);
-      margin: 0 auto;
-      height: 64px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
+      width: min(100% - 32px, 1360px); margin: 0 auto; height: 64px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
     }
-    .header-left { display: flex; align-items: center; gap: 22px; min-width: 0; }
-    .brand-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      font-weight: 700;
-      font-size: 16px;
-      letter-spacing: -0.02em;
-      white-space: nowrap;
-    }
+    .header-left { display: flex; align-items: center; gap: 20px; min-width: 0; }
+    .brand-link { display: inline-flex; align-items: center; gap: 9px; font-weight: 700; font-size: 16px; letter-spacing: -0.02em; white-space: nowrap; }
     .brand-link img { width: 28px; height: 28px; border-radius: 8px; display: block; }
-    .brand-tag {
-      font-size: 11px;
-      font-weight: 600;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: rgba(10, 10, 10, 0.08);
-      color: rgba(10, 10, 10, 0.72);
-    }
-    .site-header.is-dark .brand-tag {
-      background: rgba(198, 255, 74, 0.14);
-      color: var(--acid);
-    }
-
     .nav-main { display: flex; align-items: center; gap: 4px; }
     .nav-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      height: 36px;
-      padding: 0 12px;
-      border-radius: 999px;
-      font-size: 13.5px;
-      font-weight: 500;
-      color: rgba(10, 10, 10, 0.72);
-      transition: background 0.2s, color 0.2s;
-      white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 999px;
+      font-size: 13.5px; font-weight: 500; color: rgba(10,10,10,0.72); transition: background 0.2s, color 0.2s; white-space: nowrap;
     }
-    .nav-item:hover { background: rgba(10, 10, 10, 0.07); color: var(--ink); }
-    .site-header.is-dark .nav-item { color: rgba(255, 255, 255, 0.76); }
-    .site-header.is-dark .nav-item:hover { background: rgba(255, 255, 255, 0.09); color: #ffffff; }
-
-    /* Highlighted Promo Nav Pills for Prompts & Showcase */
+    .nav-item:hover { background: rgba(10,10,10,0.07); color: var(--ink); }
+    .site-header.is-dark .nav-item { color: rgba(255,255,255,0.76); }
+    .site-header.is-dark .nav-item:hover { background: rgba(255,255,255,0.09); color: #fff; }
     .nav-promo {
-      background: rgba(255, 255, 255, 0.56);
-      border: 1px solid rgba(10, 10, 10, 0.10);
-      color: var(--ink) !important;
-      font-weight: 600;
+      background: rgba(255,255,255,0.56); border: 1px solid rgba(10,10,10,0.10); color: var(--ink) !important; font-weight: 600;
       box-shadow: 0 1px 0 rgba(255,255,255,0.7) inset;
     }
-    .nav-promo:hover { background: rgba(255, 255, 255, 0.88) !important; }
-    .site-header.is-dark .nav-promo {
-      background: rgba(255, 255, 255, 0.06);
-      border-color: rgba(255, 255, 255, 0.12);
-      color: #ffffff !important;
-      box-shadow: none;
-    }
-    .site-header.is-dark .nav-promo:hover { background: rgba(255, 255, 255, 0.13) !important; border-color: rgba(198,255,74,0.35); }
-    .micro-badge {
-      font-size: 9px;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-      padding: 2px 5px;
-      border-radius: 5px;
-      line-height: 1;
-      text-transform: uppercase;
-    }
+    .nav-promo:hover { background: rgba(255,255,255,0.88) !important; }
+    .site-header.is-dark .nav-promo { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.12); color: #fff !important; box-shadow: none; }
+    .site-header.is-dark .nav-promo:hover { background: rgba(255,255,255,0.13) !important; border-color: rgba(198,255,74,0.35); }
+    .micro-badge { font-size: 9px; font-weight: 800; letter-spacing: 0.04em; padding: 2px 5px; border-radius: 5px; line-height: 1; text-transform: uppercase; }
     .badge-pink { background: var(--pink); color: #0A0A0A; }
     .badge-acid { background: var(--acid); color: #0A0A0A; }
 
     .header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .btn-header-sub {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      height: 36px;
-      padding: 0 13px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 500;
-      border: 1px solid rgba(10, 10, 10, 0.16);
-      background: rgba(255, 255, 255, 0.42);
-      color: var(--ink);
-      transition: all 0.2s;
+      display: inline-flex; align-items: center; height: 36px; padding: 0 13px; border-radius: 999px;
+      font-size: 13px; font-weight: 500; border: 1px solid rgba(10,10,10,0.16); background: rgba(255,255,255,0.42); color: var(--ink); transition: all 0.2s;
     }
-    .btn-header-sub:hover { background: rgba(255, 255, 255, 0.78); }
-    .site-header.is-dark .btn-header-sub {
-      border-color: rgba(255, 255, 255, 0.15);
-      background: transparent;
-      color: rgba(255, 255, 255, 0.8);
-    }
-    .site-header.is-dark .btn-header-sub:hover { border-color: rgba(255,255,255,0.32); color: #ffffff; }
-
+    .btn-header-sub:hover { background: rgba(255,255,255,0.8); }
+    .site-header.is-dark .btn-header-sub { border-color: rgba(255,255,255,0.15); background: transparent; color: rgba(255,255,255,0.8); }
     .btn-header-cta {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      height: 36px;
-      padding: 0 15px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 600;
-      background: #0B0B0B;
-      color: #ffffff;
-      transition: all 0.2s;
-      white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 15px; border-radius: 999px;
+      font-size: 13px; font-weight: 600; background: #0B0B0B; color: #fff; transition: all 0.2s; white-space: nowrap;
     }
-    .btn-header-cta:hover { background: #000000; transform: translateY(-1px); }
+    .btn-header-cta:hover { background: #000; transform: translateY(-1px); }
     .site-header.is-dark .btn-header-cta { background: var(--acid); color: var(--ink); }
     .site-header.is-dark .btn-header-cta:hover { background: var(--acid-soft); }
 
-    /* HERO — Meshy Luminous Bamboo-Lime Wash + Floating 3D Panda */
-    .hero {
-      position: relative;
-      width: 100%;
-      overflow: hidden;
-      padding-top: 96px;
-      color: var(--ink);
-    }
+    /* ==================== 1. LUMINOUS BAMBOO-LIME HERO ==================== */
+    .hero { position: relative; width: 100%; overflow: hidden; padding-top: 96px; color: var(--ink); }
     .hero::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      opacity: 0.32;
-      mix-blend-mode: soft-light;
+      content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.3; mix-blend-mode: soft-light;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
     }
     .hero-bg { position: absolute; inset: 0; pointer-events: none; }
-    .hero-base {
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(128deg, #EEFFC0 0%, #D8FF86 22%, #CBFF6A 45%, #C0FFB4 70%, #CFFFF0 100%);
+    .hero-base { position: absolute; inset: 0; background: linear-gradient(115deg, #B4F8D2 0%, #C6FAAB 26%, #D3FF75 56%, #CAFF5B 80%, #D9FF7A 100%); }
+    .blob-a { position: absolute; left: -12%; top: -18%; width: 60%; height: 68%; border-radius: 50%; background: radial-gradient(circle at 40% 40%, rgba(255,255,255,0.88) 0%, rgba(255,255,255,0) 62%); filter: blur(36px); mix-blend-mode: soft-light; animation: driftA 16s ease-in-out infinite; }
+    .blob-b { position: absolute; left: -10%; bottom: -14%; width: 54%; height: 74%; border-radius: 50%; background: radial-gradient(circle at 45% 55%, #9CFFE0 0%, rgba(156,255,224,0) 66%); filter: blur(44px); opacity: 0.92; animation: driftB 21s ease-in-out infinite; }
+    .blob-c { position: absolute; right: -10%; top: 8%; width: 56%; height: 68%; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #D8FF5E 0%, rgba(216,255,94,0) 68%); filter: blur(50px); opacity: 0.92; animation: driftA 24s ease-in-out infinite reverse; }
+    .hero-beam { position: absolute; left: 50%; top: 10%; width: 150%; height: 240px; transform: translateX(-50%) rotate(-6deg); opacity: 0.52; filter: blur(38px); background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.85) 38%, rgba(255,255,255,0.35) 55%, transparent 78%); }
+    .hero-vignette { position: absolute; inset: 0; background: radial-gradient(58% 46% at 50% 46%, rgba(255,255,255,0.52), transparent 72%); }
+
+    /* Signature Meshy Architectural Dot-Matrix Overlay (crisp tactile dots over luminous gradient) */
+    .dot-matrix {
+      position: absolute; inset: 0; pointer-events: none; z-index: 1;
+      background-image: radial-gradient(circle, rgba(24, 66, 16, 0.22) 1.25px, transparent 1.35px);
+      background-size: 22px 22px;
+      background-position: 11px 11px;
     }
-    .blob-a {
-      position: absolute; left: -12%; top: -18%; width: 62%; height: 68%; border-radius: 50%;
-      background: radial-gradient(circle at 40% 40%, #FFFFFF 0%, rgba(255,255,255,0) 62%);
-      filter: blur(32px); mix-blend-mode: soft-light; animation: driftA 16s ease-in-out infinite;
-    }
-    .blob-b {
-      position: absolute; right: -14%; top: -6%; width: 58%; height: 72%; border-radius: 50%;
-      background: radial-gradient(circle at 50% 50%, #9BFFE1 0%, rgba(155,255,225,0) 64%);
-      filter: blur(42px); opacity: 0.85; animation: driftB 21s ease-in-out infinite;
-    }
-    .blob-c {
-      position: absolute; bottom: -22%; left: 26%; width: 58%; height: 62%; border-radius: 50%;
-      background: radial-gradient(circle at 50% 50%, #EFFF9E 0%, rgba(239,255,158,0) 66%);
-      filter: blur(50px); opacity: 0.9; animation: driftA 24s ease-in-out infinite reverse;
-    }
-    .hero-beam {
-      position: absolute; left: 50%; top: 10%; width: 150%; height: 240px;
-      transform: translateX(-50%) rotate(-6deg); opacity: 0.6; filter: blur(38px);
-      background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.85) 38%, rgba(255,255,255,0.35) 55%, rgba(255,255,255,0) 78%);
-    }
-    .hero-vignette {
-      position: absolute; inset: 0;
-      background: radial-gradient(60% 48% at 50% 46%, rgba(255,255,255,0.72), rgba(255,255,255,0) 72%);
+    .dot-matrix-dark {
+      position: absolute; inset: 0; pointer-events: none; z-index: 1;
+      background-image: radial-gradient(circle, rgba(198, 255, 74, 0.085) 1px, transparent 1.15px);
+      background-size: 24px 24px;
+      -webkit-mask-image: radial-gradient(70% 70% at 50% 50%, #000 10%, transparent 90%);
+      mask-image: radial-gradient(70% 70% at 50% 50%, #000 10%, transparent 90%);
     }
 
-    /* Floating 3D Panda Mascot (Left, Parallax) */
-    .hero-panda-wrap {
-      position: absolute;
-      left: max(-10px, calc(50% - 700px));
-      bottom: 92px;
-      z-index: 2;
-      width: clamp(230px, 23vw, 345px);
-      pointer-events: none;
-      transition: transform 0.6s var(--ease);
-    }
-    .hero-panda-glow {
-      position: absolute;
-      inset: 14%;
-      border-radius: 50%;
-      background: rgba(143, 204, 42, 0.28);
-      filter: blur(55px);
-    }
-    .hero-panda-img {
-      position: relative;
-      width: 100%;
-      height: auto;
-      display: block;
-      animation: floaty 7s ease-in-out infinite;
-      filter: drop-shadow(0 34px 48px rgba(55, 95, 16, 0.26));
-      user-select: none;
-    }
+    .hero-panda-wrap { position: absolute; left: max(-10px, calc(50% - 700px)); bottom: 92px; z-index: 2; width: clamp(230px, 23vw, 345px); pointer-events: none; transition: transform 0.6s var(--ease); }
+    .hero-panda-glow { position: absolute; inset: 14%; border-radius: 50%; background: rgba(143,204,42,0.28); filter: blur(55px); }
+    .hero-panda-img { position: relative; width: 100%; height: auto; display: block; animation: floaty 7s ease-in-out infinite; filter: drop-shadow(0 34px 48px rgba(55,95,16,0.26)); user-select: none; }
 
-    .hero-content {
-      position: relative;
-      z-index: 10;
-      width: min(100% - 32px, 1180px);
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
+    .hero-content { position: relative; z-index: 10; width: min(100% - 32px, 1180px); margin: 0 auto; display: flex; flex-direction: column; align-items: center; }
     .hero-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      padding: 6px 14px;
-      border-radius: 999px;
-      border: 1px solid rgba(10, 10, 10, 0.10);
-      background: rgba(255, 255, 255, 0.58);
-      box-shadow: 0 1px 0 rgba(255,255,255,0.7) inset;
-      backdrop-filter: blur(12px);
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--ink);
-      transition: background 0.2s;
+      display: inline-flex; align-items: center; gap: 9px; padding: 6px 14px; border-radius: 999px;
+      border: 1px solid rgba(10,10,10,0.10); background: rgba(255,255,255,0.58);
+      box-shadow: 0 1px 0 rgba(255,255,255,0.7) inset; backdrop-filter: blur(12px);
+      font-size: 13px; font-weight: 500; color: var(--ink); transition: background 0.2s;
     }
-    .hero-pill:hover { background: rgba(255, 255, 255, 0.85); }
+    .hero-pill:hover { background: rgba(255,255,255,0.86); }
     .pulse-dot { position: relative; width: 12px; height: 12px; display: inline-flex; align-items: center; justify-content: center; }
     .pulse-dot::before { content: ""; position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--pink); animation: ping 1.8s cubic-bezier(0,0,0.2,1) infinite; opacity: 0.75; }
     .pulse-dot::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #D6317C; }
 
     .hero-h1 {
-      margin: 22px 0 0;
-      max-width: 840px;
-      text-align: center;
-      text-wrap: balance;
-      font-size: clamp(32px, 4.6vw, 54px);
-      font-weight: 700;
-      line-height: 1.13;
-      letter-spacing: -0.03em;
+      margin: 22px 0 0; max-width: 860px; text-align: center; text-wrap: balance;
+      font-size: clamp(32px, 4.6vw, 54px); font-weight: 700; line-height: 1.13; letter-spacing: -0.03em;
       background: linear-gradient(112deg, #0A0A0A 0%, #101408 38%, #2B3A10 58%, #0A0A0A 100%);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
+      -webkit-background-clip: text; background-clip: text; color: transparent;
     }
-    .hero-sub {
-      margin: 14px 0 0;
-      max-width: 650px;
-      text-align: center;
-      text-wrap: balance;
-      font-size: 15px;
-      line-height: 1.72;
-      color: rgba(10, 10, 10, 0.64);
-    }
+    .hero-sub { margin: 14px 0 0; max-width: 650px; text-align: center; text-wrap: balance; font-size: 15px; line-height: 1.72; color: rgba(10,10,10,0.64); }
 
-    /* Mode Switcher Pills */
-    .mode-switch {
-      margin-top: 24px;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 4px;
-      border-radius: 999px;
-      border: 1px solid rgba(10, 10, 10, 0.10);
-      background: rgba(255, 255, 255, 0.38);
-      backdrop-filter: blur(12px);
-    }
-    .mode-btn {
-      height: 32px;
-      padding: 0 15px;
-      border-radius: 999px;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: rgba(10, 10, 10, 0.58);
-      transition: all 0.25s var(--ease);
-    }
+    .mode-switch { margin-top: 24px; display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; border: 1px solid rgba(10,10,10,0.10); background: rgba(255,255,255,0.38); backdrop-filter: blur(12px); }
+    .mode-btn { height: 32px; padding: 0 15px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: rgba(10,10,10,0.58); transition: all 0.25s var(--ease); }
     .mode-btn:hover { color: var(--ink); }
-    .mode-btn.active { background: #ffffff; color: var(--ink); box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .mode-btn.active { background: #fff; color: var(--ink); box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
 
-    /* Frosted Glass Composer */
-    .composer-wrap {
-      margin-top: 14px;
-      width: 100%;
-      max-width: 760px;
-    }
+    .composer-wrap { margin-top: 14px; width: 100%; max-width: 760px; }
     .composer-glass {
-      position: relative;
-      overflow: hidden;
-      border-radius: 24px;
-      border: 1px solid rgba(255, 255, 255, 0.72);
-      background: rgba(255, 255, 255, 0.62);
-      backdrop-filter: blur(22px) saturate(1.15);
-      -webkit-backdrop-filter: blur(22px) saturate(1.15);
-      box-shadow: 0 22px 64px -30px rgba(45, 85, 10, 0.42), 0 1px 0 rgba(255, 255, 255, 0.92) inset;
-      padding: 18px 22px 16px;
-      transition: background 0.25s ease, transform 0.25s var(--ease);
+      position: relative; overflow: hidden; border-radius: 24px; border: 1px solid rgba(255,255,255,0.72);
+      background: rgba(255,255,255,0.62); backdrop-filter: blur(22px) saturate(1.15); -webkit-backdrop-filter: blur(22px) saturate(1.15);
+      box-shadow: 0 22px 64px -30px rgba(45,85,10,0.42), 0 1px 0 rgba(255,255,255,0.92) inset;
+      padding: 18px 22px 16px; transition: background 0.25s, transform 0.25s var(--ease);
     }
-    .composer-glass:focus-within { background: rgba(255, 255, 255, 0.82); transform: scale(1.004); }
-    .composer-sheen {
-      position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: inherit;
-    }
-    .composer-sheen::after {
-      content: "";
-      position: absolute; top: -20%; bottom: -20%; width: 32%;
-      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.7), transparent);
-      animation: sheenSweep 6.5s ease-in-out infinite;
-    }
-    .composer-row {
-      position: relative;
-      z-index: 1;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .composer-input {
-      flex: 1;
-      min-width: 0;
-      border: 0;
-      background: transparent;
-      font-size: 15px;
-      color: var(--ink);
-      outline: none;
-      padding: 6px 0;
-    }
-    .composer-input::placeholder { color: rgba(10, 10, 10, 0.42); }
-    .composer-code {
-      position: relative;
-      z-index: 1;
-      margin: 0;
-      padding: 10px 14px;
-      border-radius: 14px;
-      background: rgba(10, 10, 10, 0.88);
-      color: #E7F5D1;
-      font-size: 12.5px;
-      line-height: 1.65;
-      overflow-x: auto;
-    }
-    .composer-foot {
-      position: relative;
-      z-index: 1;
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px solid rgba(10, 10, 10, 0.08);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .quick-tags { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; color: rgba(10, 10, 10, 0.54); }
-    .q-chip {
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: rgba(10, 10, 10, 0.06);
-      color: rgba(10, 10, 10, 0.78);
-      font-size: 12px;
-      font-weight: 500;
-      transition: all 0.2s;
-    }
-    .q-chip:hover { background: rgba(10, 10, 10, 0.14); color: var(--ink); }
+    .composer-glass:focus-within { background: rgba(255,255,255,0.84); transform: scale(1.004); }
+    .composer-sheen { position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: inherit; }
+    .composer-sheen::after { content: ""; position: absolute; top: -20%; bottom: -20%; width: 32%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.7), transparent); animation: sheenSweep 6.5s ease-in-out infinite; }
+    .composer-row { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; }
+    .composer-input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 15px; color: var(--ink); outline: none; padding: 6px 0; }
+    .composer-input::placeholder { color: rgba(10,10,10,0.42); }
+    .composer-code { position: relative; z-index: 1; margin: 0; padding: 10px 14px; border-radius: 14px; background: rgba(10,10,10,0.88); color: #E7F5D1; font-size: 12.5px; line-height: 1.65; overflow-x: auto; }
+    .composer-foot { position: relative; z-index: 1; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(10,10,10,0.08); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .quick-tags { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; color: rgba(10,10,10,0.54); }
+    .q-chip { padding: 4px 10px; border-radius: 999px; background: rgba(10,10,10,0.06); color: rgba(10,10,10,0.78); font-size: 12px; font-weight: 500; transition: all 0.2s; }
+    .q-chip:hover { background: rgba(10,10,10,0.14); color: var(--ink); }
 
     .btn-ink-pill {
-      position: relative;
-      overflow: hidden;
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      height: 42px;
-      padding: 0 12px 0 20px;
-      border-radius: 999px;
-      background: #101010;
-      color: #ffffff;
-      font-size: 13.5px;
-      font-weight: 600;
-      transition: background 0.2s, transform 0.2s;
+      display: inline-flex; align-items: center; gap: 9px; height: 42px; padding: 0 12px 0 20px; border-radius: 999px;
+      background: #101010; color: #fff; font-size: 13.5px; font-weight: 600; transition: background 0.2s, transform 0.2s;
     }
-    .btn-ink-pill:hover { background: #000000; transform: translateY(-1px); }
-    .btn-ink-arrow {
-      width: 24px; height: 24px; border-radius: 50%;
-      background: rgba(255,255,255,0.12);
-      display: inline-flex; align-items: center; justify-content: center;
-    }
+    .btn-ink-pill:hover { background: #000; transform: translateY(-1px); }
+    .btn-ink-arrow { width: 24px; height: 24px; border-radius: 50%; background: rgba(255,255,255,0.12); display: inline-flex; align-items: center; justify-content: center; }
 
-    /* Hero Track Tabs (Meshy bottom hero tabs) */
-    .hero-tabs {
-      margin-top: 26px;
-      display: flex;
-      justify-content: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      width: 100%;
-    }
+    .hero-tabs { margin-top: 26px; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; width: 100%; }
     .hero-tab {
-      position: relative;
-      height: 44px;
-      padding: 0 20px;
-      border-radius: 14px;
-      font-size: 13.5px;
-      font-weight: 600;
-      background: rgba(10, 10, 10, 0.08);
-      color: rgba(10, 10, 10, 0.72);
-      transition: all 0.25s var(--ease);
+      position: relative; height: 44px; padding: 0 20px; border-radius: 14px; font-size: 13.5px; font-weight: 600;
+      background: rgba(10,10,10,0.08); color: rgba(10,10,10,0.72); transition: all 0.25s var(--ease);
     }
-    .hero-tab:hover { background: rgba(10, 10, 10, 0.13); color: var(--ink); }
-    .hero-tab.active {
-      background: rgba(255, 255, 255, 0.92);
-      color: var(--ink);
-      box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.28);
-    }
-    .hero-tab.active::after {
-      content: "";
-      position: absolute;
-      bottom: 6px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 28px;
-      height: 2.5px;
-      border-radius: 999px;
-      background: var(--acid-deep);
-    }
+    .hero-tab:hover { background: rgba(10,10,10,0.13); color: var(--ink); }
+    .hero-tab.active { background: rgba(255,255,255,0.92); color: var(--ink); box-shadow: 0 10px 24px -12px rgba(0,0,0,0.28); }
+    .hero-tab.active::after { content: ""; position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); width: 28px; height: 2.5px; border-radius: 999px; background: var(--acid-deep); }
 
-    /* Curved Dark Curtain + Marquee Strip (Meshy Signature) */
-    .curtain {
-      position: relative;
-      z-index: 10;
-      margin-top: 34px;
-      width: 100%;
-      overflow: hidden;
-      border-radius: 30px 30px 0 0;
-      background: #121212;
-      padding: 26px 0 22px;
-      color: #ffffff;
-    }
-    .curtain::before {
-      content: "";
-      position: absolute;
-      inset: 0 0 auto 0;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, rgba(198,255,74,0.55), transparent);
-    }
-    .curtain-glow {
-      position: absolute;
-      inset: 0 0 auto 0;
-      height: 96px;
-      pointer-events: none;
-      background: radial-gradient(55% 100% at 50% 0%, rgba(198,255,74,0.12), transparent 72%);
-    }
-    .marquee-mask {
-      overflow: hidden;
-      -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
-      mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
-    }
-    .marquee-track {
-      display: flex;
-      width: max-content;
-      align-items: center;
-      gap: 14px;
-      padding-right: 14px;
-      animation: marquee 42s linear infinite;
-    }
+    /* Curved Dark Marquee Curtain */
+    .curtain { position: relative; z-index: 10; margin-top: 34px; width: 100%; overflow: hidden; border-radius: 30px 30px 0 0; background: #121212; padding: 26px 0 22px; color: #fff; }
+    .curtain::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(198,255,74,0.55), transparent); }
+    .curtain-glow { position: absolute; inset: 0 0 auto 0; height: 96px; pointer-events: none; background: radial-gradient(55% 100% at 50% 0%, rgba(198,255,74,0.12), transparent 72%); }
+    .marquee-mask { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
+    .marquee-track { display: flex; width: max-content; align-items: center; gap: 14px; padding-right: 14px; animation: marquee 42s linear infinite; }
     .marquee-mask:hover .marquee-track { animation-play-state: paused; }
-    .marquee-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 7px 14px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.045);
-      border: 1px solid rgba(255, 255, 255, 0.07);
-      font-size: 13px;
-      color: rgba(255, 255, 255, 0.84);
-      white-space: nowrap;
-      transition: border-color 0.2s, background 0.2s;
-    }
-    .marquee-item:hover { border-color: rgba(198,255,74,0.45); background: rgba(198,255,74,0.08); color: #ffffff; }
-    .marquee-star { font-family: var(--font-mono); font-size: 11.5px; color: var(--acid); font-weight: 600; }
-
-    .trust-row {
-      margin-top: 18px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 28px;
-      flex-wrap: wrap;
-      font-size: 12.5px;
-      color: rgba(255, 255, 255, 0.56);
-    }
-    .trust-row strong { color: #ffffff; font-weight: 600; }
+    .marquee-item { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.07); font-size: 13px; color: rgba(255,255,255,0.84); white-space: nowrap; transition: all 0.2s; }
+    .marquee-item:hover { border-color: rgba(198,255,74,0.45); background: rgba(198,255,74,0.08); color: #fff; }
+    .marquee-star { font-family: var(--font-mono); font-size: 11.5px; color: var(--acid); font-weight: 600; display: inline-flex; align-items: center; gap: 3px; }
+    .trust-row { margin-top: 18px; display: flex; align-items: center; justify-content: center; gap: 28px; flex-wrap: wrap; font-size: 12.5px; color: rgba(255,255,255,0.56); }
+    .trust-row strong { color: #fff; font-weight: 600; }
     .trust-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--acid); display: inline-block; margin-right: 7px; }
 
-    /* Dark Body Stage */
-    .dark-stage {
-      position: relative;
-      background: var(--page);
-      padding-bottom: 72px;
-    }
-    .dark-top-glow {
-      position: absolute;
-      inset: 0 0 auto 0;
-      height: 520px;
-      pointer-events: none;
-      background: radial-gradient(50% 60% at 50% 0%, rgba(198,255,74,0.08) 0%, rgba(24,24,24,0) 70%);
-    }
+    /* ==================== DARK STAGE ==================== */
+    .dark-stage { position: relative; background: var(--page); }
+    .dark-top-glow { position: absolute; inset: 0 0 auto 0; height: 520px; pointer-events: none; background: radial-gradient(50% 60% at 50% 0%, rgba(198,255,74,0.09) 0%, transparent 70%); }
 
-    /* Section 1: Meshy FeatureTabs Luminous Stage */
-    .feature-section { position: relative; padding: 56px 0 36px; }
+    /* ==================== 2. FEATURE TABS ==================== */
+    .feature-section { position: relative; padding: 52px 0 32px; }
     .ft-switcher-wrap { display: flex; justify-content: center; margin-bottom: 22px; }
-    .ft-switcher {
-      display: inline-flex;
-      gap: 6px;
-      padding: 4px;
-      border-radius: 15px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.06);
-    }
-    .ft-btn {
-      height: 36px;
-      padding: 0 20px;
-      border-radius: 11px;
-      font-size: 13.5px;
-      font-weight: 600;
-      color: rgba(255, 255, 255, 0.48);
-      transition: all 0.2s;
-    }
-    .ft-btn:hover { color: rgba(255, 255, 255, 0.82); }
-    .ft-btn.active { background: rgba(255, 255, 255, 0.11); color: #ffffff; box-shadow: 0 1px 0 rgba(255,255,255,0.08) inset; }
+    .ft-switcher { display: inline-flex; gap: 6px; padding: 4px; border-radius: 15px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.06); }
+    .ft-btn { height: 36px; padding: 0 20px; border-radius: 11px; font-size: 13.5px; font-weight: 600; color: rgba(255,255,255,0.48); transition: all 0.2s; }
+    .ft-btn:hover { color: rgba(255,255,255,0.82); }
+    .ft-btn.active { background: rgba(255,255,255,0.11); color: #fff; box-shadow: 0 1px 0 rgba(255,255,255,0.08) inset; }
 
     .ft-stage {
-      position: relative;
-      border-radius: 30px;
-      background: #0C110D;
-      overflow: hidden;
-      min-height: 520px;
-      padding: 44px;
-      display: grid;
-      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.15fr);
-      gap: 36px;
-      align-items: center;
+      position: relative; border-radius: 30px; background: #0C110D; overflow: hidden;
+      min-height: 520px; padding: 44px;
+      display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.15fr); gap: 36px; align-items: center;
     }
     .ft-spot {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
+      position: absolute; inset: 0; pointer-events: none;
       background:
         radial-gradient(460px circle at var(--mx, 72%) var(--my, 42%), rgba(198,255,74,0.12), transparent 65%),
         radial-gradient(80% 110% at 80% 45%, rgba(0,255,195,0.12) 0%, transparent 58%),
         radial-gradient(65% 85% at 10% 100%, rgba(198,255,74,0.12) 0%, transparent 60%);
     }
-    .ft-left { position: relative; z-index: 2; }
-    .ft-kicker {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 4px 11px;
-      border-radius: 999px;
-      border: 1px solid rgba(198, 255, 74, 0.28);
-      background: rgba(198, 255, 74, 0.08);
-      color: var(--acid);
-      font-size: 12px;
-      font-weight: 600;
-    }
-    .ft-title {
-      margin: 16px 0 0;
-      font-size: clamp(28px, 3.2vw, 42px);
-      font-weight: 650;
-      line-height: 1.14;
-      letter-spacing: -0.025em;
-      color: #ffffff;
-      text-wrap: balance;
-    }
-    .ft-desc {
-      margin: 18px 0 0;
-      max-width: 420px;
-      font-size: 14.5px;
-      line-height: 1.75;
-      color: rgba(255, 255, 255, 0.62);
-    }
-    .ft-bullets {
-      margin: 18px 0 0;
-      padding: 0;
-      list-style: none;
-      display: grid;
-      gap: 9px;
-      font-size: 13.5px;
-      color: rgba(255, 255, 255, 0.8);
-    }
-    .ft-bullets li { display: flex; align-items: center; gap: 9px; }
+    .ft-left, .ft-right { position: relative; z-index: 2; }
+    .ft-title { margin: 0; font-size: clamp(28px, 3.3vw, 42px); font-weight: 600; line-height: 1.12; letter-spacing: -0.025em; color: #fff; text-wrap: balance; }
+    .ft-desc { margin: 20px 0 0; max-width: 390px; font-size: 14px; line-height: 1.75; color: rgba(255,255,255,0.56); }
     .btn-acid {
-      margin-top: 28px;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      height: 48px;
-      padding: 0 28px;
-      border-radius: 15px;
-      background: var(--acid);
-      color: var(--ink);
-      font-size: 14.5px;
-      font-weight: 700;
-      transition: background 0.2s, transform 0.2s;
+      margin-top: 28px; display: inline-flex; align-items: center; gap: 8px; height: 50px; padding: 0 32px; border-radius: 16px;
+      background: var(--acid); color: var(--ink); font-size: 15px; font-weight: 650; transition: background 0.2s, transform 0.2s;
     }
     .btn-acid:hover { background: var(--acid-soft); transform: translateY(-1px); }
+    .stage-visual { position: relative; border-radius: 22px; overflow: hidden; border: 1px solid rgba(255,255,255,0.09); background: #0A0E0B; box-shadow: 0 28px 80px -34px rgba(0,0,0,0.85); }
+    .stage-visual img { width: 100%; height: auto; display: block; }
 
-    .ft-right { position: relative; z-index: 2; }
-    .stage-visual {
-      position: relative;
-      border-radius: 22px;
-      overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.10);
-      background: #0A0E0B;
-      box-shadow: 0 28px 80px -34px rgba(0, 0, 0, 0.85);
-    }
-    .stage-visual img { width: 100%; height: auto; display: block; object-fit: cover; }
-    .stage-float-chip {
-      position: absolute;
-      left: 16px;
-      bottom: 16px;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 13px;
-      border-radius: 12px;
-      background: rgba(12, 17, 13, 0.82);
-      border: 1px solid rgba(198, 255, 74, 0.28);
-      backdrop-filter: blur(12px);
-      font-size: 12px;
-      color: #e8f5d2;
-    }
-
-    /* Meshy-style Dark Agent Workspace Mockup (Tab 2) */
-    .agent-mock {
-      border-radius: 22px;
-      border: 1px solid rgba(255, 255, 255, 0.10);
-      background: #1B1B1B;
-      overflow: hidden;
-      box-shadow: 0 30px 80px -32px rgba(0, 0, 0, 0.85);
-    }
-    .agent-mock-bar {
-      height: 38px;
-      padding: 0 14px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 11.5px;
-      color: rgba(255, 255, 255, 0.45);
-    }
-    .dot-mac { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); }
+    .agent-mock { border-radius: 22px; border: 1px solid rgba(255,255,255,0.10); background: #1B1B1B; overflow: hidden; box-shadow: 0 30px 80px -32px rgba(0,0,0,0.85); }
+    .agent-mock-bar { height: 38px; padding: 0 14px; border-bottom: 1px solid rgba(255,255,255,0.07); display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: rgba(255,255,255,0.45); }
+    .dot-mac { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.18); }
     .agent-mock-body { display: grid; grid-template-columns: 1.05fr 0.95fr; }
-    .agent-chat { border-right: 1px solid rgba(255, 255, 255, 0.06); padding: 16px; display: flex; flex-direction: column; gap: 11px; }
-    .chat-user {
-      align-self: flex-end;
-      max-width: 90%;
-      padding: 9px 12px;
-      border-radius: 14px 14px 4px 14px;
-      background: rgba(255, 255, 255, 0.08);
-      font-size: 12px;
-      color: rgba(255, 255, 255, 0.82);
-    }
+    .agent-chat { border-right: 1px solid rgba(255,255,255,0.06); padding: 16px; display: flex; flex-direction: column; gap: 11px; }
+    .chat-user { align-self: flex-end; max-width: 90%; padding: 9px 12px; border-radius: 14px 14px 4px 14px; background: rgba(255,255,255,0.08); font-size: 12px; color: rgba(255,255,255,0.82); }
     .chat-agent-head { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: rgba(255,255,255,0.62); }
     .chat-avatar { width: 20px; height: 20px; border-radius: 50%; background: var(--acid); color: #000; display: grid; place-items: center; font-size: 10px; font-weight: 800; }
-    .chat-step {
-      padding: 9px 11px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.05);
-      font-size: 11.5px;
-    }
-    .chat-step b { display: block; color: rgba(255, 255, 255, 0.88); font-weight: 600; }
-    .chat-step span { color: rgba(255, 255, 255, 0.45); font-size: 11px; }
+    .chat-step { padding: 9px 11px; border-radius: 10px; background: rgba(255,255,255,0.04); font-size: 11.5px; }
+    .chat-step b { display: block; color: rgba(255,255,255,0.88); font-weight: 600; }
+    .chat-step span { color: rgba(255,255,255,0.45); font-size: 11px; }
     .agent-preview { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
     .agent-preview-img { position: relative; border-radius: 13px; overflow: hidden; }
     .agent-preview-img img { width: 100%; height: 210px; object-fit: cover; display: block; }
-    .agent-preview-tag {
-      position: absolute; left: 9px; top: 9px;
-      padding: 3px 8px; border-radius: 6px;
-      background: rgba(18, 18, 18, 0.8); color: #fff; font-size: 10px;
-    }
-    .agent-status {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 8px 10px; border-radius: 10px;
-      background: rgba(255,255,255,0.045); font-size: 11px; color: rgba(255,255,255,0.6);
-    }
-    .status-live { display: inline-flex; align-items: center; gap: 6px; color: var(--acid); }
-    .status-live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--acid); }
+    .agent-status { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,0.045); font-size: 11px; color: rgba(255,255,255,0.6); }
 
-    /* Section 2: Discover Gallery (48 Reports) */
-    .discover-section { padding: 48px 0 32px; }
-    .discover-head {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-      margin-bottom: 18px;
+    /* ==================== 3. MESHY MCP-STYLE COMPACT SKILL BAR ==================== */
+    .mcp-section { padding: 10px 0 20px; }
+    .mcp-box { position: relative; overflow: hidden; border-radius: 18px; background: #141414; }
+    .mcp-glow-l { position: absolute; left: -60px; top: -80px; width: 300px; height: 240px; border-radius: 50%; background: rgba(198,255,74,0.11); filter: blur(70px); pointer-events: none; }
+    .mcp-glow-r { position: absolute; right: -40px; bottom: -60px; width: 260px; height: 210px; border-radius: 50%; background: rgba(0,255,195,0.09); filter: blur(70px); pointer-events: none; }
+    .mcp-head { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 18px 22px; border-bottom: 1px solid rgba(255,255,255,0.07); }
+    .mcp-head h3 { margin: 0; font-size: 17px; font-weight: 600; color: #fff; }
+    .mcp-head p { margin: 4px 0 0; font-size: 12.5px; color: rgba(255,255,255,0.48); }
+    .mcp-links { display: flex; flex-direction: column; gap: 5px; font-size: 12px; align-items: flex-end; }
+    .mcp-links a { color: rgba(255,255,255,0.75); display: inline-flex; align-items: center; gap: 4px; transition: color 0.2s; }
+    .mcp-links a:hover { color: var(--acid); }
+    .mcp-body { position: relative; padding: 14px 18px; }
+    .mcp-term { border-radius: 10px; border: 1px solid rgba(255,255,255,0.07); background: #0E0E0E; overflow: hidden; }
+    .mcp-term-bar { display: flex; align-items: center; justify-content: space-between; padding: 7px 12px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 11px; color: rgba(255,255,255,0.38); }
+    .mcp-copy { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 6px; font-size: 11px; color: rgba(255,255,255,0.52); transition: all 0.2s; }
+    .mcp-copy:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .mcp-pre { margin: 0; padding: 12px 14px; font-size: 12.5px; line-height: 1.7; color: rgba(255,255,255,0.74); overflow-x: auto; }
+    .tok-p { color: rgba(198,255,74,0.75); user-select: none; }
+    .tok-cmd { color: #fff; }
+    .tok-flag { color: #AF89F8; }
+    .tok-arg { color: #7ED6FF; }
+    .tok-val { color: #FFB86B; }
+
+    /* ==================== 4. LUMINOUS BAMBOO-LIME CRAFT BENTO ==================== */
+    .craft-section { padding: 64px 0 12px; }
+    .craft-shell {
+      position: relative; overflow: hidden; border-radius: 30px; color: var(--ink);
+      background: linear-gradient(122deg, #B6F9D3 0%, #C9FBA8 30%, #D3FF6D 62%, #CBFF58 88%, #DCFF8A 100%);
+      padding: 32px 32px 26px;
     }
-    .section-eyebrow {
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--acid);
+    .craft-orb-r { position: absolute; right: -96px; top: -96px; width: 420px; height: 420px; border-radius: 50%; background: rgba(255,255,255,0.62); filter: blur(80px); pointer-events: none; }
+    .craft-orb-l { position: absolute; left: -80px; bottom: 0; width: 360px; height: 360px; border-radius: 50%; background: rgba(155,255,210,0.72); filter: blur(80px); pointer-events: none; }
+    .craft-inner { position: relative; z-index: 2; }
+    .craft-tabs { display: flex; justify-content: center; }
+    .craft-tab-group { display: inline-flex; gap: 4px; padding: 3px; border-radius: 14px; background: rgba(0,0,0,0.06); }
+    .craft-tab { height: 34px; padding: 0 20px; border-radius: 11px; font-size: 13px; font-weight: 600; color: rgba(0,0,0,0.48); transition: all 0.2s; }
+    .craft-tab.active { background: rgba(255,255,255,0.78); color: var(--ink); box-shadow: 0 4px 14px -8px rgba(0,0,0,0.4); }
+    .craft-head { margin-top: 24px; text-align: center; }
+    .craft-head h2 { margin: 0 auto; max-width: 820px; text-wrap: balance; font-size: clamp(28px, 3.8vw, 46px); font-weight: 650; line-height: 1.12; letter-spacing: -0.025em; }
+    .craft-head p { margin: 14px auto 0; max-width: 600px; font-size: 14px; line-height: 1.72; color: rgba(0,0,0,0.6); }
+
+    .bento-2 { margin-top: 32px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .bento-visual {
+      position: relative; height: 310px; overflow: hidden; border-radius: 22px;
+      box-shadow: 0 24px 60px -30px rgba(20,60,30,0.42);
+      transition: transform 0.45s var(--ease);
     }
-    .section-h2 {
-      margin: 6px 0 0;
-      font-size: clamp(26px, 3vw, 36px);
-      font-weight: 650;
-      letter-spacing: -0.025em;
-      color: #ffffff;
-      line-height: 1.18;
+    .bento-visual:hover { transform: translateY(-4px); }
+    .bento-visual img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .bento-v-a { background: linear-gradient(135deg, #0E1B16, #142B22); }
+    .bento-v-b { background: linear-gradient(135deg, #C8FFDC, #E4FFD0, #9BF0FF); }
+    .spec-float {
+      position: absolute; left: 18px; top: 18px; width: 224px; border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.12); background: rgba(16, 36, 29, 0.92);
+      padding: 14px 16px; color: #fff; backdrop-filter: blur(12px);
+      box-shadow: 0 18px 40px -18px rgba(0,0,0,0.6);
     }
-    .section-p { margin: 6px 0 0; font-size: 14px; color: var(--muted); max-width: 680px; }
+    .spec-float-k { font-size: 11px; color: rgba(255,255,255,0.5); margin-bottom: 8px; }
+    .spec-row { display: flex; justify-content: space-between; font-size: 12px; padding: 3px 0; }
+    .spec-row span:first-child { color: rgba(255,255,255,0.58); }
+    .spec-row strong { font-weight: 600; color: var(--acid); font-family: var(--font-mono); }
+    .bento-badge-bl { position: absolute; left: 16px; bottom: 16px; display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; background: rgba(10,10,10,0.82); color: #fff; font-size: 11.5px; font-weight: 500; }
+    .bento-badge-tr { position: absolute; right: 16px; top: 16px; padding: 5px 11px; border-radius: 9px; background: rgba(10,10,10,0.78); color: #fff; font-size: 11.5px; font-weight: 600; }
+
+    .bento-soft {
+      border-radius: 22px; background: rgba(233, 255, 228, 0.78); backdrop-filter: blur(12px);
+      padding: 24px 26px; border: 1px solid rgba(255,255,255,0.65);
+      transition: transform 0.4s var(--ease);
+    }
+    .bento-soft:hover { transform: translateY(-3px); }
+    .bento-soft h3 { margin: 0; font-size: 18px; font-weight: 650; }
+    .bento-soft p { margin: 9px 0 0; font-size: 13px; line-height: 1.72; color: rgba(0,0,0,0.62); }
+    .bento-chips { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 7px; }
+    .bento-chips span { padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,0.75); font-size: 11.5px; color: rgba(0,0,0,0.66); font-weight: 500; }
+
+    /* Eco 3-Col Pastel Bento (Tab 2) */
+    .bento-3 { margin-top: 32px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .eco-pastel {
+      border-radius: 22px; padding: 22px; display: flex; flex-direction: column; gap: 10px;
+      transition: transform 0.4s var(--ease);
+    }
+    .eco-pastel:hover { transform: translateY(-4px); }
+    .eco-p1 { background: #E6FFD9; }
+    .eco-p2 { background: #DFF6FF; }
+    .eco-p3 { background: #FFF6D9; }
+    .eco-pastel img { width: 100%; height: 170px; object-fit: cover; border-radius: 14px; margin-top: 6px; }
+    .eco-pastel h3 { margin: 0; font-size: 18px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; }
+    .eco-pastel p { margin: 0; font-size: 12.8px; line-height: 1.68; color: rgba(0,0,0,0.6); }
+
+    /* Dark Traffic Promo Strip inside Lime Bento (Prompts + Showcase!) */
+    .craft-dark-bar {
+      margin-top: 14px; border-radius: 22px; background: #111111; color: #fff;
+      padding: 18px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .craft-dark-l { display: flex; align-items: center; gap: 14px; }
+    .craft-dark-ico { width: 42px; height: 42px; border-radius: 50%; background: var(--acid); color: var(--ink); display: grid; place-items: center; flex-shrink: 0; }
+    .craft-dark-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+    .craft-dark-btn {
+      display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 18px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.16); color: #fff; font-size: 13px; font-weight: 600; transition: all 0.2s;
+    }
+    .craft-dark-btn:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.34); }
+    .craft-dark-btn.is-acid { background: var(--acid); color: var(--ink); border-color: var(--acid); }
+    .craft-dark-btn.is-acid:hover { background: var(--acid-soft); }
+
+    /* ==================== 5. SUNSET STATS + VISUAL SHOWCASE STRIP ==================== */
+    .stats-section { position: relative; padding: 72px 0 28px; overflow: hidden; }
+    .stats-title { margin: 0; text-align: center; font-size: clamp(26px, 3vw, 36px); font-weight: 600; letter-spacing: -0.02em; color: #fff; }
+    .stats-grid {
+      margin-top: 36px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px;
+      border-top: 1px solid rgba(255,255,255,0.08); border-bottom: 1px solid rgba(255,255,255,0.08);
+      padding: 40px 0;
+    }
+    .stat-item { display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .stat-num {
+      font-size: clamp(44px, 5vw, 58px); font-weight: 600; line-height: 1; letter-spacing: -0.03em;
+      -webkit-background-clip: text; background-clip: text; color: transparent; font-variant-numeric: tabular-nums;
+    }
+    .stat-1 { background-image: linear-gradient(130deg, #FFF6D6 0%, #FFD166 48%, #FF9F1C 100%); }
+    .stat-2 { background-image: linear-gradient(130deg, #FFD9B0 0%, #FF9F5A 48%, #FF6B35 100%); }
+    .stat-3 { background-image: linear-gradient(130deg, #FFC6DA 0%, #FF7CA8 48%, #FF3D77 100%); }
+    .stat-label { margin-top: 10px; font-size: 13px; color: rgba(255,255,255,0.46); }
+
+    /* Visual Portrait Marquee (Meshy CommunityStrip DNA) */
+    .strip-section { padding: 44px 0 24px; overflow: hidden; }
+    .strip-head { text-align: center; display: flex; flex-direction: column; align-items: center; }
+    .strip-head h2 { margin: 0; font-size: clamp(30px, 4vw, 46px); font-weight: 600; line-height: 1.12; letter-spacing: -0.025em; color: #fff; }
+    .strip-track-wrap { margin-top: 38px; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
+    .strip-track { display: flex; width: max-content; gap: 14px; padding-right: 14px; animation: marquee 48s linear infinite; }
+    .strip-track-wrap:hover .strip-track { animation-play-state: paused; }
+    .visual-card {
+      position: relative; width: 296px; height: 376px; flex-shrink: 0; overflow: hidden; border-radius: 20px;
+      background: #1A1A1A; border: 1px solid rgba(255,255,255,0.07);
+      transition: transform 0.5s var(--ease), border-color 0.4s;
+    }
+    .visual-card:hover { transform: translateY(-6px); border-color: rgba(198,255,74,0.38); }
+    .visual-card img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.85s var(--ease); }
+    .visual-card:hover img { transform: scale(1.06); }
+    .visual-card::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(180deg, rgba(16,16,16,0) 38%, rgba(8,8,8,0.88) 100%);
+    }
+    .visual-card-sheen {
+      position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.45s;
+      background: linear-gradient(140deg, rgba(198,255,74,0.22), transparent 48%);
+    }
+    .visual-card:hover .visual-card-sheen { opacity: 1; }
+    .visual-card-top {
+      position: absolute; left: 12px; right: 12px; top: 12px; z-index: 2;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .vc-pill { padding: 4px 10px; border-radius: 999px; background: rgba(10,10,10,0.62); backdrop-filter: blur(10px); font-size: 11px; color: rgba(255,255,255,0.86); }
+    .vc-star { padding: 4px 9px; border-radius: 999px; background: rgba(198,255,74,0.18); border: 1px solid rgba(198,255,74,0.35); backdrop-filter: blur(10px); font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--acid); }
+    .visual-card-bot { position: absolute; inset: auto 0 0 0; z-index: 2; padding: 16px; }
+    .vc-name { font-size: 17px; font-weight: 700; color: #fff; }
+    .vc-line { margin-top: 4px; font-size: 12.5px; line-height: 1.5; color: rgba(255,255,255,0.72); }
+
+    /* ==================== 6. CLEAN DE-AI-IFIED 48-REPORT DIRECTORY ==================== */
+    .discover-section { padding: 68px 0 36px; }
+    .discover-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+    .discover-head h2 { margin: 0; font-size: clamp(26px, 3vw, 34px); font-weight: 600; letter-spacing: -0.025em; color: #fff; }
+    .discover-head p { margin: 6px 0 0; font-size: 13.5px; color: rgba(255,255,255,0.46); max-width: 620px; }
 
     .sticky-filter {
-      position: sticky;
-      top: 64px;
-      z-index: 35;
-      margin: 0 -16px 22px;
-      padding: 12px 16px;
-      background: rgba(24, 24, 24, 0.88);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border-top: 1px solid rgba(255, 255, 255, 0.05);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
+      position: sticky; top: 64px; z-index: 35; margin: 0 -16px 22px; padding: 12px 16px;
+      background: rgba(24,24,24,0.88); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
     }
-    .cat-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .cat-pill {
-      height: 32px;
-      padding: 0 12px;
-      border-radius: 999px;
-      font-size: 12.5px;
-      font-weight: 500;
-      color: rgba(255, 255, 255, 0.52);
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.06);
-      transition: all 0.2s;
-    }
-    .cat-pill:hover { background: rgba(255, 255, 255, 0.08); color: #ffffff; }
-    .cat-pill.active { background: var(--acid); color: var(--ink); border-color: var(--acid); font-weight: 700; }
-    .cat-pill .cnt { margin-left: 4px; font-size: 11px; opacity: 0.7; }
+    .cat-bar { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .cat-pill { height: 32px; padding: 0 12px; border-radius: 999px; font-size: 12.5px; color: rgba(255,255,255,0.48); transition: all 0.2s; }
+    .cat-pill:hover { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.85); }
+    .cat-pill.active { background: rgba(255,255,255,0.12); color: #fff; font-weight: 600; }
+    .cat-pill .cnt { margin-left: 4px; font-size: 11px; opacity: 0.6; }
 
     .filter-tools { display: flex; align-items: center; gap: 8px; }
-    .dark-search {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      height: 34px;
-      padding: 0 11px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-    }
-    .dark-search:focus-within { border-color: rgba(198, 255, 74, 0.45); background: rgba(255, 255, 255, 0.09); }
-    .dark-search input {
-      width: 185px;
-      border: 0;
-      background: transparent;
-      color: #ffffff;
-      font-size: 12.5px;
-      outline: none;
-    }
-    .dark-search input::placeholder { color: rgba(255, 255, 255, 0.35); }
-    .dark-select {
-      height: 34px;
-      padding: 0 10px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      color: rgba(255, 255, 255, 0.8);
-      font-size: 12.5px;
-      outline: none;
-    }
+    .dark-search { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 11px; border-radius: 10px; background: rgba(255,255,255,0.06); border: 1px solid transparent; }
+    .dark-search:focus-within { border-color: rgba(198,255,74,0.4); background: rgba(255,255,255,0.08); }
+    .dark-search input { width: 175px; border: 0; background: transparent; color: #fff; font-size: 12.5px; outline: none; }
+    .dark-search input::placeholder { color: rgba(255,255,255,0.32); }
+    .dark-select { height: 34px; padding: 0 10px; border-radius: 10px; background: rgba(255,255,255,0.06); border: 0; color: rgba(255,255,255,0.78); font-size: 12.5px; outline: none; }
 
-    /* 3-Column Dark Gallery Grid */
-    .note-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
+    /* Minimalist Editorial Cards — ZERO box-in-box AI clutter */
+    .dir-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .dir-card {
+      border-radius: 20px; background: #151515; border: 1px solid rgba(255,255,255,0.065);
+      transition: transform 0.35s var(--ease), border-color 0.25s, background 0.25s;
     }
-    .note-card {
-      background: #1C1C1C;
-      border: 1px solid rgba(255, 255, 255, 0.07);
-      border-radius: 22px;
-      padding: 18px 18px 15px;
-      display: flex;
-      flex-direction: column;
-      gap: 11px;
+    .dir-card:hover { transform: translateY(-3px); border-color: rgba(198,255,74,0.32); background: #1A1A1A; }
+    .dir-card-link { display: flex; flex-direction: column; height: 100%; padding: 20px 20px 18px; }
+    .dir-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .dir-repo { font-family: var(--font-mono); font-size: 11.5px; color: rgba(255,255,255,0.38); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dir-star { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-mono); font-size: 11.5px; color: rgba(255,255,255,0.58); flex-shrink: 0; }
+    .dir-star.is-mega { color: var(--acid); font-weight: 600; }
+    .dir-title {
+      margin: 12px 0 0; font-size: 16px; font-weight: 600; line-height: 1.44; color: #F5F5F5;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
     }
-    .note-card:hover {
-      border-color: rgba(198, 255, 74, 0.28);
-      background: #202020;
-      box-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.85);
+    .dir-sep { opacity: 0.4; }
+    .dir-card:hover .dir-title { color: #ffffff; }
+    .dir-excerpt {
+      margin: 10px 0 0; font-size: 13px; line-height: 1.62; color: rgba(255,255,255,0.48);
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
     }
-    .note-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .note-meta { display: flex; align-items: center; gap: 7px; min-width: 0; }
-    .cat-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
-    .cat-label { font-size: 11.5px; font-weight: 600; color: rgba(255, 255, 255, 0.72); white-space: nowrap; }
-    .repo-tag {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: rgba(255, 255, 255, 0.36);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+    .dir-foot {
+      margin-top: auto; padding-top: 16px; display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px; color: rgba(255,255,255,0.36);
     }
-    .star-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.06);
-      color: rgba(255, 255, 255, 0.82);
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      font-weight: 600;
-      flex-shrink: 0;
-    }
-    .star-badge.star-mega {
-      background: rgba(198, 255, 74, 0.14);
-      color: var(--acid);
-      border: 1px solid rgba(198, 255, 74, 0.28);
-    }
-    .note-title {
-      margin: 0;
-      font-size: 16px;
-      font-weight: 650;
-      line-height: 1.42;
-      color: #ffffff;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-    .note-title a:hover { color: var(--acid); }
-    .note-verdict {
-      margin: 0;
-      padding: 8px 11px;
-      border-radius: 11px;
-      background: rgba(255, 255, 255, 0.032);
-      border: 1px solid rgba(255, 255, 255, 0.05);
-      font-size: 12.5px;
-      line-height: 1.55;
-      color: rgba(255, 255, 255, 0.68);
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-    }
-    .verdict-dot { width: 4px; height: 14px; border-radius: 2px; flex-shrink: 0; margin-top: 3px; opacity: 0.85; }
-    .note-tags {
-      margin: 0;
-      padding: 0;
-      list-style: none;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .note-tags li {
-      font-size: 11px;
-      color: rgba(255, 255, 255, 0.56);
-      padding: 3px 8px;
-      border-radius: 7px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.06);
-    }
-    .note-foot {
-      margin-top: auto;
-      padding-top: 11px;
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 12.5px;
-    }
-    .note-read {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-weight: 600;
-      color: var(--acid);
-    }
-    .note-read:hover { text-decoration: underline; }
-    .note-foot-r { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: rgba(255, 255, 255, 0.42); }
-    .note-foot-r a:hover { color: #ffffff; text-decoration: underline; }
+    .dir-arrow { display: inline-flex; align-items: center; gap: 3px; color: rgba(255,255,255,0.55); transition: color 0.2s, transform 0.2s; }
+    .dir-card:hover .dir-arrow { color: var(--acid); transform: translateX(2px); }
 
-    .load-more-wrap {
-      margin-top: 28px;
-      display: flex;
-      justify-content: center;
-    }
+    .load-more-wrap { margin-top: 30px; display: flex; justify-content: center; }
     .btn-load-more {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      height: 46px;
-      padding: 0 28px;
-      border-radius: 999px;
-      border: 1px solid rgba(198, 255, 74, 0.38);
-      background: rgba(198, 255, 74, 0.08);
-      color: var(--acid);
-      font-size: 14px;
-      font-weight: 650;
-      transition: all 0.2s;
+      display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 28px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04); color: #fff; font-size: 13.5px; font-weight: 600; transition: all 0.2s;
     }
-    .btn-load-more:hover { background: var(--acid); color: var(--ink); }
+    .btn-load-more:hover { border-color: var(--acid); background: var(--acid); color: var(--ink); }
+    .empty-state { display: none; text-align: center; padding: 56px 20px; border-radius: 20px; border: 1px dashed rgba(255,255,255,0.12); color: rgba(255,255,255,0.5); }
 
-    .empty-state {
-      display: none;
-      text-align: center;
-      padding: 54px 20px;
-      border-radius: 22px;
-      border: 1px dashed rgba(255, 255, 255, 0.14);
-      color: var(--muted);
+    /* ==================== 7. MESHY SHOW-STOPPING AURORA CTA + CURVED LIME FOOTER ==================== */
+    .cta-section { position: relative; overflow: hidden; padding: 92px 0 116px; text-align: center; }
+    .cta-aurora {
+      position: absolute; left: 50%; top: 50%; width: 640px; height: 280px; transform: translate(-50%, -50%);
+      border-radius: 50%; background: radial-gradient(circle, rgba(198,255,74,0.22), rgba(0,255,195,0.08) 55%, transparent 72%);
+      filter: blur(55px); pointer-events: none;
     }
+    .cta-inner { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; }
+    .cta-panda-badge {
+      width: 92px; height: 92px; border-radius: 28px; overflow: hidden;
+      border: 1px solid rgba(198,255,74,0.35); box-shadow: 0 20px 50px -16px rgba(198,255,74,0.35);
+      margin-bottom: 24px;
+    }
+    .cta-panda-badge img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cta-h2 {
+      margin: 0; font-size: clamp(40px, 6.2vw, 72px); font-weight: 650; line-height: 1.05; letter-spacing: -0.035em;
+      background: linear-gradient(120deg, #FFFFFF 0%, #E9FFB0 40%, #C6FF4A 64%, #8CFFD0 100%);
+      background-size: 200% 200%; animation: gradientPan 9s ease infinite;
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .cta-p { margin: 16px 0 0; max-width: 540px; font-size: 14.5px; color: rgba(255,255,255,0.52); line-height: 1.7; }
+    .cta-btns { margin-top: 30px; display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+    .btn-cta-acid {
+      display: inline-flex; align-items: center; gap: 9px; height: 52px; padding: 0 30px; border-radius: 999px;
+      background: var(--acid); color: var(--ink); font-size: 15px; font-weight: 700; transition: all 0.2s;
+    }
+    .btn-cta-acid:hover { background: var(--acid-soft); transform: translateY(-2px); }
+    .btn-cta-ghost {
+      display: inline-flex; align-items: center; gap: 8px; height: 52px; padding: 0 26px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.04); color: #fff; font-size: 15px; font-weight: 600; transition: all 0.2s;
+    }
+    .btn-cta-ghost:hover { border-color: rgba(255,255,255,0.4); background: rgba(255,255,255,0.1); }
 
-    /* Section 3: Meshy .agent-wash Bright Skill Showcase Banner */
-    .skill-section { padding: 48px 0 36px; }
-    .agent-banner {
-      position: relative;
-      overflow: hidden;
-      border-radius: 30px;
-      padding: 40px;
-      color: var(--ink);
-      background:
-        radial-gradient(60% 55% at 12% 20%, #EAFFB8 0%, rgba(234,255,184,0) 62%),
-        radial-gradient(55% 50% at 85% 12%, #D9C9FF 0%, rgba(217,201,255,0) 60%),
-        radial-gradient(70% 60% at 70% 85%, #C9FFE0 0%, rgba(201,255,224,0) 62%),
-        linear-gradient(160deg, #FFFFFF 0%, #F4FFE4 45%, #EEF7FF 100%);
-      display: grid;
-      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.15fr);
-      gap: 32px;
-      align-items: center;
+    /* Full-Bleed Curved Bamboo-Lime Footer (Exact Meshy SiteFooter Soul!) */
+    .lime-footer {
+      position: relative; overflow: hidden; border-radius: 30px 30px 0 0; color: var(--ink);
+      background: linear-gradient(118deg, #B5F8D3 0%, #C7FAAC 30%, #D2FF70 60%, #CAFF5A 86%, #DAFF84 100%);
     }
-    .agent-left { display: flex; flex-direction: column; gap: 16px; }
-    .agent-top-row { display: flex; align-items: center; gap: 16px; }
-    .agent-panda-thumb {
-      width: 96px;
-      height: 96px;
-      border-radius: 24px;
-      object-fit: cover;
-      border: 1px solid rgba(10, 10, 10, 0.08);
-      box-shadow: 0 14px 32px -12px rgba(40, 80, 20, 0.25);
-      flex-shrink: 0;
+    .lime-footer::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.92), transparent); }
+    .lf-orb-1 { position: absolute; left: 50%; top: -120px; width: 880px; height: 300px; transform: translateX(-50%); border-radius: 50%; background: rgba(255,255,255,0.52); filter: blur(90px); pointer-events: none; animation: driftA 22s ease-in-out infinite; }
+    .lf-orb-2 { position: absolute; right: -64px; bottom: 0; width: 380px; height: 380px; border-radius: 50%; background: rgba(155,255,210,0.62); filter: blur(110px); pointer-events: none; }
+    .lf-inner { position: relative; z-index: 2; padding: 54px 0 0; }
+    .lf-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 36px; }
+    .lf-brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+    .lf-brand img { width: 30px; height: 30px; border-radius: 8px; }
+    .lf-bio { margin: 12px 0 0; max-width: 320px; font-size: 13px; line-height: 1.7; color: rgba(10,10,10,0.66); }
+    .lf-col-title { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(10,10,10,0.44); margin-bottom: 12px; }
+    .lf-links { display: flex; flex-direction: column; gap: 8px; }
+    .lf-links a { font-size: 13px; color: rgba(10,10,10,0.74); transition: color 0.15s; }
+    .lf-links a:hover { color: #000; text-decoration: underline; }
+    .lf-notice {
+      margin-top: 38px; padding: 14px 18px; border-radius: 14px;
+      background: rgba(255,255,255,0.42); border: 1px solid rgba(10,10,10,0.08);
+      font-size: 12px; line-height: 1.68; color: rgba(10,10,10,0.66);
     }
-    .agent-banner h2 {
-      margin: 0;
-      font-size: clamp(24px, 2.7vw, 32px);
-      line-height: 1.2;
-      font-weight: 700;
-      letter-spacing: -0.025em;
+    .lf-notice a { color: #000; font-weight: 600; text-decoration: underline; }
+    .lf-bottom {
+      margin-top: 24px; padding: 18px 0 26px; border-top: 1px solid rgba(10,10,10,0.10);
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      font-size: 12px; color: rgba(10,10,10,0.58);
     }
-    .agent-banner p { margin: 0; font-size: 14.5px; color: rgba(10, 10, 10, 0.66); line-height: 1.72; }
-    .agent-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
-    .btn-outline-ink {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      height: 42px;
-      padding: 0 18px;
-      border-radius: 999px;
-      border: 1px solid rgba(10, 10, 10, 0.18);
-      background: rgba(255, 255, 255, 0.65);
-      color: var(--ink);
-      font-size: 13.5px;
-      font-weight: 600;
-    }
-    .btn-outline-ink:hover { background: #ffffff; }
+    .lf-bottom-links { display: flex; gap: 18px; flex-wrap: wrap; }
+    .lf-bottom-links a:hover { color: #000; }
 
-    .terminal-card {
-      border-radius: 20px;
-      background: #101112;
-      color: #E8F0E0;
-      border: 1px solid rgba(10, 10, 10, 0.14);
-      overflow: hidden;
-      box-shadow: 0 26px 60px -24px rgba(10, 30, 10, 0.35);
-    }
-    .terminal-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 11px 15px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      font-size: 12px;
-      color: rgba(255, 255, 255, 0.5);
-    }
-    .copy-pill {
-      padding: 4px 11px;
-      border-radius: 999px;
-      background: rgba(198, 255, 74, 0.15);
-      color: var(--acid);
-      font-size: 11.5px;
-      font-weight: 600;
-    }
-    .copy-pill:hover { background: var(--acid); color: var(--ink); }
-    .terminal-card pre {
-      margin: 0;
-      padding: 16px 18px;
-      font-size: 12.5px;
-      line-height: 1.72;
-      overflow-x: auto;
-    }
-    .c-dim { color: #6B7280; }
-
-    /* Section 4: Panda AI Ecosystem Promo Cards (Prompts + Showcase featured!) */
-    .eco-section { padding: 28px 0 16px; }
-    .eco-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 14px;
-    }
-    .eco-card {
-      position: relative;
-      padding: 20px;
-      border-radius: 22px;
-      background: #1C1C1C;
-      border: 1px solid rgba(255, 255, 255, 0.07);
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .eco-card.eco-featured {
-      background: linear-gradient(150deg, rgba(198, 255, 74, 0.10) 0%, #1C1C1C 62%);
-      border-color: rgba(198, 255, 74, 0.26);
-    }
-    .eco-card.eco-featured-mint {
-      background: linear-gradient(150deg, rgba(0, 255, 195, 0.10) 0%, #1C1C1C 62%);
-      border-color: rgba(0, 255, 195, 0.24);
-    }
-    .eco-card:hover { border-color: rgba(198, 255, 74, 0.5); }
-    .eco-host {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      color: var(--acid);
-    }
-    .eco-name { font-size: 16.5px; font-weight: 700; color: #ffffff; margin-top: 2px; }
-    .eco-desc { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.55; }
-
-    /* Humble Attribution Notice */
-    .notice-box {
-      margin-top: 32px;
-      padding: 18px 22px;
-      border-radius: 18px;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.07);
-      font-size: 13px;
-      color: rgba(255, 255, 255, 0.58);
-      line-height: 1.72;
-    }
-    .notice-box strong { color: rgba(255, 255, 255, 0.88); }
-    .notice-box a { color: var(--acid); text-decoration: underline; }
-
-    /* Footer */
-    footer {
-      border-top: 1px solid rgba(255, 255, 255, 0.07);
-      background: #141414;
-      padding: 26px 0 38px;
-      font-size: 13px;
-      color: rgba(255, 255, 255, 0.48);
-    }
-    .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-    .footer-links { display: flex; gap: 18px; flex-wrap: wrap; }
-    .footer-links a:hover { color: var(--acid); }
-
-    /* Responsive */
     @media (max-width: 1120px) {
       .hero-panda-wrap { display: none; }
-      .note-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .ft-stage { grid-template-columns: 1fr; padding: 30px; min-height: auto; }
-      .agent-banner { grid-template-columns: 1fr; padding: 28px; }
-      .eco-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .ft-stage { grid-template-columns: 1fr; padding: 28px; min-height: auto; }
+      .bento-2, .bento-3, .dir-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .lf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 720px) {
       .hide-sm { display: none !important; }
       .header-inner { height: 58px; gap: 8px; }
-      .header-left { gap: 10px; }
       .nav-item { padding: 0 9px; font-size: 12px; height: 32px; }
       .btn-header-cta { padding: 0 11px; font-size: 12px; height: 32px; }
       .hero { padding-top: 78px; }
       .hero-h1 { font-size: 28px; }
-      .hero-sub { font-size: 13.5px; }
-      .composer-glass { padding: 14px 15px; }
-      .note-grid { grid-template-columns: 1fr; }
-      .agent-mock-body { grid-template-columns: 1fr; }
-      .agent-chat { border-right: 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
-      .eco-grid { grid-template-columns: 1fr; }
+      .bento-2, .bento-3, .dir-grid, .stats-grid, .lf-grid, .agent-mock-body { grid-template-columns: 1fr; }
+      .craft-shell { padding: 22px 18px; }
+      .bento-visual { height: 240px; }
       .sticky-filter { top: 58px; }
-      .dark-search input { width: 135px; }
-      .agent-top-row { flex-direction: column; align-items: flex-start; }
+      .dark-search input { width: 130px; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .blob-a, .blob-b, .blob-c, .hero-panda-img, .marquee-track, .composer-sheen::after, .pulse-dot::before { animation: none !important; }
+      .blob-a, .blob-b, .blob-c, .hero-panda-img, .marquee-track, .strip-track, .composer-sheen::after, .pulse-dot::before, .cta-h2, .lf-orb-1 { animation: none !important; }
     }
   </style>
 </head>
 <body>
   <div class="scroll-bar" id="scrollBar" aria-hidden="true"></div>
 
-  <!-- Top Header (with direct Prompts & Showcase traffic links!) -->
+  <!-- HEADER (Top traffic links: 提示词库 & AI 作品展) -->
   <header class="site-header" id="siteHeader">
     <div class="header-inner">
       <div class="header-left">
         <a class="brand-link" href="/">
           <img src="/brand/panda-keycap-icon.png" alt="Panda AI" width="28" height="28" />
           <span>Panda AI</span>
-          <span class="brand-tag hide-sm">Open Notes</span>
         </a>
         <nav class="nav-main" aria-label="主导航">
           <a class="nav-item hide-sm" href="#discover">拆解笔记</a>
@@ -1468,7 +867,7 @@ function renderIndex(catalog) {
     </div>
   </header>
 
-  <!-- MESHY-INSPIRED LUMINOUS BAMBOO-LIME HERO + FLOATING 3D PANDA -->
+  <!-- 1. LUMINOUS BAMBOO-LIME HERO + FLOATING 3D PANDA -->
   <section class="hero" id="heroScene">
     <div class="hero-bg" aria-hidden="true">
       <div class="hero-base"></div>
@@ -1477,42 +876,38 @@ function renderIndex(catalog) {
       <div class="blob-c"></div>
       <div class="hero-beam"></div>
       <div class="hero-vignette"></div>
+      <div class="dot-matrix"></div>
     </div>
 
-    <!-- Floating 3D Panda Mascot with Parallax -->
     <div class="hero-panda-wrap" id="heroPanda" aria-hidden="true">
       <div class="hero-panda-glow"></div>
       <img class="hero-panda-img" src="/brand/art/hero-panda.webp" alt="" width="837" height="1032" draggable="false" />
     </div>
 
     <div class="hero-content">
-      <a class="hero-pill anim-rise" href="${GITHUB_REPO}" target="_blank" rel="noopener noreferrer">
+      <a class="hero-pill" href="${GITHUB_REPO}" target="_blank" rel="noopener noreferrer">
         <span class="pulse-dot" aria-hidden="true"></span>
         <span>已开源 ${reports.length} 份 AI 产品拆解学习笔记 · MIT 免费共享</span>
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
       </a>
 
-      <h1 class="hero-h1 anim-rise" style="animation-delay:30ms">今天想看哪款<span style="white-space:nowrap">开源 AI 产品</span>的拆解？</h1>
-      <p class="hero-sub anim-rise" style="animation-delay:110ms">
+      <h1 class="hero-h1">今天想看哪款<span style="white-space:nowrap">开源 AI 产品</span>的拆解？</h1>
+      <p class="hero-sub">
         帮产品经理和独立开发者更轻松看懂 GitHub 热门项目：用产品语言整理约 <strong>65% 功能旅程与隐性边界 + 35% 定位与增长观察</strong>，附原生 SVG 架构图与开源 Skill。
       </p>
 
-      <!-- Mode Switch -->
-      <div class="mode-switch anim-rise" style="animation-delay:150ms" role="tablist" aria-label="快捷入口模式">
+      <div class="mode-switch" role="tablist" aria-label="快捷入口模式">
         <button type="button" class="mode-btn active" data-mode="search">搜索 ${reports.length} 份笔记</button>
         <button type="button" class="mode-btn" data-mode="run">拆解新仓库</button>
         <button type="button" class="mode-btn" data-mode="install">安装 Skill</button>
       </div>
 
-      <!-- Frosted Glass Interactive Composer -->
-      <div class="composer-wrap anim-rise" style="animation-delay:190ms">
+      <div class="composer-wrap">
         <div class="composer-glass grad-border">
           <div class="composer-sheen" aria-hidden="true"></div>
-
-          <!-- Mode 0: Search -->
           <div id="modeSearch">
             <div class="composer-row">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(10,10,10,0.48)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(10,10,10,0.48)" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
               <input id="heroSearchInput" class="composer-input" type="search" placeholder="输入项目名或产品机制，如 Claude Code、画布、记忆、时间线、SEO…" aria-label="搜索开源产品拆解笔记" />
             </div>
             <div class="composer-foot">
@@ -1522,28 +917,26 @@ function renderIndex(catalog) {
               </div>
               <button type="button" class="btn-ink-pill" id="heroSearchGo">
                 <span>浏览笔记</span>
-                <span class="btn-ink-arrow"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+                <span class="btn-ink-arrow"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
               </button>
             </div>
           </div>
 
-          <!-- Mode 1: Teardown New Repo -->
           <div id="modeRun" hidden>
             <div class="composer-row">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(10,10,10,0.5)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
-              <input id="heroRepoInput" class="composer-input" type="text" value="pingdotgg/t3code" placeholder="输入任意 GitHub owner/repo，例如 anthropics/claude-code" aria-label="输入 GitHub 仓库名" />
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(10,10,10,0.5)" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+              <input id="heroRepoInput" class="composer-input" type="text" value="pingdotgg/t3code" placeholder="输入任意 GitHub owner/repo" aria-label="输入 GitHub 仓库名" />
             </div>
             <pre class="composer-code" id="heroRunCmd">./scripts/run-codex-teardown.sh pingdotgg/t3code</pre>
             <div class="composer-foot">
               <div class="quick-tags"><span>配合开源 <code>open-product-notes</code> 仓库一键生成单文件 HTML 笔记</span></div>
               <button type="button" class="btn-ink-pill" id="heroCopyRun">
                 <span>复制运行命令</span>
-                <span class="btn-ink-arrow"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></span>
+                <span class="btn-ink-arrow"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></span>
               </button>
             </div>
           </div>
 
-          <!-- Mode 2: Install Skill -->
           <div id="modeInstall" hidden>
             <pre class="composer-code">git clone ${GITHUB_REPO}.git &amp;&amp; cd open-product-notes
 cp -R skills/pm-repo-teardown ~/.codex/skills/pm-repo-teardown
@@ -1552,15 +945,14 @@ cp -R skills/pm-repo-teardown ~/.claude/skills/pm-repo-teardown</pre>
               <div class="quick-tags"><span>兼容 Claude Code · OpenAI Codex · Cursor · Antigravity</span></div>
               <button type="button" class="btn-ink-pill" id="heroCopyInstall">
                 <span>复制安装命令</span>
-                <span class="btn-ink-arrow"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></span>
+                <span class="btn-ink-arrow"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></span>
               </button>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Hero Bottom Quick-Track Tabs -->
-      <div class="hero-tabs anim-rise" style="animation-delay:240ms" role="tablist" aria-label="快捷赛道切换">
+      <div class="hero-tabs" role="tablist" aria-label="快捷赛道切换">
         <button type="button" class="hero-tab active" data-jump-cat="all">全部 ${reports.length} 份</button>
         <button type="button" class="hero-tab" data-jump-cat="coding">编程 Agent (${catCounts.coding || 0})</button>
         <button type="button" class="hero-tab" data-jump-cat="infra">Agent 基础设施 (${catCounts.infra || 0})</button>
@@ -1569,7 +961,6 @@ cp -R skills/pm-repo-teardown ~/.claude/skills/pm-repo-teardown</pre>
       </div>
     </div>
 
-    <!-- Curved Dark Curtain + Infinite Marquee -->
     <div class="curtain">
       <div class="curtain-glow" aria-hidden="true"></div>
       <div class="marquee-mask">
@@ -1577,7 +968,7 @@ cp -R skills/pm-repo-teardown ~/.claude/skills/pm-repo-teardown</pre>
           ${[...topMarquee, ...topMarquee]
             .map(
               (r) =>
-                `<a class="marquee-item" href="${esc(r.url)}"><span>${esc(r.name)}</span><span class="marquee-star"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-1px;margin-right:3px" aria-hidden="true"><path d="M12 2.5 14.9 8.4l6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.5Z"/></svg>${esc(r.stars)}</span></a>`
+                `<a class="marquee-item" href="${esc(r.url)}"><span>${esc(r.name)}</span><span class="marquee-star"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5 14.9 8.4l6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.5Z"/></svg>${esc(r.stars)}</span></a>`
             )
             .join('')}
         </div>
@@ -1590,15 +981,15 @@ cp -R skills/pm-repo-teardown ~/.claude/skills/pm-repo-teardown</pre>
     </div>
   </section>
 
-  <!-- OBSIDIAN DARK STAGE (Meshy Continuity) -->
+  <!-- DARK STAGE -->
   <main class="dark-stage">
     <div class="dark-top-glow" aria-hidden="true"></div>
 
-    <!-- Section 1: Meshy-Style FeatureTabs Luminous Stage -->
+    <!-- 2. FEATURE TABS -->
     <section class="feature-section">
       <div class="shell">
         <div class="ft-switcher-wrap">
-          <div class="ft-switcher" role="tablist" aria-label="产品拆解方式展示">
+          <div class="ft-switcher" role="tablist">
             <button type="button" class="ft-btn active" data-ft="perspective">65 / 35 产品视角</button>
             <button type="button" class="ft-btn" data-ft="agent">Agent 拆解工作台</button>
           </div>
@@ -1606,19 +997,13 @@ cp -R skills/pm-repo-teardown ~/.claude/skills/pm-repo-teardown</pre>
 
         <div class="ft-stage grad-border" id="ftStage">
           <div class="ft-spot" aria-hidden="true"></div>
+          <div class="dot-matrix-dark" aria-hidden="true"></div>
 
-          <!-- Tab 1 -->
           <div class="ft-left" id="ftLeft1">
-            <span class="ft-kicker">Why Open Product Notes</span>
-            <h2 class="ft-title">用产品经理的语言，<br />读懂源码里的体验巧思</h2>
+            <h2 class="ft-title">用产品经理的语言，<br />读懂源码里的巧思</h2>
             <p class="ft-desc">
-              README 往往只讲亮点，技术解析又偏重实现细节。我们试着把两者的断层补上：从公开源码、配置与社区讨论里，把真正拉开体验差距的设计整理成可参考的笔记。
+              README 往往只讲亮点，技术解析又偏重实现。我们试着把两者的断层补上：从公开源码、配置与社区讨论里，把真正拉开体验差距的设计整理成离线可读的学习笔记。
             </p>
-            <ul class="ft-bullets">
-              <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#C6FF4A" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg><span><strong>65% 产品体验</strong>：端到端旅程、反向 PRD、异常防呆与 AI 约束</span></li>
-              <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#C6FF4A" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg><span><strong>35% 定位与增长</strong>：差异化切口、同类对比与社区真实反馈</span></li>
-              <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#C6FF4A" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg><span><strong>原生 SVG 产品图</strong>：服务蓝图与信息流转图，离线单文件可看</span></li>
-            </ul>
             <a class="btn-acid" href="#discover">
               <span>浏览全部 ${reports.length} 份笔记</span>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
@@ -1627,27 +1012,16 @@ cp -R skills/pm-repo-teardown ~/.claude/skills/pm-repo-teardown</pre>
           <div class="ft-right" id="ftRight1">
             <div class="stage-visual">
               <img src="/brand/art/stage-panda-blueprint.webp" alt="Panda AI 3D 产品蓝图研读场景" width="1400" height="1050" loading="lazy" />
-              <div class="stage-float-chip">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C6FF4A" stroke-width="2.2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
-                <span>公开源码与文档 → 产品蓝图 + 隐性防呆规则</span>
-              </div>
             </div>
           </div>
 
-          <!-- Tab 2 -->
           <div class="ft-left" id="ftLeft2" hidden>
-            <span class="ft-kicker">Reusable Agent Skill · MIT</span>
-            <h2 class="ft-title">和 Agent 一起，<br />把任何仓库变成笔记</h2>
+            <h2 class="ft-title">和 Agent 一起，<br />把仓库做成学习笔记</h2>
             <p class="ft-desc">
-              将开源的 <code>pm-repo-teardown</code> Skill 放进 Claude Code、Codex 或 Cursor，给它一个你想研究的 GitHub 公开仓库，它会自动完成调研并生成离线交互 HTML。
+              将开源的 <code>pm-repo-teardown</code> Skill 放进 Claude Code、Codex 或 Cursor，给它任意你想研究的公开 GitHub 仓库，自动输出带产品视角 SVG 图的离线 HTML 笔记。
             </p>
-            <ul class="ft-bullets">
-              <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#00FFC3" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg><span>内置 <code>SKILL.md</code> 产品语言规范与 10 条 SVG 配图准则</span></li>
-              <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#00FFC3" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg><span>支持批量跑仓与跨项目横向对比表生成</span></li>
-              <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#00FFC3" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg><span>欢迎 Fork 改成自己团队的调研模板</span></li>
-            </ul>
             <a class="btn-acid" href="#skill">
-              <span>查看安装命令</span>
+              <span>获取开源 Skill</span>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
             </a>
           </div>
@@ -1659,19 +1033,18 @@ cp -R skills/pm-repo-teardown ~/.claude/skills/pm-repo-teardown</pre>
               </div>
               <div class="agent-mock-body">
                 <div class="agent-chat">
-                  <div class="chat-user">帮我用产品经理视角拆解 pingdotgg/t3code，输出单文件交互笔记</div>
+                  <div class="chat-user">帮我用产品视角拆解 pingdotgg/t3code，输出单文件交互笔记</div>
                   <div class="chat-agent-head"><span class="chat-avatar">P</span><span>Panda Teardown Agent</span></div>
                   <div class="chat-step"><b>① 梳理用户旅程与首次价值</b><span>提炼多 Agent 并行派活与手机审批闭环</span></div>
-                  <div class="chat-step"><b>② 还原 7 项反向 PRD 与隐性防呆</b><span>过滤代码术语，保留交互边界与恢复路径</span></div>
+                  <div class="chat-step"><b>② 还原 7 项反向 PRD 与防呆</b><span>过滤代码术语，保留交互边界与恢复路径</span></div>
                   <div class="chat-step"><b>③ 绘制 4 张产品视角 SVG 图</b><span>正交折线 · 0 阴影 · 离线可搜索 HTML</span></div>
                 </div>
                 <div class="agent-preview">
                   <div class="agent-preview-img">
                     <img src="/brand/art/stage-agent-preview.webp" alt="Panda Agent 生成产品蓝图预览" width="1200" height="900" loading="lazy" />
-                    <span class="agent-preview-tag">单文件 HTML 笔记</span>
                   </div>
                   <div class="agent-status">
-                    <span class="status-live">已生成离线报告</span>
+                    <span style="color:var(--acid)">● 已生成离线报告</span>
                     <span>0 开发黑话</span>
                   </div>
                 </div>
@@ -1682,16 +1055,209 @@ cp -R skills/pm-repo-teardown ~/.claude/skills/pm-repo-teardown</pre>
       </div>
     </section>
 
-    <!-- Section 2: Meshy Discover Sticky Filter + 48 Reports Gallery -->
+    <!-- 3. MESHY MCP-STYLE COMPACT SKILL BAR -->
+    <section class="mcp-section" id="skill">
+      <div class="shell">
+        <div class="mcp-box grad-border">
+          <div class="mcp-glow-l" aria-hidden="true"></div>
+          <div class="mcp-glow-r" aria-hidden="true"></div>
+          <div class="mcp-head">
+            <div>
+              <h3>在你的 AI Agent 中使用 pm-repo-teardown Skill</h3>
+              <p>克隆仓库并复制 Skill 到 Claude Code、Codex 或 Cursor，即可对任意开源项目跑出同等结构的产品拆解笔记。</p>
+            </div>
+            <div class="mcp-links">
+              <a href="${GITHUB_REPO}/blob/main/skills/pm-repo-teardown/SKILL.md" target="_blank" rel="noopener noreferrer">查看 SKILL.md 规范 ↗</a>
+              <a href="${GITHUB_REPO}" target="_blank" rel="noopener noreferrer">访问 GitHub 仓库（默认中文）↗</a>
+            </div>
+          </div>
+          <div class="mcp-body">
+            <div class="mcp-term">
+              <div class="mcp-term-bar">
+                <span>bash · Claude Code / Codex / Cursor</span>
+                <button type="button" class="mcp-copy" id="copySkillBtn">复制命令</button>
+              </div>
+              <pre class="mcp-pre"><span class="tok-p">$ </span><span class="tok-cmd">git clone</span> <span class="tok-arg">${GITHUB_REPO}.git</span> &amp;&amp; <span class="tok-cmd">cp -R</span> open-product-notes/skills/pm-repo-teardown <span class="tok-val">~/.codex/skills/</span> <span class="tok-flag">&amp;&amp;</span> ./open-product-notes/scripts/run-codex-teardown.sh <span class="tok-arg">pingdotgg/t3code</span></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. MESHY LUMINOUS BAMBOO-LIME CRAFT BENTO -->
+    <section class="craft-section">
+      <div class="shell">
+        <div class="craft-shell grad-border">
+          <div class="craft-orb-r" aria-hidden="true"></div>
+          <div class="craft-orb-l" aria-hidden="true"></div>
+          <div class="dot-matrix" aria-hidden="true"></div>
+          <div class="craft-inner">
+            <div class="craft-tabs">
+              <div class="craft-tab-group" role="tablist">
+                <button type="button" class="craft-tab active" data-craft="method">拆解标准与质量</button>
+                <button type="button" class="craft-tab" data-craft="matrix">Panda AI 生态矩阵</button>
+              </div>
+            </div>
+
+            <!-- Craft Tab 1: Method & Quality Bento -->
+            <div id="craftMethod">
+              <div class="craft-head">
+                <h2>专为产品经理打磨的开源阅读方式</h2>
+                <p>每一份公开笔记都按统一结构自动核验——无开发黑话堆砌、无系统 Emoji、全部内联 SVG 产品图，打开即读。</p>
+              </div>
+
+              <div class="bento-2">
+                <div class="bento-visual bento-v-a">
+                  <img src="/brand/art/stage-panda-blueprint.webp" alt="产品拆解质量体检" loading="lazy" />
+                  <div class="spec-float">
+                    <div class="spec-float-k">单份笔记质检清单</div>
+                    <div class="spec-row"><span>产品语言占比</span><strong>100%</strong></div>
+                    <div class="spec-row"><span>功能体验与防呆</span><strong>65%</strong></div>
+                    <div class="spec-row"><span>定位与增长观察</span><strong>35%</strong></div>
+                    <div class="spec-row"><span>原生 SVG 产品图</span><strong>3–4 张</strong></div>
+                  </div>
+                  <div class="bento-badge-bl">65 / 35 产品视角框架</div>
+                </div>
+
+                <div class="bento-visual bento-v-b">
+                  <img src="/brand/art/bento-prompts-showcase.webp" alt="Panda AI 提示词与作品生态" loading="lazy" />
+                  <span class="bento-badge-tr">Offline HTML</span>
+                  <div class="bento-badge-bl">目录吸顶 · 全文检索 · 亮暗切换</div>
+                </div>
+              </div>
+
+              <div class="bento-2" style="margin-top:14px">
+                <div class="bento-soft">
+                  <h3>把隐性防呆与失败恢复写清楚</h3>
+                  <p>很多开源项目真正的护城河藏在设置页默认值、异常降级和人机确认节点里。我们把这些“文档不怎么写、但用起来决定成败”的细节整理出来，方便直接画进原型。</p>
+                  <div class="bento-chips">
+                    <span>端到端旅程</span><span>反向 PRD</span><span>8 条异常边界</span><span>AI 防犯蠢门禁</span>
+                  </div>
+                </div>
+                <div class="bento-soft">
+                  <h3>谦虚记录，尊重每一份开源心血</h3>
+                  <p>所有笔记均基于分析当日的公开仓库信息整理，仅作个人学习交流与分享。每篇都清晰标注原仓库并欢迎原作者或社区朋友随时提 Issue 勘误、补充或移除。</p>
+                  <div class="bento-chips">
+                    <span>MIT 开源共享</span><span>零源码搬运</span><span>直链原仓库</span><span>随时响应勘误</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Craft Tab 2: Panda AI Matrix Bento (Prompts + Showcase + Styles) -->
+            <div id="craftMatrix" hidden>
+              <div class="craft-head">
+                <h2>不止拆解笔记，还有提示词库与 AI 作品展</h2>
+                <p>Panda AI 把日常沉淀的好用提示词、多模型编程作品对比和官网设计令牌分别整理成独立子站，免费开放访问。</p>
+              </div>
+
+              <div class="bento-3">
+                <a class="eco-pastel eco-p1" href="${PROMPTS_URL}" target="_blank" rel="noopener noreferrer">
+                  <h3><span>Panda 提示词库</span><span class="micro-badge badge-pink">HOT</span></h3>
+                  <p>日常实测整理的结构化提示词库与工程化模板，支持一键复制复用，直接用在写作、产品与开发场景。</p>
+                  <img src="/brand/art/bento-prompts-showcase.webp" alt="Panda 提示词库" loading="lazy" />
+                  <div style="font-size:12px;font-weight:700;margin-top:auto">前往 prompts.pandaai.me →</div>
+                </a>
+
+                <a class="eco-pastel eco-p2" href="${SHOWCASE_URL}" target="_blank" rel="noopener noreferrer">
+                  <h3><span>AI Coding 作品展</span><span class="micro-badge badge-acid">ARENA</span></h3>
+                  <p>原主站完整迁移至此：前沿 AI 编程单文件交互作品展、Model Arena 横向对比与 Prompt Vault。</p>
+                  <img src="/brand/art/agent-panda-companion.webp" alt="AI Coding 作品展" loading="lazy" />
+                  <div style="font-size:12px;font-weight:700;margin-top:auto">前往 showcase.pandaai.me →</div>
+                </a>
+
+                <a class="eco-pastel eco-p3" href="${STYLES_URL}" target="_blank" rel="noopener noreferrer">
+                  <h3><span>设计令牌 &amp; 视觉评测</span></h3>
+                  <p>涵盖 styles.pandaai.me 官网设计基因库与 images.pandaai.me 主流视觉生图模型横评对比。</p>
+                  <img src="/brand/art/stage-agent-preview.webp" alt="设计令牌与视觉评测" loading="lazy" />
+                  <div style="font-size:12px;font-weight:700;margin-top:auto">前往 styles.pandaai.me →</div>
+                </a>
+              </div>
+            </div>
+
+            <!-- Bottom Dark Promo Bar inside Lime Bento (High-CTR Traffic to Prompts & Showcase) -->
+            <div class="craft-dark-bar">
+              <div class="craft-dark-l">
+                <span class="craft-dark-ico" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                </span>
+                <div>
+                  <div style="font-size:14.5px;font-weight:650">也在找好用的提示词和前沿 AI 编程案例？</div>
+                  <div style="font-size:12px;color:rgba(255,255,255,0.52)">Panda AI 提示词库与 AI Coding 作品展（原主站）已全部免费开放</div>
+                </div>
+              </div>
+              <div class="craft-dark-btns">
+                <a class="craft-dark-btn is-acid" href="${PROMPTS_URL}" target="_blank" rel="noopener noreferrer">逛逛提示词库 ↗</a>
+                <a class="craft-dark-btn" href="${SHOWCASE_URL}" target="_blank" rel="noopener noreferrer">进入 AI 作品展 ↗</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. WARM SUNSET STATS + 3D PANDA VISUAL SHOWCASE STRIP -->
+    <section class="stats-section">
+      <div class="shell">
+        <h2 class="stats-title">持续更新的开源产品学习库</h2>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="stat-num stat-1" data-count="${reports.length}" data-suffix="+">${reports.length}+</div>
+            <div class="stat-label">公开拆解学习笔记</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-num stat-2" data-count="${totalStarsW}" data-suffix="万+">${totalStarsW}万+</div>
+            <div class="stat-label">参考开源项目累计星标</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-num stat-3" data-count="7" data-suffix="大">7大</div>
+            <div class="stat-label">覆盖核心 AI 产品赛道</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="strip-section">
+      <div class="shell strip-head">
+        <h2>从代表性项目开始逛</h2>
+        <a class="btn-acid" style="margin-top:20px;height:44px;padding:0 24px;border-radius:999px;font-size:14px" href="#discover">
+          <span>直达全部 ${reports.length} 份目录</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </a>
+      </div>
+
+      <div class="strip-track-wrap">
+        <div class="strip-track">
+          ${[...SHOWCASE_CARDS, ...SHOWCASE_CARDS]
+            .map(
+              (c) => `
+            <a class="visual-card" href="/reports/${esc(c.slug)}.html">
+              <img src="${esc(c.img)}" alt="${esc(c.name)}" loading="lazy" />
+              <div class="visual-card-sheen" aria-hidden="true"></div>
+              <div class="visual-card-top">
+                <span class="vc-pill">${esc(c.track)}</span>
+                <span class="vc-star">${esc(c.stars)}</span>
+              </div>
+              <div class="visual-card-bot">
+                <div class="vc-name">${esc(c.name)}</div>
+                <div class="vc-line">${esc(c.line)}</div>
+              </div>
+            </a>`
+            )
+            .join('')}
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. CLEAN DE-AI-IFIED 48-REPORT DIRECTORY -->
     <section class="discover-section" id="discover">
       <div class="shell">
         <div class="discover-head">
           <div>
-            <div class="section-eyebrow">Discover · Open Product Notes</div>
-            <h2 class="section-h2">开源 AI 产品拆解学习库（${reports.length} 份）</h2>
-            <p class="section-p">每篇笔记基于分析当日的公开仓库信息整理，点击即可在线沉浸阅读（支持目录跳转、全文检索与亮暗模式），并附原仓库入口向原作者致谢。</p>
+            <h2>全部 ${reports.length} 份开源产品笔记</h2>
+            <p>按赛道筛选或直接搜索关键词；每篇均附原仓库链接，方便对照源码深入学习。</p>
           </div>
-          <div id="resultCount" style="font-size:13px;color:var(--muted);font-family:var(--font-mono)">显示 18 / ${reports.length} 份</div>
+          <div id="resultCount" style="font-size:12.5px;color:rgba(255,255,255,0.42);font-family:var(--font-mono)">显示 18 / ${reports.length} 份</div>
         </div>
 
         <div class="sticky-filter">
@@ -1705,7 +1271,7 @@ cp -R skills/pm-repo-teardown ~/.claude/skills/pm-repo-teardown</pre>
           </div>
           <div class="filter-tools">
             <label class="dark-search">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
               <input id="discoverSearch" type="search" placeholder="筛选 ${reports.length} 份笔记…" aria-label="筛选笔记" />
             </label>
             <select id="discoverSort" class="dark-select" aria-label="排序方式">
@@ -1716,122 +1282,114 @@ cp -R skills/pm-repo-teardown ~/.claude/skills/pm-repo-teardown</pre>
           </div>
         </div>
 
-        <div class="note-grid" id="noteGrid">
+        <div class="dir-grid" id="noteGrid">
           ${renderCards(reports)}
         </div>
         <div class="empty-state" id="emptyState">
-          暂时没有匹配当前关键词的笔记。可以清空筛选，或用开源 Skill 自己跑一个新仓库。
+          没有匹配当前关键词的笔记。可以清空筛选，或用开源 Skill 拆解你关注的新项目。
         </div>
         <div class="load-more-wrap" id="loadMoreWrap">
           <button type="button" class="btn-load-more" id="loadMoreBtn">
             <span>展开全部 ${reports.length} 份拆解笔记</span>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
           </button>
         </div>
       </div>
     </section>
 
-    <!-- Section 3: Meshy .agent-wash Bright Skill Showcase -->
-    <section class="skill-section" id="skill">
-      <div class="shell">
-        <div class="agent-banner">
-          <div class="agent-left">
-            <div class="agent-top-row">
-              <img class="agent-panda-thumb" src="/brand/art/agent-panda-companion.webp" alt="Panda AI 桌面伙伴" width="1000" height="1000" loading="lazy" />
-              <div>
-                <div style="font-size:12px;font-weight:700;color:#2E5902;letter-spacing:0.06em;text-transform:uppercase;">Open-Source Skill · MIT</div>
-                <h2>把整套拆解 Skill 装进你的 AI 助手</h2>
-              </div>
-            </div>
-            <p>
-              这原本是自己平时调研开源产品时打磨的小工具，整理分享到 GitHub <strong>open-product-notes</strong> 希望能帮到大家。装进 Claude Code / Codex / Cursor 后，随时可以拆解任何你关注的开源仓库；如果发现疏漏或有更好的模板想法，非常欢迎提 Issue 或 PR。
-            </p>
-            <div class="agent-actions">
-              <a class="btn-ink-pill" href="${GITHUB_REPO}" target="_blank" rel="noopener noreferrer">
-                <span>访问 GitHub 仓库</span>
-                <span class="btn-ink-arrow"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
-              </a>
-              <a class="btn-outline-ink" href="${GITHUB_REPO}/blob/main/skills/pm-repo-teardown/SKILL.md" target="_blank" rel="noopener noreferrer">查看 SKILL.md</a>
-            </div>
-          </div>
-
-          <div class="terminal-card">
-            <div class="terminal-head">
-              <span>Quickstart · Codex / Claude Code / Cursor</span>
-              <button type="button" class="copy-pill" id="copySkillBtn">复制命令</button>
-            </div>
-            <pre><span class="c-dim"># 1. 克隆开源仓库（默认中文文档，含 ${reports.length} 份学习笔记与 Skill）</span>
-git clone ${GITHUB_REPO}.git
-cd open-product-notes
-
-<span class="c-dim"># 2. 安装 pm-repo-teardown Skill 到 Codex / Claude Code</span>
-mkdir -p ~/.codex/skills ~/.claude/skills
-cp -R skills/pm-repo-teardown ~/.codex/skills/pm-repo-teardown
-cp -R skills/pm-repo-teardown ~/.claude/skills/pm-repo-teardown
-
-<span class="c-dim"># 3. 试跑一个你想研究的公开 GitHub 项目</span>
-./scripts/run-codex-teardown.sh pingdotgg/t3code</pre>
-          </div>
+    <!-- 7A. MESHY-STYLE GIANT LUMINOUS AURORA CTA -->
+    <section class="cta-section">
+      <div class="cta-aurora" aria-hidden="true"></div>
+      <div class="dot-matrix-dark" aria-hidden="true"></div>
+      <div class="shell cta-inner">
+        <div class="cta-panda-badge">
+          <img src="/brand/art/agent-panda-companion.webp" alt="Panda AI 开源伙伴" width="184" height="184" loading="lazy" />
         </div>
-      </div>
-    </section>
-
-    <!-- Section 4: Panda AI Ecosystem (Featuring Prompts & Showcase) -->
-    <section class="eco-section">
-      <div class="shell">
-        <div class="discover-head" style="margin-bottom:18px">
-          <div>
-            <div class="section-eyebrow">Panda AI Matrix</div>
-            <h2 class="section-h2" style="font-size:clamp(22px,2.4vw,28px)">Panda AI 更多开源与效率子站</h2>
-          </div>
-        </div>
-
-        <div class="eco-grid">
-          <a class="eco-card eco-featured hover-lift" href="${PROMPTS_URL}" target="_blank" rel="noopener noreferrer">
-            <div class="eco-host"><span>prompts.pandaai.me</span><span class="micro-badge badge-pink">HOT</span></div>
-            <div class="eco-name">Panda 提示词库</div>
-            <p class="eco-desc">日常实测整理的结构化提示词库与工程化模板，开箱即用。</p>
+        <h2 class="cta-h2">和熊猫一起，看懂好产品</h2>
+        <p class="cta-p">
+          这是一个帮产品经理和独立开发者少走弯路的小工具与笔记库。完全开源免费，如果对你有帮助，欢迎去 GitHub 点颗星或一起补充更多优秀项目。
+        </p>
+        <div class="cta-btns">
+          <a class="btn-cta-acid" href="${GITHUB_REPO}" target="_blank" rel="noopener noreferrer">
+            <span>前往 GitHub 开源仓库</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
           </a>
-          <a class="eco-card eco-featured-mint hover-lift" href="${SHOWCASE_URL}" target="_blank" rel="noopener noreferrer">
-            <div class="eco-host" style="color:var(--mint)"><span>showcase.pandaai.me</span><span class="micro-badge badge-acid">ARENA</span></div>
-            <div class="eco-name">AI Coding 作品展</div>
-            <p class="eco-desc">原主站迁移至此：前沿 AI 编程单文件作品展、Model Arena 横向对比与 Prompt Vault。</p>
+          <a class="btn-cta-ghost" href="${PROMPTS_URL}" target="_blank" rel="noopener noreferrer">
+            <span>顺便逛逛提示词库 ↗</span>
           </a>
-          <a class="eco-card hover-lift" href="${STYLES_URL}" target="_blank" rel="noopener noreferrer">
-            <div class="eco-host"><span>styles.pandaai.me</span></div>
-            <div class="eco-name">设计风格令牌库</div>
-            <p class="eco-desc">精选官网设计基因、配色体系与可复用排版参考整理。</p>
-          </a>
-          <a class="eco-card hover-lift" href="${IMAGES_URL}" target="_blank" rel="noopener noreferrer">
-            <div class="eco-host"><span>images.pandaai.me</span></div>
-            <div class="eco-name">AI 视觉评测库</div>
-            <p class="eco-desc">主流生图模型横评对比与商业视觉出图实践记录。</p>
-          </a>
-        </div>
-
-        <div class="notice-box">
-          <strong>致谢与内容声明：</strong>本站分享的 ${reports.length} 份产品拆解笔记均为非商业性质的个人学习与研究记录，基于各项目分析当日的公开文档、发版说明与社区公开讨论整理，仅代表个人学习理解，不代表原项目官方立场。所有项目的名称、商标及源码版权均归原开源作者与社区所有；本站不搬运任何第三方项目代码，每篇均直链原仓库。如原作者或社区朋友发现疏漏，或希望调整、移除某条目，欢迎随时提交 <a href="${GITHUB_REPO}/issues" target="_blank" rel="noopener noreferrer">GitHub Issue</a>，我们会第一时间处理。
         </div>
       </div>
     </section>
   </main>
 
-  <footer>
-    <div class="shell footer-inner">
-      <div>© 2026 <strong style="color:#fff">Panda AI</strong> (pandaai.me) · <code>open-product-notes</code> · MIT License</div>
-      <div class="footer-links">
-        <a href="${GITHUB_REPO}" target="_blank" rel="noopener noreferrer">GitHub 开源仓库</a>
-        <a href="${PROMPTS_URL}" target="_blank" rel="noopener noreferrer">提示词库</a>
-        <a href="${SHOWCASE_URL}" target="_blank" rel="noopener noreferrer">AI 作品展</a>
-        <a href="/sitemap.xml">Sitemap</a>
-        <a href="/llms.txt">llms.txt</a>
+  <!-- 7B. MESHY SIGNATURE FULL-BLEED CURVED BAMBOO-LIME FOOTER -->
+  <footer class="lime-footer">
+    <div class="lf-orb-1" aria-hidden="true"></div>
+    <div class="lf-orb-2" aria-hidden="true"></div>
+    <div class="dot-matrix" aria-hidden="true"></div>
+    <div class="shell lf-inner">
+      <div class="lf-grid">
+        <div>
+          <div class="lf-brand">
+            <img src="/brand/panda-keycap-icon.png" alt="Panda AI" width="30" height="30" />
+            <span>Panda AI</span>
+          </div>
+          <p class="lf-bio">
+            分享面向产品经理的开源 AI 项目学习笔记、可复用 Skill 与效率工具。希望能帮到同样热爱做产品的朋友。
+          </p>
+        </div>
+
+        <div>
+          <div class="lf-col-title">精选拆解</div>
+          <div class="lf-links">
+            <a href="/reports/claude-code.html">Claude Code</a>
+            <a href="/reports/openclaw.html">OpenClaw</a>
+            <a href="/reports/opencode.html">OpenCode</a>
+            <a href="/reports/t3code.html">T3 Code</a>
+            <a href="/reports/opencut.html">OpenCut</a>
+            <a href="/reports/penpot.html">Penpot</a>
+          </div>
+        </div>
+
+        <div>
+          <div class="lf-col-title">Panda AI 矩阵</div>
+          <div class="lf-links">
+            <a href="${PROMPTS_URL}" target="_blank" rel="noopener noreferrer">Panda 提示词库 (prompts)</a>
+            <a href="${SHOWCASE_URL}" target="_blank" rel="noopener noreferrer">AI Coding 作品展 (showcase)</a>
+            <a href="${STYLES_URL}" target="_blank" rel="noopener noreferrer">设计风格令牌库 (styles)</a>
+            <a href="${IMAGES_URL}" target="_blank" rel="noopener noreferrer">AI 视觉评测库 (images)</a>
+          </div>
+        </div>
+
+        <div>
+          <div class="lf-col-title">开源与共建</div>
+          <div class="lf-links">
+            <a href="${GITHUB_REPO}" target="_blank" rel="noopener noreferrer">GitHub 仓库（默认中文）</a>
+            <a href="${GITHUB_REPO}/blob/main/README_EN.md" target="_blank" rel="noopener noreferrer">English README</a>
+            <a href="${GITHUB_REPO}/blob/main/skills/pm-repo-teardown/SKILL.md" target="_blank" rel="noopener noreferrer">pm-repo-teardown Skill</a>
+            <a href="${GITHUB_REPO}/issues" target="_blank" rel="noopener noreferrer">勘误与下架反馈 Issue</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="lf-notice">
+        <strong>致谢与内容声明：</strong>本站分享的 ${reports.length} 份笔记均为非商业性质的个人学习研究整理，基于各开源项目分析当日公开信息完成，仅代表个人学习观点。所有项目的名称、商标及原始源码版权均归原开源作者与社区所有；本站不搬运任何第三方源码。如原作者或社区朋友发现事实疏漏或希望调整、移除某条目，请随时提交 <a href="${GITHUB_REPO}/issues" target="_blank" rel="noopener noreferrer">GitHub Issue</a>，我们会第一时间处理。
+      </div>
+
+      <div class="lf-bottom">
+        <div>© 2026 <strong>Panda AI</strong> (pandaai.me) · <code>open-product-notes</code> · MIT License</div>
+        <div class="lf-bottom-links">
+          <a href="${GITHUB_REPO}" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="/sitemap.xml">Sitemap</a>
+          <a href="/llms.txt">llms.txt</a>
+        </div>
       </div>
     </div>
   </footer>
 
   <script>
     (() => {
-      // 1. Header dark switch on scroll + scroll progress bar + hero panda parallax
+      // 1. Header contrast switch on scroll + scroll bar + hero panda parallax
       const header = document.getElementById('siteHeader');
       const hero = document.getElementById('heroScene');
       const scrollBar = document.getElementById('scrollBar');
@@ -1844,8 +1402,7 @@ cp -R skills/pm-repo-teardown ~/.claude/skills/pm-repo-teardown
           const y = window.scrollY || 0;
           const docH = document.documentElement.scrollHeight - window.innerHeight;
           if (docH > 0) scrollBar.style.width = Math.min(100, (y / docH) * 100) + '%';
-          const threshold = Math.max(220, hero.offsetHeight - 160);
-          header.classList.toggle('is-dark', y > threshold);
+          header.classList.toggle('is-dark', y > Math.max(220, hero.offsetHeight - 160));
         });
       }
       onScroll();
@@ -1893,14 +1450,7 @@ cp -R skills/pm-repo-teardown ~/.claude/skills/pm-repo-teardown
       document.getElementById('heroCopyRun').addEventListener('click', (e) => {
         copyWithFeedback(e.currentTarget, heroRunCmd.textContent, '复制运行命令');
       });
-      const installCmdText = [
-        'git clone ${GITHUB_REPO}.git',
-        'cd open-product-notes',
-        'mkdir -p ~/.codex/skills ~/.claude/skills',
-        'cp -R skills/pm-repo-teardown ~/.codex/skills/pm-repo-teardown',
-        'cp -R skills/pm-repo-teardown ~/.claude/skills/pm-repo-teardown',
-        './scripts/run-codex-teardown.sh pingdotgg/t3code',
-      ].join('\\n');
+      const installCmdText = 'git clone ${GITHUB_REPO}.git && cp -R open-product-notes/skills/pm-repo-teardown ~/.codex/skills/ && ./open-product-notes/scripts/run-codex-teardown.sh pingdotgg/t3code';
       document.getElementById('heroCopyInstall').addEventListener('click', (e) => {
         copyWithFeedback(e.currentTarget, installCmdText, '复制安装命令');
       });
@@ -1908,7 +1458,7 @@ cp -R skills/pm-repo-teardown ~/.claude/skills/pm-repo-teardown
         copyWithFeedback(e.currentTarget, installCmdText, '复制命令');
       });
 
-      // 3. FeatureTabs Switcher + Pointer Spotlight
+      // 3. FeatureTabs Switcher + Spotlight
       const ftStage = document.getElementById('ftStage');
       const ftBtns = Array.from(document.querySelectorAll('.ft-btn'));
       ftStage.addEventListener('mousemove', (e) => {
@@ -1927,9 +1477,43 @@ cp -R skills/pm-repo-teardown ~/.claude/skills/pm-repo-teardown
         });
       });
 
-      // 4. Discover 48-Report Filter, Search, Sort & Expand
+      // 4. Craft Bento Tabs (Method vs Panda AI Matrix)
+      const craftTabs = Array.from(document.querySelectorAll('.craft-tab'));
+      craftTabs.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const isM = btn.dataset.craft === 'method';
+          craftTabs.forEach((b) => b.classList.toggle('active', b === btn));
+          document.getElementById('craftMethod').hidden = !isM;
+          document.getElementById('craftMatrix').hidden = isM;
+        });
+      });
+
+      // 5. Sunset Stats Count-Up Animation
+      const statEls = Array.from(document.querySelectorAll('[data-count]'));
+      if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            const el = entry.target;
+            io.unobserve(el);
+            const target = Number(el.dataset.count) || 0;
+            const suffix = el.dataset.suffix || '';
+            const t0 = performance.now();
+            const tick = (t) => {
+              const p = Math.min(1, (t - t0) / 1100);
+              const val = Math.round(target * (1 - Math.pow(1 - p, 3)));
+              el.textContent = val + suffix;
+              if (p < 1) requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+          });
+        }, { threshold: 0.4 });
+        statEls.forEach((el) => io.observe(el));
+      }
+
+      // 6. Clean 48-Report Directory Filter, Search, Sort & Expand
       const grid = document.getElementById('noteGrid');
-      const cards = Array.from(grid.querySelectorAll('.note-card'));
+      const cards = Array.from(grid.querySelectorAll('.dir-card'));
       const catPills = Array.from(document.querySelectorAll('.cat-pill'));
       const heroTabs = Array.from(document.querySelectorAll('.hero-tab'));
       const discoverSearch = document.getElementById('discoverSearch');
@@ -1959,8 +1543,7 @@ cp -R skills/pm-repo-teardown ~/.claude/skills/pm-repo-teardown
         for (const card of sorted) {
           const catOk = activeCat === 'all' || card.dataset.cat === activeCat;
           const qOk = !q || card.dataset.search.includes(q);
-          const ok = catOk && qOk;
-          if (ok) {
+          if (catOk && qOk) {
             matched++;
             const visible = isFiltered || expanded || matched <= INITIAL_LIMIT;
             card.style.display = visible ? '' : 'none';
@@ -2185,7 +1768,7 @@ function renderReadmeEn(reports, totalStarsW) {
 
 When Product Managers and indie builders study popular open-source AI repositories on GitHub, READMEs often skip UX edge cases while developer code reviews take extra effort to translate into product specs.
 
-We built **\`pm-repo-teardown\`** for our own product research and open-sourced it together with **${reports.length} Chinese product learning notes** (covering **${totalStarsW}0k+ snapshot GitHub Stars**) at **[pandaai.me](https://pandaai.me/)**, hoping it helps the community learn from great open-source projects faster. Note: the published teardown reports are currently written in Simplified Chinese, while the skill can be prompted to output in English or any language you prefer.
+We built **\`pm-repo-teardown\`** for our own product research and open-sourced it together with **${reports.length} Chinese product learning notes** (covering **${totalStarsW}0k+ snapshot GitHub Stars**) at **[pandaai.me](https://pandaai.me/)**, hoping it helps the community learn from great open-source projects faster.
 
 ---
 
@@ -2206,27 +1789,15 @@ cp -R skills/pm-repo-teardown ~/.claude/skills/pm-repo-teardown
 
 ## Published Learning Notes (${reports.length})
 
-Browse & filter all notes online at **[https://pandaai.me/](https://pandaai.me/)**:
-
 | # | Project | Original Repo | Snapshot Stars | Category | Note |
 |:-:|:---|:---|---:|:---|:---:|
 ${rows}
 
 ---
 
-## Panda AI Companion Sites
-
-- **Main Hub (Open Product Notes)**: [https://pandaai.me](https://pandaai.me/)
-- **Prompt Hub**: [https://prompts.pandaai.me](${PROMPTS_URL})
-- **AI Coding Showcase & Model Arena**: [https://showcase.pandaai.me](${SHOWCASE_URL})
-- **Design Styles Hub**: [https://styles.pandaai.me](${STYLES_URL})
-- **Image Benchmarks Hub**: [https://images.pandaai.me](${IMAGES_URL})
-
----
-
 ## Attribution & Content Notice
 
-All teardown notes in this repository are independent, non-commercial study notes compiled from publicly available repository docs, releases, and discussions. All project names, trademarks, and source code belong solely to their respective open-source authors and communities; no third-party source code is redistributed here. If any maintainer spots an inaccuracy or prefers a project not be listed, please open an [Issue](${GITHUB_REPO}/issues) and we will update or remove it promptly.
+All teardown notes in this repository are independent, non-commercial study notes compiled from publicly available repository docs, releases, and discussions. All project names, trademarks, and source code belong solely to their respective open-source authors and communities. If any maintainer spots an inaccuracy or prefers a project not be listed, please open an [Issue](${GITHUB_REPO}/issues) and we will update or remove it promptly.
 
 Released under the [MIT License](LICENSE).
 `;
@@ -2280,7 +1851,7 @@ async function main() {
     rm(join(ROOT, 'README_ZH.md'), { force: true }),
   ]);
 
-  console.log(`Built Meshy-style pandaai.me hub + SEO + ZH/EN READMEs for ${catalog.reports.length} reports (${totalStarsW}万+ Stars).`);
+  console.log(`Built full Meshy-faithful pandaai.me hub for ${catalog.reports.length} reports (${totalStarsW}万+ Stars).`);
 }
 
 main().catch((err) => {

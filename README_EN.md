@@ -20,7 +20,7 @@
 
 When Product Managers and indie builders study popular open-source AI repositories on GitHub, READMEs often skip UX edge cases while developer code reviews take extra effort to translate into product specs.
 
-We built **`pm-repo-teardown`** for our own product research and open-sourced it together with **48 Chinese product learning notes** (covering **3440k+ snapshot GitHub Stars**) at **[pandaai.me](https://pandaai.me/)**, hoping it helps the community learn from great open-source projects faster. Note: the published teardown reports are currently written in Simplified Chinese, while the skill can be prompted to output in English or any language you prefer.
+We built **`pm-repo-teardown`** for our own product research and open-sourced it together with **48 Chinese product learning notes** (covering **3440k+ snapshot GitHub Stars**) at **[pandaai.me](https://pandaai.me/)**, hoping it helps the community learn from great open-source projects faster.
 
 ---
 
@@ -40,8 +40,6 @@ cp -R skills/pm-repo-teardown ~/.claude/skills/pm-repo-teardown
 ---
 
 ## Published Learning Notes (48)
-
-Browse & filter all notes online at **[https://pandaai.me/](https://pandaai.me/)**:
 
 | # | Project | Original Repo | Snapshot Stars | Category | Note |
 |:-:|:---|:---|---:|:---|:---:|
@@ -96,18 +94,8 @@ Browse & filter all notes online at **[https://pandaai.me/](https://pandaai.me/)
 
 ---
 
-## Panda AI Companion Sites
-
-- **Main Hub (Open Product Notes)**: [https://pandaai.me](https://pandaai.me/)
-- **Prompt Hub**: [https://prompts.pandaai.me](https://prompts.pandaai.me/)
-- **AI Coding Showcase & Model Arena**: [https://showcase.pandaai.me](https://showcase.pandaai.me/)
-- **Design Styles Hub**: [https://styles.pandaai.me](https://styles.pandaai.me/)
-- **Image Benchmarks Hub**: [https://images.pandaai.me](https://images.pandaai.me/)
-
----
-
 ## Attribution & Content Notice
 
-All teardown notes in this repository are independent, non-commercial study notes compiled from publicly available repository docs, releases, and discussions. All project names, trademarks, and source code belong solely to their respective open-source authors and communities; no third-party source code is redistributed here. If any maintainer spots an inaccuracy or prefers a project not be listed, please open an [Issue](https://github.com/Builder-Vic/open-product-notes/issues) and we will update or remove it promptly.
+All teardown notes in this repository are independent, non-commercial study notes compiled from publicly available repository docs, releases, and discussions. All project names, trademarks, and source code belong solely to their respective open-source authors and communities. If any maintainer spots an inaccuracy or prefers a project not be listed, please open an [Issue](https://github.com/Builder-Vic/open-product-notes/issues) and we will update or remove it promptly.
 
 Released under the [MIT License](LICENSE).
