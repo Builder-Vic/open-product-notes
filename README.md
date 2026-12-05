@@ -12,6 +12,14 @@
 
 **简体中文** · [English](README_EN.md) · [在线阅读 (pandaai.me)](https://pandaai.me/) · [安装 Skill](#快速开始) · [致谢与声明](#致谢与内容声明)
 
+<br />
+
+<a href="https://github.com/Builder-Vic/open-product-notes/blob/main/assets/pandaai-promo.mp4">
+  <img src="assets/pandaai-promo-preview.gif" alt="Panda AI · open-product-notes 30s 产品宣传片预览" width="100%" />
+</a>
+
+<sub>🎬 <b>30 秒产品宣传片</b> · 点击画面观看 <a href="https://github.com/Builder-Vic/open-product-notes/blob/main/assets/pandaai-promo.mp4">1080p 完整有声版 MP4</a>（或直接访问 <a href="https://pandaai.me/">pandaai.me</a> 体验全部 48 份交互笔记）</sub>
+
 </div>
 
 ---

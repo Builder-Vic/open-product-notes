@@ -12,6 +12,14 @@
 
 [简体中文 (Default README)](README.md) · **English** · [Browse Online (pandaai.me)](https://pandaai.me/) · [Quickstart](#quickstart)
 
+<br />
+
+<a href="https://github.com/Builder-Vic/open-product-notes/blob/main/assets/pandaai-promo.mp4">
+  <img src="assets/pandaai-promo-preview.gif" alt="Panda AI · open-product-notes 30s Product Promo Preview" width="100%" />
+</a>
+
+<sub>🎬 <b>30s Product Promo</b> · Click to watch the <a href="https://github.com/Builder-Vic/open-product-notes/blob/main/assets/pandaai-promo.mp4">1080p HD MP4 with audio</a> (or explore all 48 interactive notes live at <a href="https://pandaai.me/">pandaai.me</a>)</sub>
+
 </div>
 
 ---
